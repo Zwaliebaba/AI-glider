@@ -12,14 +12,19 @@ RHO, MU, G = 1.225, 1.81e-5, 9.81  # ISA sea level
 CL_MAX = 0.95
 STALL_MARGIN = 1.25          # cruise speed / stall speed
 OSWALD = 0.85
-CELL_WH_PER_G = 0.20         # small LiPo
 USABLE_CHARGE = 0.80
-AVIONICS_W = 0.6             # autopilot, GNSS, radio, servos
+AVIONICS_W = 0.6             # flight computer, GNSS, radio, servos
+VISION_W = 0.75              # upper figure published for the OpenMV N6
+CLIMB_RATE = 2.0             # m/s, used to size the motor
 
-# Target mass budget in grams for the 50 cm baseline.
+LIPO = 0.14                  # Wh/g, small pack including wiring
+LI_ION = 0.26                # Wh/g, bare 18650 energy cell
+
+# Target mass budget in grams for the 80 cm version 1 airframe.
 MASS_BUDGET_G = {
-    "wing": 14, "fuselage and tail": 9, "motor, propeller, ESC": 8,
-    "two servos": 4, "avionics": 10, "wiring, glue, linkages": 4, "battery": 16,
+    "wing": 38, "fuselage, boom and tail": 26, "motor, propeller, ESC": 12,
+    "two servos": 6, "flight computer": 12, "camera and vision computer": 10,
+    "GNSS antenna, pitot, wiring": 8, "battery (one 18650)": 48, "contingency": 16,
 }
 
 
@@ -30,6 +35,7 @@ class Airframe:
     chord: float     # m, mean
     mass: float      # g
     battery: float   # g
+    cell: float      # Wh/g
 
 
 @dataclass(frozen=True)
@@ -54,27 +60,28 @@ def size(a: Airframe, k: Assumptions, payload_w: float = 0.0) -> dict:
           + cl**2 / (pi * a.span / a.chord * OSWALD))
     sink = v * cd / cl
     power = weight * sink / k.eta + AVIONICS_W + payload_w
-    energy = a.battery * CELL_WH_PER_G * USABLE_CHARGE
+    energy = a.battery * a.cell * USABLE_CHARGE
     return {"v": v, "re": re, "ld": cl / cd, "sink": sink, "power": power,
-            "minutes": energy / power * 60, "radius": v**2 / (G * tan(radians(30)))}
+            "minutes": energy / power * 60,
+            "climb_w": weight * (sink + CLIMB_RATE) / k.eta + AVIONICS_W + payload_w,
+            "radius": v**2 / (G * tan(radians(30)))}
 
 
 def main() -> None:
-    baseline = Airframe("50 cm", 0.5, 0.10, sum(MASS_BUDGET_G.values()), MASS_BUDGET_G["battery"])
+    v1 = Airframe("80 cm v1", 0.8, 0.12, sum(MASS_BUDGET_G.values()), 48, LI_ION)
     cases = [
-        (baseline, 0.0),
-        (Airframe("50 cm, heavy", 0.5, 0.10, 95, 24), 0.0),
-        (Airframe("80 cm", 0.8, 0.12, 130, 32), 0.0),
-        (Airframe("100 cm", 1.0, 0.13, 180, 45), 0.0),
-        (baseline, 2.0),  # 2 W companion computer; its mass is not included
+        (v1, VISION_W),
+        (v1, 0.0),
+        (Airframe("80 cm, LiPo", 0.8, 0.12, 176, 48, LIPO), VISION_W),
+        (Airframe("50 cm, LiPo", 0.5, 0.10, 65, 16, LIPO), 0.0),
     ]
     print(f"{'airframe':<14}{'extra W':>8} {'case':<12}{'g':>5}{'m/s':>6}{'Re':>7}"
-          f"{'L/D':>6}{'sink':>6}{'W':>6}{'min':>5}{'R30 m':>7}")
+          f"{'L/D':>6}{'sink':>6}{'W':>6}{'min':>5}{'R30 m':>7}{'climb W':>9}")
     for a, extra in cases:
         for k in (OPTIMISTIC, PESSIMISTIC):
             r = size(a, k, extra)
             print(f"{a.name:<14}{extra:>8.1f} {k.name:<12}{a.mass:>5}{r['v']:>6.1f}{r['re']:>7.0f}"
-                  f"{r['ld']:>6.1f}{r['sink']:>6.2f}{r['power']:>6.2f}{r['minutes']:>5.0f}{r['radius']:>7.1f}")
+                  f"{r['ld']:>6.1f}{r['sink']:>6.2f}{r['power']:>6.2f}{r['minutes']:>5.0f}{r['radius']:>7.1f}{r['climb_w']:>9.1f}")
 
 
 if __name__ == "__main__":
