@@ -1,0 +1,11 @@
+supervisor-B_Cu.gbl match after UTC and tool version normalization
+supervisor-B_Mask.gbs match after UTC and tool version normalization
+supervisor-B_Silkscreen.gbo match after UTC and tool version normalization
+supervisor-Edge_Cuts.gm1 match after UTC and tool version normalization
+supervisor-F_Cu.gtl match after UTC and tool version normalization
+supervisor-F_Mask.gts match after UTC and tool version normalization
+supervisor-F_Paste.gtp match after UTC and tool version normalization
+supervisor-F_Silkscreen.gto match after UTC and tool version normalization
+supervisor-NPTH.drl match after UTC and tool version normalization
+supervisor-PTH.drl match after UTC and tool version normalization
+supervisor-job.gbrjob match after UTC and tool version normalization
