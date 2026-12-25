@@ -18,6 +18,7 @@ static void console_number(const char *label, uint32_t value) {
 static void console_status(const Supervisor *s, const SupervisorOutput *out, uint16_t supply_mv) {
     console_write(supervisor_mode_name(s->mode));
     console_write(s->armed ? " armed" : " disarmed");
+    if (s->motor_locked) console_write(" motor-locked");
     console_write(s->radio.up ? " radio" : " no-radio");
     console_write(s->autopilot.up ? " autopilot" : " no-autopilot");
     console_number(" supply ", supply_mv);

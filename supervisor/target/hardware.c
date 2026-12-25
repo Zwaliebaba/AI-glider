@@ -90,8 +90,9 @@ static void clock_init(void) {
 
 static void watchdog_init(void) {
     watchdog_restart = (RCC->CSR & 1u << 29) != 0;
-    RCC->CSR |= 1u << 23;     // clear the restart cause
-    DBG_APB_FZ1 |= 1u << 12;  // stop the watchdog while a debugger halts the processor
+    RCC->CSR |= 1u << 23;  // clear the restart cause
+    // The watchdog keeps running while a debugger halts the processor. The timers do too, so
+    // stopping the watchdog would repeat the last motor pulse for as long as the halt lasts.
     IWDG->KR = 0xCCCC;
     IWDG->KR = 0x5555;
     IWDG->PR = 2;     // 32 kHz / 16
@@ -134,8 +135,12 @@ static void timer_start(TimerRegisters *t) {
     t->CR1 = 1u << 7 | 1u;
 }
 
+enum { ADC_READY = 1u, ADC_CONVERTED = 1u << 2, ADC_CHANNEL_SET = 1u << 13 };
+enum { SUPPLY_CHANNEL = 10, REFERENCE_CHANNEL = 13 };
+
 static void adc_init(void) {
     ADC1->CFGR2 = 1u << 30;  // clocked at 32 MHz from the bus
+    ADC_CCR |= 1u << 22;     // internal reference on
     ADC1->CR = 1u << 28;     // regulator on, needs 20 microseconds
     const uint32_t start = milliseconds;
     while (milliseconds - start < 2) {
@@ -143,27 +148,39 @@ static void adc_init(void) {
     ADC1->CR |= 1u << 31;
     while (ADC1->CR & 1u << 31) {
     }
-    ADC1->SMPR = 7;  // longest sampling time: the divider has a high resistance
-    ADC1->CHSELR = 1u << 4;
-    while (!(ADC1->ISR & 1u << 13)) {
-    }
-    ADC1->ISR = 1u;
+    ADC1->CFGR1 = 1u << 12;  // keep the newest value
+    ADC1->SMPR = 7;          // longest sampling time: the divider has a high resistance
+    ADC1->ISR = ADC_READY;
     ADC1->CR |= 1u;
-    while (!(ADC1->ISR & 1u)) {
+    while (!(ADC1->ISR & ADC_READY)) {
     }
-    ADC1->CFGR1 |= 1u << 13 | 1u << 12;  // continuous, keep the newest value
+}
+
+// Gives up after a while: a failed supply measurement must not stop the pilot's control.
+static bool adc_wait(uint32_t flag) {
+    for (int i = 0; i < 1000; ++i) {
+        if (ADC1->ISR & flag) return true;
+    }
+    return false;
+}
+
+static uint32_t adc_read(unsigned channel) {
+    ADC1->ISR = ADC_CHANNEL_SET | ADC_CONVERTED;
+    ADC1->CHSELR = 1u << channel;
+    if (!adc_wait(ADC_CHANNEL_SET)) return 0;
     ADC1->CR |= 1u << 2;
-    while (!(ADC1->ISR & 1u << 2)) {
-    }
+    return adc_wait(ADC_CONVERTED) ? ADC1->DR : 0;
 }
 
 void hardware_init(void) {
     RCC->IOPENR |= 3u;
-    RCC->APBENR1 |= 1u << 1 | 1u << 17 | 1u << 19 | 1u << 27;  // TIM3, USART2, USART4, debug
-    RCC->APBENR2 |= 1u << 11 | 1u << 14 | 1u << 20;            // TIM1, USART1, ADC
+    RCC->APBENR1 |= 1u << 1 | 1u << 17 | 1u << 19;  // TIM3, USART2, USART4
+    RCC->APBENR2 |= 1u | 1u << 11 | 1u << 14 | 1u << 20;  // SYSCFG, TIM1, USART1, ADC
     (void)RCC->APBENR2;
     watchdog_init();
     clock_init();
+    // After a reset the unused USB-C function can load the motor pin with 5 kilohms. Release it.
+    SYSCFG_CFGR1 |= 1u << 9;
 
     SYSTICK->LOAD = CORE_HZ / 1000 - 1;
     SYSTICK->VAL = 0;
@@ -219,6 +236,10 @@ void outputs_write(const SupervisorOutput *out) {
 }
 
 uint16_t supply_millivolts(void) {
-    // The 10k/10k divider halves the 5 V supply; full scale is 3.3 V.
-    return (uint16_t)(ADC1->DR * 6600u / 4095u);
+    // Compares with the internal reference, because the 3.3 V supply is no exact ruler.
+    const uint32_t reference = adc_read(REFERENCE_CHANNEL);
+    if (reference == 0) return 0;
+    const uint32_t full_scale_mv = 3000u * VREFINT_CAL / reference;
+    const uint32_t supply_mv = adc_read(SUPPLY_CHANNEL) * 2u * full_scale_mv / 4095u;  // 10k/10k divider
+    return supply_mv < UINT16_MAX ? (uint16_t)supply_mv : UINT16_MAX;
 }

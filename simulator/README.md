@@ -10,7 +10,7 @@ Build as described in the [main README](../README.md), then run `build\simulator
 
 1. Connect the transmitter by USB and choose joystick mode on its screen. Any EdgeTX transmitter works; without one, the keyboard steers.
 2. Move every stick and switch, and check the bars at the top right.
-3. With the throttle low, switch channel 5 on to arm the motor (key A on the keyboard).
+3. With the throttle low, switch channel 5 on to arm the motor (key A on the keyboard). After a radio loss the motor stays off until you lower the throttle once.
 4. Press Space to throw the glider into the wind.
 
 | Key | Action |

@@ -14,7 +14,6 @@ enum {
     THROTTLE_LOW_US = 1050,
     STICK_MOVED_RAW = 240,     // 150 microseconds of stick movement
     LINK_GAP_MS = 100,         // a longer gap restarts link confirmation
-    QUALITY_EXPIRES_MS = 1000,
     SUPPLY_FILTER_MS = 100
 };
 
@@ -72,14 +71,13 @@ void supervisor_radio_frame(Supervisor *s, const CrsfFrame *frame, uint32_t now_
     uint8_t quality;
     if (crsf_decode_link_quality(frame, &quality)) {
         s->quality_zero = quality == 0;
-        s->quality_ms = now_ms;
         return;
     }
     uint16_t raw[CRSF_CHANNELS];
     if (!crsf_decode_channels(frame, raw)) return;
     // Some receivers keep repeating the last channels after the radio link is gone.
-    if (s->quality_zero && now_ms - s->quality_ms <= QUALITY_EXPIRES_MS) return;
-    s->quality_zero = false;
+    // Only a report of a working link ends this, not the absence of reports.
+    if (s->quality_zero) return;
     memcpy(s->pilot_raw, raw, sizeof raw);
     link_received(&s->radio, now_ms, s->config.confirm_ms);
 }
@@ -91,6 +89,7 @@ void supervisor_autopilot_frame(Supervisor *s, const CrsfFrame *frame, uint32_t 
     // counter proves that its control loop still runs.
     const bool running = raw[AUTOPILOT_COUNTER] != s->autopilot_raw[AUTOPILOT_COUNTER];
     const bool ready = crsf_raw_to_us(raw[AUTOPILOT_READY]) >= SWITCH_ON_US;
+    if (!ready) s->autopilot.up = s->autopilot.seen = false;  // its own report counts at once
     if (!running || !ready) {
         s->autopilot_raw[AUTOPILOT_COUNTER] = raw[AUTOPILOT_COUNTER];
         return;
@@ -122,9 +121,21 @@ static void update_arming(Supervisor *s) {
         return;
     }
     if (s->armed || !s->arm_primed) return;
+    // Arming hands the motor to the pilot's throttle, never to an autopilot that already flies.
+    if (s->mode == MODE_AUTOPILOT) return;
     // Switching on with the throttle up does not arm; switch off and on again.
     s->armed = crsf_raw_to_us(s->pilot_raw[THROTTLE]) <= THROTTLE_LOW_US;
     s->arm_primed = false;
+}
+
+// After a fallback the motor stays off until the pilot lowers the throttle. Steering returns at
+// once, but a returning radio never restarts the propeller by itself.
+static void update_motor_lock(Supervisor *s) {
+    if (s->mode == MODE_FALLBACK) {
+        s->motor_locked = true;
+    } else if (s->radio.up && crsf_raw_to_us(s->pilot_raw[THROTTLE]) <= THROTTLE_LOW_US) {
+        s->motor_locked = false;
+    }
 }
 
 static SupervisorMode next_mode(Supervisor *s) {
@@ -174,6 +185,8 @@ SupervisorOutput supervisor_update(Supervisor *s, uint16_t supply_mv, uint32_t n
     const SupervisorMode mode = next_mode(s);
     if (mode == MODE_FALLBACK && s->mode != MODE_FALLBACK) s->fallback_stick_valid = false;
     s->mode = mode;
+    update_motor_lock(s);
+    const bool motor_allowed = s->armed && !s->motor_locked;
 
     if (supply_mv >= s->config.low_supply_mv) s->supply_good_ms = now_ms;
     s->low_supply = now_ms - s->supply_good_ms > SUPPLY_FILTER_MS;
@@ -184,12 +197,12 @@ SupervisorOutput supervisor_update(Supervisor *s, uint16_t supply_mv, uint32_t n
         for (int i = 0; i < SUPERVISOR_SERVOS; ++i) {
             out.servo_us[i] = crsf_raw_to_us(s->pilot_raw[s->config.servo_channel[i]]);
         }
-        if (s->armed) out.motor_us = motor_limit(crsf_raw_to_us(s->pilot_raw[THROTTLE]));
+        if (motor_allowed) out.motor_us = motor_limit(crsf_raw_to_us(s->pilot_raw[THROTTLE]));
     } else if (mode == MODE_AUTOPILOT) {
         for (int i = 0; i < SUPERVISOR_SERVOS; ++i) {
             out.servo_us[i] = crsf_raw_to_us(s->autopilot_raw[AUTOPILOT_SERVO + i]);
         }
-        if (s->armed) out.motor_us = motor_limit(crsf_raw_to_us(s->autopilot_raw[AUTOPILOT_MOTOR]));
+        if (motor_allowed) out.motor_us = motor_limit(crsf_raw_to_us(s->autopilot_raw[AUTOPILOT_MOTOR]));
     }
 
     out.light_ok = now_ms / 500 % 2 == 0;
@@ -206,7 +219,7 @@ void supervisor_status_frame(Supervisor *s, uint8_t out[CRSF_CHANNELS_FRAME]) {
     uint16_t raw[CRSF_CHANNELS];
     memcpy(raw, s->pilot_raw, sizeof raw);
     raw[14] = (uint16_t)((unsigned)s->mode | (s->armed ? 4u : 0u) | (s->radio.up ? 8u : 0u) |
-                         (s->low_supply ? 16u : 0u));
+                         (s->low_supply ? 16u : 0u) | (s->motor_locked ? 32u : 0u));
     s->status_counter = (uint16_t)((s->status_counter + 1u) & CRSF_RAW_MAX);
     raw[15] = s->status_counter;
     crsf_encode_channels(raw, out);

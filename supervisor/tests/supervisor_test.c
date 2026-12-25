@@ -215,6 +215,25 @@ static void radio_loss_without_autopilot(void) {
     run(&b, 150);
     CHECK(b.s.mode == MODE_FALLBACK);  // a few frames are not a stable link
     run(&b, 200);
+    // Steering returns, but the motor waits until the pilot lowers the throttle once.
+    CHECK(b.s.mode == MODE_PILOT && b.s.armed);
+    CHECK(b.out.servo_us[2] == 1500 && b.out.motor_us == SUPERVISOR_MOTOR_OFF_US);
+    run(&b, 5000);
+    CHECK(b.out.motor_us == SUPERVISOR_MOTOR_OFF_US);
+    b.stick_us[2] = LOW;
+    run(&b, 40);
+    b.stick_us[2] = 1700;
+    run(&b, 40);
+    CHECK(near_us(b.out.motor_us, 1700));
+}
+
+static void short_radio_gap_keeps_the_motor(void) {
+    Bench b = bench(false);
+    arm(&b);
+    b.radio_on = false;
+    run(&b, 400);
+    b.radio_on = true;
+    run(&b, 100);
     CHECK(b.s.mode == MODE_PILOT && near_us(b.out.motor_us, 1700));
 }
 
@@ -227,6 +246,8 @@ static void receiver_that_repeats_stale_channels(void) {
         run(&b, 100);
     }
     CHECK(b.s.mode == MODE_FALLBACK);
+    run(&b, 5000);  // the reports stop too: still no proof of a working link
+    CHECK(b.s.mode == MODE_FALLBACK);
     frame = quality_frame(90);
     supervisor_radio_frame(&b.s, &frame, b.now);
     run(&b, 400);
@@ -235,11 +256,11 @@ static void receiver_that_repeats_stale_channels(void) {
 
 static void lost_statistics_do_not_block_pilot(void) {
     Bench b = bench(false);
-    arm(&b);
-    const CrsfFrame frame = quality_frame(0);
+    arm(&b);  // without any report
+    const CrsfFrame frame = quality_frame(90);
     supervisor_radio_frame(&b.s, &frame, b.now);
-    run(&b, 1500);
-    CHECK(b.s.mode == MODE_PILOT);
+    run(&b, 5000);
+    CHECK(b.s.mode == MODE_PILOT && near_us(b.out.motor_us, 1700));
 }
 
 static void autopilot_needs_a_switch_movement(void) {
@@ -290,6 +311,26 @@ static Bench flying_on_autopilot(void) {
     return b;
 }
 
+static void arming_waits_until_the_pilot_flies(void) {
+    Bench b = flying_on_autopilot();
+    b.stick_us[2] = b.stick_us[4] = LOW;
+    run(&b, 100);
+    CHECK(!b.s.armed && b.out.motor_us == SUPERVISOR_MOTOR_OFF_US);
+    b.stick_us[4] = HIGH;
+    run(&b, 200);
+    CHECK(b.s.mode == MODE_AUTOPILOT && b.out.motor_us == SUPERVISOR_MOTOR_OFF_US);
+    b.stick_us[5] = LOW;
+    run(&b, 100);
+    CHECK(b.s.mode == MODE_PILOT && b.s.armed);
+}
+
+static void not_ready_report_counts_at_once(void) {
+    Bench b = flying_on_autopilot();
+    b.autopilot_ready = false;
+    run(&b, 5);
+    CHECK(b.s.mode == MODE_FALLBACK);
+}
+
 static void autopilot_stops(void) {
     // Silent, frozen on its last frame, or reporting a problem: all count as stopped.
     for (int kind = 0; kind < 3; ++kind) {
@@ -308,7 +349,12 @@ static void autopilot_stops(void) {
         run(&b, 40);
         CHECK(b.s.mode == MODE_PILOT);
         run(&b, 500);
-        CHECK(b.s.mode == MODE_PILOT);
+        CHECK(b.s.mode == MODE_PILOT && b.out.motor_us == SUPERVISOR_MOTOR_OFF_US);
+        b.stick_us[2] = LOW;
+        run(&b, 40);
+        b.stick_us[2] = 1700;
+        run(&b, 40);
+        CHECK(near_us(b.out.motor_us, 1700));
     }
 }
 
@@ -373,6 +419,7 @@ static void random_events_never_break_the_rules(void) {
     uint32_t random = 12345;
     for (int flight = 0; flight < 200; ++flight) {
         Bench b = bench(flight % 2 == 0);
+        bool lowered = true;  // the pilot lowered the throttle since the last fallback
         for (int i = 0; i < 400; ++i) {
             random = random * 1664525u + 1013904223u;
             const uint32_t r = random >> 8;
@@ -389,6 +436,9 @@ static void random_events_never_break_the_rules(void) {
             }
             run(&b, 10 + r / 9 % 300);
             const bool motor = b.out.motor_us != SUPERVISOR_MOTOR_OFF_US;
+            if (b.s.mode == MODE_FALLBACK) lowered = false;
+            else if (b.stick_us[2] <= 1051) lowered = true;
+            CHECK(!motor || lowered);
             const bool flown = b.s.mode == MODE_PILOT || b.s.mode == MODE_AUTOPILOT;
             CHECK(!motor || (b.s.armed && flown));
             CHECK(b.s.config.autopilot_allowed || b.s.mode != MODE_AUTOPILOT);
@@ -416,10 +466,13 @@ int main(void) {
     arming_needs_low_throttle();
     restart_with_arm_switch_on_keeps_motor_off();
     radio_loss_without_autopilot();
+    short_radio_gap_keeps_the_motor();
     receiver_that_repeats_stale_channels();
     lost_statistics_do_not_block_pilot();
     autopilot_needs_a_switch_movement();
     autopilot_not_allowed_or_not_ready();
+    arming_waits_until_the_pilot_flies();
+    not_ready_report_counts_at_once();
     autopilot_stops();
     autopilot_flies_home_after_radio_loss();
     low_supply_only_warns();

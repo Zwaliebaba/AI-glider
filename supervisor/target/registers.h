@@ -52,7 +52,10 @@ _Static_assert(offsetof(AdcRegisters, DR) == 0x40, "ADC layout");
 #define IWDG ((WatchdogRegisters *)0x40003000u)
 #define SYSTICK ((TickRegisters *)0xE000E010u)
 #define FLASH_ACR (*(Reg *)0x40022000u)
-#define DBG_APB_FZ1 (*(Reg *)0x40015808u)
+#define ADC_CCR (*(Reg *)0x40012708u)
+#define SYSCFG_CFGR1 (*(Reg *)0x40010000u)
+// The internal reference as ST measured it at the factory, with a 3.0 V supply.
+#define VREFINT_CAL (*(const volatile uint16_t *)0x1FFF75AAu)
 #define NVIC_ISER (*(Reg *)0xE000E100u)
 
 #endif
