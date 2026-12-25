@@ -1,5 +1,5 @@
 "Reference","Value","Footprint","Part number","Quantity"
-"C1,C2","100uF 16V","Capacitor_SMD:CP_Elec_6.3x5.4","EEE-FT1C101AR","2"
+"C1,C2","100uF 16V","Capacitor_SMD:CP_Elec_6.3x5.4","EEE-FK1C101P","2"
 "C3","1uF 25V","Capacitor_SMD:C_0603_1608Metric","CL10B105KA8NNNC","1"
 "C4,C9","4.7uF 16V","Capacitor_SMD:C_0805_2012Metric","CL21B475KOFNNNE","2"
 "C5-C8","100nF","Capacitor_SMD:C_0603_1608Metric","CC0603KRX7R9BB104","4"
