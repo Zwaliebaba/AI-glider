@@ -43,7 +43,7 @@ Three processors split the work so that a crash in the flight or vision software
 | --- | --- | --- |
 | Flight computer | STM32H743 | Ample speed and memory for experiments; code starts in the simulator before our board exists |
 | Vision computer | STM32N6 | Built-in AI accelerator; a [published test](https://derekmolloy.ie/the-openmv-n6-a-micropython-camera-with-a-real-npu/) of this chip reports 0.75 W and about 27 frames per second |
-| Camera | 1 megapixel global shutter | No image skew while the aircraft moves |
+| Camera | One, facing forward, about 0.6 megapixel with a global shutter | No image skew while the aircraft moves |
 | Position | [u-blox MAX-M10S](https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf) | 25 mW tracking, 0.5 g, up to 10 Hz by default |
 | Airspeed | [Sensirion SDP31](https://www.allaboutcircuits.com/news/sensirion-sdp3x-differential-pressure-sensor-vtol-functionality-drones/) | ±500 Pa range; cruise produces only about 30 Pa, so sensitivity matters |
 | Battery | 1100 mAh lithium polymer, one high-voltage cell | About 3.7 Wh, 22 g |
@@ -111,14 +111,14 @@ Everything that can run on a board is written in C, and the PC simulation compil
 | Mission | Modes, geofence, height limit, battery reserve | 10 Hz |
 | Vision interface | Accept or reject requests from the vision computer | On message |
 
-Vision may ask for a circle or a new waypoint. The flight computer checks each request against the geofence, height, airspeed and battery limits before acting.
+Vision has one first job: [avoiding obstacles](obstacle-avoidance.md) such as trees and buildings. It reports which directions are blocked and may ask for a turn. The flight computer checks each request against the geofence, height, airspeed and battery limits before acting.
 
 Failure behaviour:
 
 - Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 4° ends in a spiral dive.
 - Pilot radio lost: the supervisor keeps the flight computer in control, which circles briefly, returns home and circles down. In stages 1 to 4, before it may steer, the supervisor instead cuts the motor and holds the 1° turn. When the radio returns, the pilot steers at once, but the motor stays off until the throttle has been lowered once.
 - GNSS lost: hold a gentle circle and alert the pilot, because the circle now drifts with the wind.
-- Vision lost: continue the waypoint mission.
+- Vision lost, or the camera cannot see: climb to a height without obstacles and continue the waypoint mission.
 
 ## Rules in the Netherlands
 
@@ -137,13 +137,15 @@ Sight, not battery, limits range. A 60 cm aircraft is probably hard to judge bey
 
 Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 7 use a bought Multiplex EasyStar 3: 1.37 m span, 700 g, with ailerons and the motor behind the wing. Foam gliders under 250 g were rejected, because they have little room for three boards and owners report that wind bothers them.
 
+**Before stage 1: learn to fly.** Stefan has never flown radio control. Practise on a simulator with the real transmitter, then fly the EasyStar 3 with only the bought receiver and none of our electronics. A fault in our board and a beginner's mistake then never look the same. Done when: ten launches, circuits and landings by hand without damage.
+
 1. **First flight on our own board.** Build the supervisor and fly the glider manually through it. Done when: ten flights without a control fault.
 2. **Simulator.** Write the flight model and a 3D view on the PC. Done when: the simulated glider can be flown by hand with the real transmitter.
 3. **Flying logger.** Add the flight computer as a passenger that only records. Done when: our state estimate matches the logged flight, replayed on the PC.
 4. **Simulated sensors.** Run the flight software on the bench board while the PC supplies simulated sensor values. Done when: 100 simulated flights, including sensor failures and radio loss, run in real time without a missed control step.
 5. **Stabilised flight.** Let the flight computer hold bank, height and airspeed. Done when: it holds a circle hands-off, and manual control works with the flight computer halted.
 6. **Waypoints.** Add guidance, geofence and return home. Done when: ten flights in a row need no pilot correction, after 100 clean simulated missions with wind and faults.
-7. **Vision.** Record images, then detect on the ground, then on board, then let vision make requests. Done when: a detection changes the flight path.
+7. **Vision.** Record images, then detect obstacles on the ground, then on board as a passenger, then turn away from virtual trees at 60 m height, and last from a real row of trees. Done when: it turns away in 20 out of 20 approaches, with at most one false alarm in 30 minutes.
 8. **Small board.** Put the proven circuits on one board of 35 × 22 mm. Done when: it passes the same bench tests as boards 1 to 3 and weighs at most 5 g.
 9. **Ranger 600.** Strip it, fit our board, motor and battery, fly it by hand first and then repeat stages 5 and 6 with its own control settings. Done when: it flies a waypoint mission with vision on, and the measured glide ratio is at least 7.
 
@@ -165,12 +167,11 @@ Assembly is the package most likely to be forgotten. Converting, balancing and t
 - **Our own code will crash an aircraft.** The simulator, the bought glider and the separate override keep that cheap.
 - **Contracting makes iteration slow.** Order at least five boards per round and keep a spare shell.
 - **The Ranger 600 needs everything to fit.** The space inside is unknown, the small board cannot be measured or repaired by hand, only 6 g is spare, and no suitable motor has been found yet. If it does not work out, the software and the first three boards still fly in the bought aircraft.
-- **Small objects are hard to see.** From 50 m, a camera with a 60° view covers about 58 m at 4.5 cm per pixel. Shrunk to a 192-pixel network input, that becomes 30 cm per pixel, so a person nearly disappears. Vision must process image tiles or fly lower.
+- **Thin obstacles stay invisible.** At 30 m a tree is 61 pixels wide for the network, but a branch or a power line is less than half a pixel. Flying above obstacles, forbidden zones on the map and the pilot remain the real protection.
 - **Endurance is an estimate.** It covers level flight in calm air, without climbs. Drag and propeller efficiency are unmeasured.
 
 ## Open decisions
 
-- [ ] What should the vision system do? Needed before board 3 is designed.
 - [ ] Which field will be used, and who holds the manual control during tests?
 
 The calculations are in the [sizing script](../sizing/sizing.py). Board drawings are in the subfolders here.
