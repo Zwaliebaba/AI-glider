@@ -69,7 +69,7 @@ The inertial sensor, compass and barometer are chosen during the design of board
 
 ### Our circuit boards
 
-Three separate boards come before one light combined board. Each is small enough to finish, test and redo without holding up the others.
+Three separate boards come before one light combined board. Each is small enough to finish, test and redo without holding up the others. Board 1 was ordered at JLCPCB on 25 December 2026.
 
 | Board | What it teaches | Difficulty |
 | --- | --- | --- |
