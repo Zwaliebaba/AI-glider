@@ -4,6 +4,7 @@ An 80 cm powered glider that follows waypoints and uses onboard vision, with our
 
 | Folder | Contents |
 | --- | --- |
+| `Design/` | [Design plan](Design/glider-design.md) and circuit board drawings |
 | `sizing/` | First-order mass, speed and endurance estimates (`python3 sizing/sizing.py`) |
 | `sim/` | Flight model of the 80 cm glider, in C17 without dependencies |
 
