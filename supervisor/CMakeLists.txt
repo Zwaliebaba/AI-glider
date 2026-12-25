@@ -1,0 +1,11 @@
+add_library(supervisor_logic src/crsf.c src/supervisor.c)
+target_include_directories(supervisor_logic PUBLIC include)
+target_link_libraries(supervisor_logic PRIVATE glider_warnings)
+
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "cortex-m0plus")
+  add_subdirectory(target)
+else()
+  add_executable(supervisor_test tests/supervisor_test.c)
+  target_link_libraries(supervisor_test PRIVATE supervisor_logic glider_warnings)
+  add_test(NAME supervisor_test COMMAND supervisor_test)
+endif()
