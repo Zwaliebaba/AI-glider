@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Simulator",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/simulator/Debug/simulator.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "build simulator (Debug)"
+    },
+    {
+      "name": "Simulator (Release)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/simulator/Release/simulator.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "build simulator (Release)"
+    }
+  ]
+}
