@@ -1,4 +1,3 @@
-#pragma once
 // Six-degree-of-freedom model of the 80 cm glider.
 //
 // Every lifting surface is cut into flat panels. Each panel sees its own local
@@ -6,108 +5,101 @@
 // from geometry instead of hand-tuned stability derivatives.
 //
 // Frames: earth is north-east-down, body is forward-right-down. SI units.
-#include <vector>
+#ifndef SIM_AIRCRAFT_H
+#define SIM_AIRCRAFT_H
 
-#include "sim/math.h"
+#include "sim/math3d.h"
 
-namespace sim {
+#define SIM_GRAVITY 9.81
+#define SIM_AIR_DENSITY 1.225
+#define SIM_AIR_VISCOSITY 1.81e-5
 
-inline constexpr double kGravity = 9.81;
-inline constexpr double kAirDensity = 1.225;
-inline constexpr double kAirViscosity = 1.81e-5;
+enum {
+    WING_PANELS_PER_HALF = 6,
+    PANEL_COUNT = 2 * WING_PANELS_PER_HALF + 2  // plus horizontal and vertical tail
+};
 
 // Surface deflections in radians, throttle 0..1.
 // Positive elevator pitches up. Positive rudder yaws right.
-struct Controls {
-    double elevator = 0;
-    double rudder = 0;
-    double throttle = 0;
-};
+typedef struct {
+    double elevator;
+    double rudder;
+    double throttle;
+} Controls;
 
-struct State {
-    Vec3 position;      // earth frame, m
-    Vec3 velocity;      // earth frame, m/s
+typedef struct {
+    Vec3 position;  // earth frame, m; altitude is -position.z
+    Vec3 velocity;  // earth frame, m/s
     Quat attitude;
-    Vec3 rates;         // body frame, rad/s
-    double energyUsed = 0;  // J drawn from the battery
+    Vec3 rates;          // body frame, rad/s
+    double energy_used;  // J drawn from the battery
+} AircraftState;
 
-    double altitude() const { return -position.z; }
-};
+typedef struct {
+    double mass;   // kg
+    Vec3 inertia;  // principal moments, kg m^2
 
-struct Section {
-    double liftSlope;       // per rad, finite-wing value
-    double zeroLiftAngle;   // rad
-    double maxLift;
-    double profileDrag;     // at Reynolds number 50k, scaled with Re^-0.5
-    double inducedFactor;   // induced drag = factor * CL^2
-    double pitchingMoment;  // about the quarter chord
-};
+    double span;                // m
+    double chord;               // m
+    double inner_dihedral;      // rad, root to half of each wing
+    double outer_dihedral;      // rad, upturned tips
+    double wing_incidence;      // rad
+    double wing_ahead_of_cg;    // m, quarter chord to centre of gravity
+    double max_lift;            // wing lift coefficient at the stall
+    double wing_profile_drag;   // at Reynolds number 50k
+    double body_drag_area;      // m^2
 
-struct Panel {
-    Vec3 position;   // quarter chord relative to the centre of gravity
-    Vec3 up;         // unit normal, direction of positive lift
+    double tail_arm;                // m
+    double horizontal_tail_area;    // m^2
+    double vertical_tail_area;      // m^2
+    double tail_incidence;          // rad
+    double control_effectiveness;   // angle-of-attack change per deflection
+    double max_deflection;          // rad
+
+    double static_thrust;        // N at full throttle
+    double zero_thrust_speed;    // m/s
+    double propeller_diameter;   // m
+    double drive_efficiency;     // battery to propeller wake
+    double avionics_power;       // W, flight and vision computers
+} AircraftConfig;
+
+typedef struct {
+    double lift_slope;       // per rad, finite-wing value
+    double zero_lift_angle;  // rad
+    double max_lift;
+    double profile_drag;     // at Reynolds number 50k, scaled with Re^-0.5
+    double induced_factor;   // induced drag = factor * CL^2
+    double pitching_moment;  // about the quarter chord
+} Section;
+
+typedef enum { PANEL_WING, PANEL_ELEVATOR, PANEL_RUDDER } PanelKind;
+
+typedef struct {
+    PanelKind kind;
+    Vec3 position;  // quarter chord relative to the centre of gravity
+    Vec3 up;        // unit normal, direction of positive lift
     double area;
     double chord;
     double incidence;
     Section section;
-    enum class Kind { Wing, Elevator, Rudder } kind;
-};
+} Panel;
 
-struct AircraftConfig {
-    double mass = 0.176;
-    Vec3 inertia{0.0025, 0.0032, 0.0054};  // principal moments, estimated
+typedef struct {
+    AircraftConfig config;
+    Panel panels[PANEL_COUNT];
+    AircraftState state;
+} Aircraft;
 
-    double span = 0.80;
-    double chord = 0.12;
-    double innerDihedral = deg(4);   // root to half of each wing
-    double outerDihedral = deg(16);  // upturned tips
-    double wingIncidence = deg(2);
-    double wingAheadOfCg = 0.012;    // quarter chord to centre of gravity
-    int panelsPerHalf = 6;
+// Estimated values for the version 1 design.
+AircraftConfig aircraft_default_config(void);
 
-    double tailArm = 0.38;
-    double horizontalTailArea = 0.0136;
-    double verticalTailArea = 0.0080;
-    double tailIncidence = deg(1.6);   // trims near 6.9 m/s with neutral elevator
-    double controlEffectiveness = 0.55;  // angle-of-attack change per deflection
-    double maxDeflection = deg(25);
+// Builds the panels from the configuration. The state starts level and at rest.
+void aircraft_init(Aircraft *aircraft, const AircraftConfig *config);
 
-    double maxLift = 0.95;
-    double wingProfileDrag = 0.028;   // midway between the sizing script's cases
-    double bodyDragArea = 0.016 * 0.096;
+// Advances by dt seconds with fixed controls and a uniform wind (earth frame).
+void aircraft_step(Aircraft *aircraft, const Controls *controls, Vec3 wind, double dt);
 
-    double staticThrust = 1.5;       // N at full throttle
-    double zeroThrustSpeed = 14.0;   // m/s
-    double propellerDiameter = 0.15;
-    double driveEfficiency = 0.55;   // battery to propeller wake
-    double avionicsPower = 1.35;     // W, flight and vision computers
-};
+// Electrical power drawn from the battery, W.
+double aircraft_power(const AircraftConfig *config, double throttle, double airspeed);
 
-class Aircraft {
-public:
-    explicit Aircraft(const AircraftConfig& config = {});
-
-    // Advances by dt seconds with fixed controls and a uniform wind (earth frame).
-    void step(const Controls& controls, Vec3 wind, double dt);
-
-    State& state() { return state_; }
-    const State& state() const { return state_; }
-    const AircraftConfig& config() const { return config_; }
-
-    // Electrical power drawn from the battery, W.
-    double power(double throttle, double airspeed) const;
-
-private:
-    struct Derivative {
-        Vec3 velocity, acceleration, angularAcceleration;
-        Quat attitudeRate;
-    };
-    Derivative derivative(const State& s, const Controls& c, Vec3 wind) const;
-    double thrust(double throttle, double airspeed) const;
-
-    AircraftConfig config_;
-    std::vector<Panel> panels_;
-    State state_;
-};
-
-}  // namespace sim
+#endif

@@ -17,3 +17,9 @@ jobs:
       - run: cmake -B build
       - run: cmake --build build --config Release
       - run: ctest --test-dir build -C Release --output-on-failure
+
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: clang --analyze -std=c17 -Xclang -analyzer-werror -Isim/include sim/src/*.c sim/tests/*.c

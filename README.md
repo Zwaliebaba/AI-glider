@@ -5,11 +5,11 @@ An 80 cm powered glider that follows waypoints and uses onboard vision, with our
 | Folder | Contents |
 | --- | --- |
 | `sizing/` | First-order mass, speed and endurance estimates (`python3 sizing/sizing.py`) |
-| `sim/` | Flight model of the 80 cm glider, in C++20 without dependencies |
+| `sim/` | Flight model of the 80 cm glider, in C17 without dependencies |
 
 ## Build and test
 
-Needs CMake 3.20 and a C++20 compiler. On Windows, use a Visual Studio developer prompt or open the folder in Visual Studio.
+Needs CMake 3.21 and a C17 compiler. On Windows, use a Visual Studio developer prompt or open the folder in Visual Studio.
 
 ```
 cmake -B build
