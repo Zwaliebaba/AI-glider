@@ -1,12 +1,15 @@
 # Board 1: safety supervisor
 
-Revision A, schematic only. **Draft for review: do not order yet.** The board layout follows after this review.
+Revision A: schematic, layout and manufacturing files, ready for Stefan's review. **Order only after that review and after the points under Before ordering.**
+
+![Top side of the board](board-top.png)
 
 The board sits between the radio receiver and everything that moves. It passes on the pilot's commands or the flight computer's, and falls back to a safe setting if both stop. In stage 1 it flies a bought glider by hand, without a flight computer.
 
 - [schematic.pdf](schematic.pdf): the drawing to review
-- [parts.csv](parts.csv): parts list
-- `supervisor.kicad_sch`: the source, for KiCad 10
+- [layout.pdf](layout.pdf): part positions, then top and bottom copper, at three times real size
+- [gerbers.zip](gerbers.zip), [parts.csv](parts.csv) and [positions.csv](positions.csv): the three files a board maker needs
+- `supervisor.kicad_sch` and `supervisor.kicad_pcb`: the source, for KiCad 10
 
 ## How it works
 
@@ -30,18 +33,26 @@ These questions are about what you want, not about electronics. A "no" changes t
 
 ## What has been checked
 
-- KiCad's electrical rule check reports no errors or warnings.
+- KiCad's electrical rule check and its board design rule check, including a comparison with the schematic, report no errors or warnings. Copper may be 0.3 mm from the board edge, less than KiCad's default of 0.5 mm.
 - Every processor signal is on a pin that supports its function, according to KiCad's STM32 library.
+- The connections of U2, U3 and the programmer plug match the manufacturers' documents.
 - Every net joins at least two parts.
 
-These checks find wiring mistakes, not wrong ideas. **Have an experienced electronics engineer review the schematic and layout before ordering.** Neither the checks nor this guide replaces that.
+These checks find wiring mistakes, not wrong ideas. No electronics engineer has checked the design, so the first bench test below is the first proof that it works.
+
+## Before ordering
+
+Ask the board maker for a quote with these settings: 46 × 36 mm, two layers, 1.0 mm thick, 35 µm copper, assembly on the top side **including the through-hole plugs J1 to J9**.
+
+1. Check that every chip and the programmer plug are in stock. Do not accept a substitute without checking it here first.
+2. For resistors and capacitors without a part number, the maker may choose: 1% resistors, X7R ceramic capacitors of at least the listed voltage (16 V where none is listed), and 100 µF electrolytic capacitors in a 6.3 mm case.
+3. Compare the maker's placement preview with `layout.pdf`. Rotation conventions differ between makers. Check pin 1 of U1, U3 and J10, and the polarity of C1, C2 and D1 to D4.
 
 ## Still to confirm
 
 - **Supply voltage.** The board expects 5.0 V and must not exceed 5.5 V, the limit for U3. Some motor controllers deliver 6 V.
 - **Receiver.** It must output CRSF serial data on servo-style pins. ExpressLRS documents this for many of its PWM receivers; the exact model is not chosen.
 - **Radio loss.** The software assumes that the receiver stops sending when the radio link is lost. Test this on the bench.
-- **Parts availability.** Not checked with a board maker yet.
 
 ## First bench test
 

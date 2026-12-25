@@ -100,9 +100,23 @@ These stay on the desk and never fly. A known-good board shows whether a fault i
 | [NUCLEO-G0B1RE](https://estore.st.com/en/nucleo-g0b1re-cpn.html), optional | Same processor family as the supervisor | Board 1 |
 | [NUCLEO-H753ZI](https://www.digikey.com/en/products/detail/stmicroelectronics/NUCLEO-H743ZI2/10130892) | Reference for the flight computer; replaces the discontinued NUCLEO-H743ZI2. Its STM32H753 is an STM32H743 with added encryption | Board 2 |
 
+### Simulated sensors on the bench
+
+The flight software can be tested against simulated sensors in three steps. Each adds to the previous one, so the boards bought now stay useful.
+
+| Step | How it works | What it tests | Extra hardware |
+| --- | --- | --- | --- |
+| 1. On the PC | Flight software and simulator run together | Control and mission logic | None |
+| 2. On the real processor | The PC sends simulated sensor values over USB and receives servo commands back | Timing, memory use and processor-specific faults | NUCLEO-H753ZI |
+| 3. On the real wiring | A second board imitates the sensor chips electrically | Sensor drivers and faults such as a silent sensor | A second Nucleo |
+
+Step 3 has a limit: a microcontroller cannot reliably imitate the fast inertial sensor at full bus speed. That driver is tested at reduced speed and with the real sensor.
+
+Two design rules keep this possible: all sensor access goes through one interface, and board 2 gets a test plug for simulated data.
+
 ## Flight software
 
-Firmware, simulator and tests are all written in C. The flight code uses no dynamic memory, and the same source also runs in the desktop simulator, because hardware access sits behind one thin interface. Every change is built with warnings as errors and checked by static analysis.
+Everything that can run on a board is written in C, and the PC simulation compiles those same files as C. PC-only tools, such as the 3D view, sensor models and ground station, may use C++. The existing flight model stays in C. The flight code uses no dynamic memory, and the same source also runs in the desktop simulator, because hardware access sits behind one thin interface. Every change is built with warnings as errors and checked by static analysis.
 
 | Module | Job | Rate |
 | --- | --- | --- |
@@ -118,7 +132,7 @@ Vision may ask for a circle or a new waypoint. The flight computer checks each r
 Failure behaviour:
 
 - Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 5° ends in a spiral dive.
-- Pilot radio lost: the supervisor keeps the flight computer in control, which circles briefly, returns home and circles down. In stages 1 to 3, before it may steer, the supervisor instead cuts the motor and holds the 1° turn.
+- Pilot radio lost: the supervisor keeps the flight computer in control, which circles briefly, returns home and circles down. In stages 1 to 4, before it may steer, the supervisor instead cuts the motor and holds the 1° turn.
 - GNSS lost: hold a gentle circle and alert the pilot, because the circle now drifts with the wind.
 - Vision lost: continue the waypoint mission.
 
@@ -136,16 +150,17 @@ Sight, not battery, limits range. An 80 cm aircraft is hard to judge beyond a fe
 
 ## Build and test stages
 
-Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 5 use a bought foam motor glider, because a crash there costs little. Keep it under 250 g with our electronics on board, or stricter rules apply.
+Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 6 use a bought foam motor glider, because a crash there costs little. Keep it under 250 g with our electronics on board, or stricter rules apply.
 
 1. **First flight on our own board.** Build the supervisor and fly the glider manually through it. Done when: ten flights without a control fault.
 2. **Simulator.** Write the flight model and a 3D view on the PC. Done when: the simulated glider can be flown by hand with the real transmitter.
 3. **Flying logger.** Add the flight computer as a passenger that only records. Done when: our state estimate matches the logged flight, replayed on the PC.
-4. **Stabilised flight.** Let the flight computer hold bank, height and airspeed. Done when: it holds a circle hands-off, and manual control works with the flight computer halted.
-5. **Waypoints.** Add guidance, geofence and return home. Done when: ten flights in a row need no pilot correction, after 100 clean simulated missions with wind and faults.
-6. **Custom airframe.** Move the electronics into the 80 cm glider. Done when: measured glide ratio is at least 8.
-7. **Vision.** Record images, then detect on the ground, then on board, then let vision make requests. Done when: a detection changes the flight path.
-8. **Combined board.** Optional: merge the three boards and meet the mass target.
+4. **Simulated sensors.** Run the flight software on the bench board while the PC supplies simulated sensor values. Done when: 100 simulated flights, including sensor failures and radio loss, run in real time without a missed control step.
+5. **Stabilised flight.** Let the flight computer hold bank, height and airspeed. Done when: it holds a circle hands-off, and manual control works with the flight computer halted.
+6. **Waypoints.** Add guidance, geofence and return home. Done when: ten flights in a row need no pilot correction, after 100 clean simulated missions with wind and faults.
+7. **Custom airframe.** Move the electronics into the 80 cm glider. Done when: measured glide ratio is at least 8.
+8. **Vision.** Record images, then detect on the ground, then on board, then let vision make requests. Done when: a detection changes the flight path.
+9. **Combined board.** Optional: merge the three boards and meet the mass target.
 
 Stage 2 can run while the first board is being made.
 
