@@ -22,12 +22,19 @@ Build as described in the [main README](../README.md), then run `build\simulator
 | T | Switch the radio link off and on |
 | K | Keyboard instead of the transmitter |
 | Arrows, W, S, A | Keyboard: steer, more and less motor, arm |
+| Shift + arrows, N | Keyboard: move the neutral position (trim); clear the trim |
 
 ## Transmitter setup
 
 Channels: 1 roll, 2 pitch, 3 throttle, 4 yaw, 5 arm, 6 autopilot. The 50 cm glider has no ailerons, so the simulator adds the roll stick to the rudder. On the EasyStar 3 that stick moves ailerons and rudder together. If a bar moves the wrong way, reverse that channel in the transmitter: roll right, pitch forward, throttle up and yaw right must all move a bar to the right.
 
 Full rudder ends in a spiral dive within seconds, as the flight model predicts. Start with small movements.
+
+## Trim
+
+With centred sticks a glider keeps its **speed**, not its height: more motor makes it climb, no motor makes it sink. The EasyStar 3 model flies level at about 15% motor. To fly level with more power, trim the nose down: hold Shift + up in short taps. It then flies faster, and 10% of trim is already a lot: from 8 to 13 m/s.
+
+With a transmitter, use its own trim buttons. Changing glider clears the keyboard trim.
 
 ## Limits
 
