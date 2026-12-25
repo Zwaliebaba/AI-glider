@@ -90,10 +90,10 @@ typedef struct {
     AircraftState state;
 } Aircraft;
 
-// Estimated values for the version 1 design.
+// Estimated values for an 80 cm glider, which stands in for the bought test aircraft.
 AircraftConfig aircraft_default_config(void);
 
-// Estimated values for the 50 cm version, see Design/glider-50cm.md.
+// Estimated values for the 50 cm glider we are building, see Design/glider-50cm.md.
 AircraftConfig aircraft_50cm_config(void);
 
 // Builds the panels from the configuration. The state starts level and at rest.

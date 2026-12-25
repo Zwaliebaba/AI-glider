@@ -1,4 +1,4 @@
-// Flies the glider with fixed controls and writes the trajectory as CSV.
+// Flies the 50 cm glider with fixed controls and writes the trajectory as CSV.
 //
 //   glide [seconds] [elevator deg] [rudder deg] [throttle 0..1] [initial bank deg]
 #include <stdio.h>
@@ -18,11 +18,11 @@ int main(int argc, char **argv) {
         .throttle = argument(argc, argv, 4, 0),
     };
 
-    const AircraftConfig config = aircraft_default_config();
+    const AircraftConfig config = aircraft_50cm_config();
     Aircraft glider;
     aircraft_init(&glider, &config);
     glider.state.position = vec3(0, 0, -100);
-    glider.state.velocity = vec3(7, 0, 0);
+    glider.state.velocity = vec3(6.2, 0, 0);
     glider.state.attitude = quat_from_euler(deg_to_rad(argument(argc, argv, 5, 0)), 0, 0);
 
     const double dt = 0.002;

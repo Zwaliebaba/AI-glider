@@ -16,7 +16,7 @@ AircraftConfig config_of(Airframe airframe) {
     return airframe == Airframe::Span50 ? aircraft_50cm_config() : aircraft_default_config();
 }
 
-// One 18650 lithium-ion cell, or an 1100 mAh lithium-polymer pack.
+// An 1100 mAh lithium-polymer pack, or one 18650 lithium-ion cell.
 double battery_joules(Airframe airframe) {
     return (airframe == Airframe::Span50 ? 3.7 : 12.5) * 3600;
 }

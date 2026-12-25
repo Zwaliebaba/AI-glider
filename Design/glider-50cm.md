@@ -1,14 +1,16 @@
-# 50 cm version
+# 50 cm glider
 
 25 December 2026 · Stefan
 
-**A 50 cm glider of about 81 g is possible, with our own computer and vision on board. It flies an estimated 44 to 66 minutes, against 97 to 162 minutes for the 80 cm version.** It needs compact boards that we can only design well after boards 1, 2 and 3 have worked. This is a variant next to the [80 cm plan](glider-design.md), not a replacement.
+**This is the aircraft we are building: 50 cm, about 81 g, with our own computer and vision on board. It flies an estimated 44 to 66 minutes.** It needs compact boards that we can only design well after boards 1, 2 and 3 have worked. The [project plan](glider-design.md) covers software, rules and stages.
 
 All masses and flight times are estimates. Nothing has been weighed or flown.
 
 ![Top view and the inside of the pod](glider-50cm.png)
 
 ## Compared with 80 cm
+
+Stefan chose the 50 cm glider with the light battery on 25 December 2026. The table shows what that costs and gains against the 80 cm version we dropped.
 
 | | 50 cm | 80 cm |
 | --- | --- | --- |
@@ -74,15 +76,15 @@ A smaller battery makes the aircraft lighter, but hardly smaller: the wing sets 
 
 | Battery | Total mass | Cruise | Flight time with vision | Verdict |
 | --- | --- | --- | --- | --- |
-| 1100 mAh lithium polymer, 22 g | 81 g | 6.2 m/s | 44 to 66 min | **Proposed** |
+| 1100 mAh lithium polymer, 22 g | 81 g | 6.2 m/s | 44 to 66 min | **Chosen** |
 | 18650 cell, 48 g | 110 g | 7.3 m/s | 109 to 174 min | As long as the 80 cm version, but faster and heavier |
 
-The light battery fits a small aircraft better: it flies and lands more slowly, so mistakes break less. The 18650 is the choice if endurance matters more. It needs another pod, because the balance changes.
+The light battery fits a small aircraft better: it flies and lands more slowly, so mistakes break less. The 18650 would only make sense if endurance mattered more, and it needs another pod, because the balance changes.
 
 ## Order of work
 
-1. Boards 1, 2 and 3 as planned, tested in the bought aircraft.
-2. Then these two compact boards. They replace the optional combined board.
+1. Boards 1, 2 and 3, tested in the bought aircraft. Boards 2 and 3 already use the chips meant for this glider.
+2. Then these two compact boards.
 3. The 50 cm airframe, after its motor and propeller have been measured on the bench.
 
 Going straight to the compact boards would save a round, but six layers with hidden contacts leave no room to measure or repair. A mistake then costs a complete new order.
@@ -96,4 +98,4 @@ Going straight to the compact boards would save a round, but six layers with hid
 
 ## Fly it
 
-In the [simulator](../simulator/README.md), press P to switch between both gliders. The calculations are in [sizing.py](../sizing/sizing.py) and [layout_50cm.py](../sizing/layout_50cm.py).
+In the [simulator](../simulator/README.md), this glider is the default. Press P for the 80 cm one, which resembles the test aircraft we plan to buy. The calculations are in [sizing.py](../sizing/sizing.py) and [layout_50cm.py](../sizing/layout_50cm.py).

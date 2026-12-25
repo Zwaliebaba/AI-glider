@@ -4,7 +4,7 @@
 
 This project is about building the electronics and software ourselves; the finished glider is the reward, not the measure. Each stage therefore ends with something new that flies or runs, starting with a control board of our own design in a bought glider.
 
-The target aircraft is an 80 cm, 176 g powered glider with its own flight computer, a separate vision computer and an independent manual override. It cruises at about 7 m/s for an estimated 97 to 162 minutes in calm air with vision running. A smaller variant is worked out in [50 cm version](glider-50cm.md).
+The target aircraft is a 50 cm, 81 g powered glider with our own computer, onboard vision and an independent manual override. It cruises at about 6 m/s for an estimated 44 to 66 minutes in calm air with vision running. Stefan chose this size on 25 December 2026 over an 80 cm version, which would fly about twice as long. The [aircraft design](glider-50cm.md) has the details and the comparison.
 
 ## Requirements
 
@@ -21,33 +21,18 @@ The wing has upturned tips and no ailerons; rudder and elevator steer. The airfr
 
 | Item | Choice |
 | --- | --- |
-| Span and mean chord | 800 mm × 120 mm, 9.6 dm² |
+| Span and mean chord | 500 mm × 110 mm, 5.5 dm² |
 | Wing | CNC-cut foam core, carbon spar, glass or film skin |
-| Fuselage | Printed nylon pod on a carbon tube boom |
+| Fuselage | Printed nylon pod, 34 mm wide, on a carbon tube boom |
 | Propulsion | One brushless motor, folding propeller, matched to a single cell |
-| Battery | One 18650 lithium-ion cell |
-| Speed | Stall about 5.5 m/s, cruise about 7 m/s |
-| Glide ratio | 8 to 11 |
-| Turn radius at 30° bank | about 8.5 m |
+| Battery | One 1100 mAh lithium-polymer cell, 22 g |
+| Speed | Stall about 5 m/s, cruise about 6.2 m/s |
+| Glide ratio | 7 to 9 |
+| Turn radius at 30° bank | about 7 m |
 
-Target masses, all estimates until parts are weighed:
+The target mass is 81 g, of which 7 g is contingency. The [mass table](glider-50cm.md#mass) lists every part. All masses are estimates until parts are weighed.
 
-| Part | Mass (g) |
-| --- | --- |
-| Battery | 48 |
-| Wing | 38 |
-| Fuselage, boom and tail | 26 |
-| Contingency | 16 |
-| Motor, propeller, motor controller | 12 |
-| Flight computer and supervisor | 12 |
-| Camera and vision computer | 10 |
-| GNSS antenna, airspeed probe, wiring | 8 |
-| Two servos | 6 |
-| Total | 176 |
-
-The cell choice matters more than any aerodynamic refinement. A lithium-polymer pack of the same mass gives 52 to 87 minutes. The weakness is power: a 2 m/s climb needs 11 to 18 W, or about 5 A from one cell at worst.
-
-Wind sets the operating limit. Fly version 1 only below about 4 m/s, which leaves 3 m/s of ground speed for the way home.
+Wind sets the operating limit. Fly it only below about 3 m/s, which leaves 3 m/s of ground speed for the way home. That rules out many days in the Netherlands; the bought test aircraft and the simulator fill those.
 
 ## Electronics
 
@@ -62,21 +47,22 @@ Three processors split the work so that a crash in the flight or vision software
 | Camera | 1 megapixel global shutter | No image skew while the aircraft moves |
 | Position | [u-blox MAX-M10S](https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf) | 25 mW tracking, 0.5 g, up to 10 Hz by default |
 | Airspeed | [Sensirion SDP31](https://www.allaboutcircuits.com/news/sensirion-sdp3x-differential-pressure-sensor-vtol-functionality-drones/) | ±500 Pa range; cruise produces only about 30 Pa, so sensitivity matters |
-| Battery | [Molicel M35A](https://www.simpower.co.nz/wp-content/uploads/2023/05/INR18650M35A-Datasheet.pdf) | 12.5 Wh, 48 g maximum, 10 A continuous |
+| Battery | 1100 mAh lithium polymer, one high-voltage cell | About 3.7 Wh, 22 g |
 | Supervisor | Small STM32, own regulator | Little code, tested exhaustively, rarely changed |
 
-The inertial sensor, compass and barometer are chosen during the design of board 2. The mass targets assume the combined board; three separate boards will be heavier and use part of the contingency.
+The inertial sensor, compass and barometer are chosen during the design of board 2. The compact boards then use the same chips, so that only their layout is new.
 
 ### Our circuit boards
 
-Three separate boards come before one light combined board. Each is small enough to finish, test and redo without holding up the others. Board 1 was ordered at JLCPCB on 25 December 2026.
+Three separate boards come first and fly in the bought aircraft. They are too large and heavy for the 50 cm glider, which gets two compact boards joined by a cable: one computer and a separate supervisor. Each of the first three is small enough to finish, test and redo without holding up the others. Board 1 was ordered at JLCPCB on 25 December 2026.
 
 | Board | What it teaches | Difficulty |
 | --- | --- | --- |
 | 1. Supervisor | Power supply, radio input, servo and motor output | Low: two layers, delivered fully assembled |
 | 2. Flight computer | Sensor buses, clean power, logging, GNSS placement | Medium: four layers, delivered fully assembled |
 | 3. Vision computer | Camera interface, external memory, fast signals | High: designed last, after boards 1 and 2 work; expect more than one revision |
-| 4. Combined board | Miniaturising all three to the mass target | High: optional finale |
+| 4. Compact supervisor | Running from one lithium cell, 22 × 24 mm | Medium: four layers, parts on both sides |
+| 5. Compact computer | Flight and vision on 44 × 24 mm | High: six layers, contacts hidden under the chips; needed for the 50 cm glider |
 
 ### What we build and what we buy
 
@@ -131,7 +117,7 @@ Vision may ask for a circle or a new waypoint. The flight computer checks each r
 
 Failure behaviour:
 
-- Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 5° ends in a spiral dive.
+- Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 4° ends in a spiral dive.
 - Pilot radio lost: the supervisor keeps the flight computer in control, which circles briefly, returns home and circles down. In stages 1 to 4, before it may steer, the supervisor instead cuts the motor and holds the 1° turn. When the radio returns, the pilot steers at once, but the motor stays off until the throttle has been lowered once.
 - GNSS lost: hold a gentle circle and alert the pilot, because the circle now drifts with the wind.
 - Vision lost: continue the waypoint mission.
@@ -146,11 +132,11 @@ The design fits the open category as an automatic aircraft that a pilot supervis
 - The height limit is [120 m](https://business.gov.nl/regulation/drones/), and 30 m under low-flying routes.
 - Many areas are closed, including some Natura 2000 sites. Check the [GoDrone map](https://www.government.nl/themes/transport/aviation/question-and-answer/aviation/where-can-i-fly-a-drone) before choosing a field.
 
-Sight, not battery, limits range. An 80 cm aircraft is hard to judge beyond a few hundred metres, so long endurance means many laps rather than long distance.
+Sight, not battery, limits range. A 50 cm aircraft is probably hard to judge beyond about 150 m, so endurance means many laps rather than long distance.
 
 ## Build and test stages
 
-Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 6 use a bought foam motor glider, because a crash there costs little. Keep it under 250 g with our electronics on board, or stricter rules apply.
+Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 7 use a bought foam motor glider, because a crash there costs little and it can carry the three larger boards. Keep it under 250 g with our electronics on board, or stricter rules apply.
 
 1. **First flight on our own board.** Build the supervisor and fly the glider manually through it. Done when: ten flights without a control fault.
 2. **Simulator.** Write the flight model and a 3D view on the PC. Done when: the simulated glider can be flown by hand with the real transmitter.
@@ -158,9 +144,9 @@ Every stage has its own result, so stopping after any of them still leaves somet
 4. **Simulated sensors.** Run the flight software on the bench board while the PC supplies simulated sensor values. Done when: 100 simulated flights, including sensor failures and radio loss, run in real time without a missed control step.
 5. **Stabilised flight.** Let the flight computer hold bank, height and airspeed. Done when: it holds a circle hands-off, and manual control works with the flight computer halted.
 6. **Waypoints.** Add guidance, geofence and return home. Done when: ten flights in a row need no pilot correction, after 100 clean simulated missions with wind and faults.
-7. **Custom airframe.** Move the electronics into the 80 cm glider. Done when: measured glide ratio is at least 8.
-8. **Vision.** Record images, then detect on the ground, then on board, then let vision make requests. Done when: a detection changes the flight path.
-9. **Combined board.** Optional: merge the three boards and meet the mass target.
+7. **Vision.** Record images, then detect on the ground, then on board, then let vision make requests. Done when: a detection changes the flight path.
+8. **Compact boards.** Lay out the two small boards with the proven circuits. Done when: they pass the same bench tests as boards 1 to 3 and weigh at most 8 g together.
+9. **50 cm glider.** Build the airframe, fly it by hand first and then repeat stages 5 and 6 with its own control settings. Done when: it flies a waypoint mission with vision on, and the measured glide ratio is at least 7.
 
 Stage 2 can run while the first board is being made.
 
@@ -173,13 +159,14 @@ Stage 2 can run while the first board is being made.
 | Pod and brackets | Nylon 3D printing service | 3D model with wall thickness and mass limit |
 | Assembly and trimming | Experienced model aircraft builder | Assembly drawing, balance point, mass targets |
 
-Assembly is the package most likely to be forgotten. Bonding, balancing and trimming decide whether an 80 cm glider flies, and no parts supplier does them.
+Assembly is the package most likely to be forgotten. Bonding, balancing and trimming decide whether a 50 cm glider flies, and no parts supplier does them.
 
 ## Main risks
 
 - **Losing momentum is the largest risk.** Long stretches without a flight end hobby projects, so the first flight comes before the difficult boards.
 - **Our own code will crash an aircraft.** The simulator, the bought glider and the separate override keep that cheap.
 - **Contracting makes iteration slow.** Order three airframes and at least five boards per round.
+- **The 50 cm glider needs everything to fit.** The compact boards cannot be measured or repaired by hand, only 7 g is spare, and no suitable motor has been found yet. If it does not work out, the software and the first three boards still fly in the bought aircraft.
 - **Small objects are hard to see.** From 50 m, a camera with a 60° view covers about 58 m at 4.5 cm per pixel. Shrunk to a 192-pixel network input, that becomes 30 cm per pixel, so a person nearly disappears. Vision must process image tiles or fly lower.
 - **Endurance is an estimate.** It covers level flight in calm air, without climbs. Drag and propeller efficiency are unmeasured.
 

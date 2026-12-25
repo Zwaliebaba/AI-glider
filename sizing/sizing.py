@@ -21,14 +21,14 @@ LIPO = 0.14                  # Wh/g, small pack including wiring
 LIPO_HV = 0.17               # Wh/g, 1100 mAh pack of 22 g at an average 3.7 V, less wiring
 LI_ION = 0.26                # Wh/g, bare 18650 energy cell
 
-# Target mass budget in grams for the 80 cm version 1 airframe.
+# Mass budget in grams of the 80 cm version, which was dropped. Kept for comparison.
 MASS_BUDGET_G = {
     "wing": 38, "fuselage, boom and tail": 26, "motor, propeller, ESC": 12,
     "two servos": 6, "flight computer": 12, "camera and vision computer": 10,
     "GNSS antenna, pitot, wiring": 8, "battery (one 18650)": 48, "contingency": 16,
 }
 
-# The same for the 50 cm version with compact boards. See Design/glider-50cm.md.
+# The 50 cm glider we are building. See Design/glider-50cm.md.
 MASS_BUDGET_50_G = {
     "wing": 17, "pod, boom and tail": 10, "motor, propeller, ESC": 8,
     "two servos": 3, "computer": 5.5, "supervisor": 2, "camera": 1.5,
@@ -79,16 +79,16 @@ def size(a: Airframe, k: Assumptions, payload_w: float = 0.0) -> dict:
 
 
 def main() -> None:
-    v1 = Airframe("80 cm v1", 0.8, 0.12, sum(MASS_BUDGET_G.values()), 48, LI_ION)
+    large = Airframe("80 cm", 0.8, 0.12, sum(MASS_BUDGET_G.values()), 48, LI_ION)
     small = Airframe("50 cm", 0.5, 0.11, sum(MASS_BUDGET_50_G.values()), 22, LIPO_HV, SMALL_PROPELLER)
     cases = [
-        (v1, VISION_W),
-        (v1, 0.0),
+        (small, VISION_W),
+        (small, 0.0),
+        (large, VISION_W),
+        (large, 0.0),
         (Airframe("80 cm, LiPo", 0.8, 0.12, 176, 48, LIPO), VISION_W),
         # The 80 cm version with the compact boards, which are 13 g lighter.
         (Airframe("80 cm, compact", 0.8, 0.12, 163, 48, LI_ION), VISION_W),
-        (small, VISION_W),
-        (small, 0.0),
         # An 18650 weighs 26 g more, plus 3 g for a stronger motor and wing.
         (replace(small, name="50 cm, 18650", mass=small.mass + 29, battery=48, cell=LI_ION), VISION_W),
     ]

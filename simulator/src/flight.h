@@ -18,7 +18,8 @@ using Channels = std::array<double, CHANNEL_COUNT>;
 
 enum class Phase { Ready, Flying, Landed, Crashed };
 
-enum class Airframe { Span80, Span50 };
+// Our 50 cm glider, or an 80 cm one that stands in for the bought test aircraft.
+enum class Airframe { Span50, Span80 };
 
 struct Touchdown {
     double sink = 0;      // m/s
@@ -65,7 +66,7 @@ private:
     Controls controls_{};
     Channels channels_{};
     Touchdown touchdown_{};
-    Airframe airframe_ = Airframe::Span80;
+    Airframe airframe_ = Airframe::Span50;
     Phase phase_ = Phase::Ready;
     bool radio_on_ = true;
     double mean_wind_ = 0;

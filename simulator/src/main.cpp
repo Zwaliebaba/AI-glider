@@ -1,7 +1,7 @@
 // Window, keyboard and main loop of the simulator.
 //
 //   simulator                                fly
-//   simulator --demo picture.bmp [chase [50]]  fly 10 s by itself, save a picture and stop
+//   simulator --demo picture.bmp [chase [80]]  fly 10 s by itself, save a picture and stop
 #include <windows.h>
 
 #include <dbt.h>
@@ -65,7 +65,7 @@ void load_meshes(App &app) {
     m.ground = r.add(make_ground());
     m.scenery = r.add(make_scenery());
     m.windsock = r.add(make_windsock());
-    for (const Airframe airframe : {Airframe::Span80, Airframe::Span50}) {
+    for (const Airframe airframe : {Airframe::Span50, Airframe::Span80}) {
         Flight flight;
         flight.set_airframe(airframe);
         Glider &g = m.gliders[static_cast<std::size_t>(airframe)];
@@ -323,7 +323,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     const bool demo = count >= 3 && std::wstring(arguments[1]) == L"--demo";
     const std::wstring picture = demo ? arguments[2] : L"";
     const bool chase = demo && count >= 4 && std::wstring(arguments[3]) == L"chase";
-    const bool span50 = demo && count >= 5 && std::wstring(arguments[4]) == L"50";
+    const bool span80 = demo && count >= 5 && std::wstring(arguments[4]) == L"80";
     LocalFree(arguments);
 
     try {
@@ -338,7 +338,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         load_meshes(app);
         if (demo) {
             if (chase) app.view = View::Chase;
-            if (span50) app.flight.set_airframe(Airframe::Span50);
+            if (span80) app.flight.set_airframe(Airframe::Span80);
             run_demo(app, picture);
             return 0;
         }
