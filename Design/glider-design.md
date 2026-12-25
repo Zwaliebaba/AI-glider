@@ -55,14 +55,6 @@ Three processors split the work so that a crash in the flight or vision software
 
 ![The pilot can always override the flight software](electronics.png)
 
-Vision computer · STM32N6 with camera · Sends requests only\
-Flight computer · STM32H743, our own C code · State, guidance, control\
-Log and telemetry · Flash log of every flight · Live state to the ground\
-Sensors · Inertial, compass, GNSS · Barometer, airspeed\
-Safety supervisor · Small separate processor · Selects pilot or autopilot\
-Servos and motor · Rudder, elevator, throttle\
-Pilot radio receiver · Wired to the supervisor, · not to the flight computer
-
 | Function | Proposed part | Why |
 | --- | --- | --- |
 | Flight computer | STM32H743 | Ample speed and memory for experiments; code starts in the simulator before our board exists |
