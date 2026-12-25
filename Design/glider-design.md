@@ -104,7 +104,7 @@ Everything that can run on a board is written in C, and the PC simulation compil
 
 | Module | Job | Rate |
 | --- | --- | --- |
-| Attitude control | Bank and pitch from rudder and elevator | 200 Hz |
+| Attitude control | Bank and pitch from ailerons, rudder and elevator | 200 Hz |
 | State estimation | Fuse inertial, GNSS, pressure and airspeed data; estimate wind | 200 Hz |
 | Energy control | Trade throttle and pitch to hold height and airspeed | 50 Hz |
 | Guidance | Follow waypoints, circle, return home | 10 Hz |
