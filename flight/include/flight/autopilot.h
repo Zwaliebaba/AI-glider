@@ -20,6 +20,8 @@ typedef enum {
     AUTOPILOT_LANDED
 } AutopilotStatus;
 
+enum { AUTOPILOT_STATUS_CHANNEL = 14 };  // of the supervisor's frame, counted from 0
+
 #define AUTOPILOT_MIN_HEIGHT 10.0f  // m above the starting point
 
 typedef struct {

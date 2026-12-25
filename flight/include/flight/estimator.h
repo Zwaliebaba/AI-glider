@@ -69,12 +69,14 @@ typedef struct {
     float pressure_sum;
     uint32_t pressure_samples;
     float start_pressure;  // Pa
-    bool compass_seen;
 
     // Satellite fixes arrive late, so they are compared with where the glider was then.
     Vec3f past_position[ESTIMATOR_HISTORY], past_velocity[ESTIMATOR_HISTORY];
     uint32_t past_count;
 
+    // The latest readings, also those that were not believed. For the flight log.
+    GnssFix last_fix;
+    float last_pressure, last_airspeed;  // Pa
     ImuSample last_sample;
     uint32_t repeated_samples;
 } Estimator;

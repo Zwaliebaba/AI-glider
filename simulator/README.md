@@ -10,7 +10,7 @@ Build as described in the [main README](../README.md), then run `build\simulator
 
 1. Connect the transmitter by USB and choose joystick mode on its screen. Any EdgeTX transmitter works; without one, the keyboard steers.
 2. Move every stick and switch, and check the bars at the top right.
-3. With the throttle low, switch channel 5 on to arm the motor (key A on the keyboard). After a radio loss the motor stays off until you lower the throttle once.
+3. With the throttle low, switch channel 5 on to arm the motor (key F1 on the keyboard). After a radio loss the motor stays off until you lower the throttle once. You cannot arm while auto flies: switch auto off first.
 4. Press Space to throw the glider into the wind.
 
 | Key | Action |
@@ -21,9 +21,11 @@ Build as described in the [main README](../README.md), then run `build\simulator
 | G | Wind: calm, 2, 4 or 6 m/s, always from the north |
 | T | Switch the radio link off and on |
 | K | Keyboard instead of the transmitter |
-| Arrows, W, S, A | Keyboard: steer, more and less motor, arm |
+| Arrows, W, S | Keyboard: steer, more and less motor |
+| F1 | Keyboard: arm switch, channel 5 |
 | F | Keyboard: auto switch, channel 6 |
 | B | Break one sensor after the other |
+| L | Show the log of the latest flight in its folder |
 | Shift + arrows, N | Keyboard: move the neutral position (trim); clear the trim |
 
 ## Transmitter setup
@@ -40,6 +42,12 @@ Full rudder ends in a spiral dive within seconds, as the flight model predicts. 
 4. Switch it off to fly by hand again. Set your throttle first.
 
 Switch the radio off with T, or break a sensor with B, to see what the software does. On the real board 1 the autopilot stays disabled until stage 5, so there a lost radio always means fallback.
+
+## Flight log
+
+Every flight is saved as a text file in `Documents\AI Glider logs`, from 20 seconds before the throw until 2 seconds after the landing. Press L to find the latest one. Ten minutes take about 6 MB, and the program never deletes a log.
+
+It has 20 lines per second: sticks and switches, sensor readings, what the software estimated and wanted, and what was really true. The last column, `event`, says why something changed or was refused, for example `arming refused: throttle at 85 % (must be zero)`. Filter on that column in a spreadsheet to follow a flight.
 
 ## Trim
 
@@ -59,6 +67,7 @@ With a transmitter, use its own trim buttons. Changing glider clears the keyboar
 
 - `src/flight.cpp`: one flight without graphics: glider, both computers, wind and ground. Tested by `tests/flight_test.cpp`
 - `src/sensors.cpp`: imitates the sensors of board 2, with noise, delays and faults. Tested by `tests/autopilot_test.cpp`
+- `src/recorder.cpp`: writes the flight logs. Tested by `tests/recorder_test.cpp`
 - `src/scene.cpp`: shapes and cameras
 - `src/renderer.cpp`, `src/shaders.h`: Direct3D 12
 - `src/transmitter.cpp`: USB transmitter and keyboard

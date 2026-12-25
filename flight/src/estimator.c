@@ -11,7 +11,8 @@ enum {
     SENSOR_TIMEOUT_MS = 2000,
     FAILED_AFTER_MS = 2000,  // of continuous disagreement
     FROZEN_SAMPLES = 10,     // real sensors never repeat a reading this often
-    GNSS_DELAY_MS = 120
+    GNSS_DELAY_MS = 120,
+    SILENT_MS = 200          // before the start, for sensors that report 50 times per second
 };
 
 static const float STEP = ESTIMATOR_PERIOD_MS / 1000.0f;
@@ -68,11 +69,14 @@ static void refresh(Estimator *e) {
     e->yaw = atan2f(r.m[1][0], r.m[0][0]);
 }
 
+static bool sensor_silent(const Estimator *e, Sensor sensor) {
+    return !e->sensor[sensor].seen || e->now_ms - e->sensor[sensor].received_ms > SILENT_MS;
+}
+
 static void restart_alignment(Estimator *e) {
     e->align_samples = e->pressure_samples = 0;
     e->gyro_sum = e->accel_sum = vec3f(0, 0, 0);
     e->pressure_sum = 0;
-    e->compass_seen = false;
 }
 
 static void align(Estimator *e, const ImuSample *sample) {
@@ -87,7 +91,9 @@ static void align(Estimator *e, const ImuSample *sample) {
     e->gyro_sum = vec3f_add(e->gyro_sum, sample->gyro);
     e->accel_sum = vec3f_add(e->accel_sum, sample->accel);
     if (++e->align_samples < ALIGN_SAMPLES) return;
-    e->missing = !e->compass_seen ? SENSOR_COMPASS : e->pressure_samples == 0 ? SENSOR_BAROMETER : SENSOR_COUNT;
+    e->missing = sensor_silent(e, SENSOR_COMPASS)     ? SENSOR_COMPASS
+                 : sensor_silent(e, SENSOR_BAROMETER) ? SENSOR_BAROMETER
+                                                      : SENSOR_COUNT;
     if (e->missing != SENSOR_COUNT) {
         restart_alignment(e);
         return;
@@ -238,6 +244,7 @@ static void judge(Estimator *e, Sensor sensor, bool believed) {
 }
 
 void estimator_gnss(Estimator *e, const GnssFix *fix) {
+    e->last_fix = *fix;
     const bool silent = e->now_ms - e->sensor[SENSOR_GNSS].received_ms > SENSOR_TIMEOUT_MS;
     if (!received(e, SENSOR_GNSS)) return;
     const uint32_t delay = GNSS_DELAY_MS / ESTIMATOR_PERIOD_MS;
@@ -265,6 +272,7 @@ void estimator_gnss(Estimator *e, const GnssFix *fix) {
 }
 
 void estimator_barometer(Estimator *e, float pressure) {
+    e->last_pressure = pressure;
     if (!e->aligned) {
         e->pressure_sum += pressure;
         ++e->pressure_samples;
@@ -276,6 +284,7 @@ void estimator_barometer(Estimator *e, float pressure) {
 }
 
 void estimator_airspeed(Estimator *e, float pressure) {
+    e->last_airspeed = pressure;
     if (!received(e, SENSOR_AIRSPEED)) return;
     const float measured = sqrtf(2 * fmaxf(pressure, 0) / FLIGHT_AIR_DENSITY);
     const Mat3f r = quatf_matrix(e->state.attitude);
@@ -307,7 +316,6 @@ void estimator_airspeed(Estimator *e, float pressure) {
 
 void estimator_compass(Estimator *e, Vec3f field) {
     e->compass = field;
-    e->compass_seen = true;
     if (!received(e, SENSOR_COMPASS)) return;
     const Mat3f r = quatf_matrix(e->state.attitude);
     const Vec3f earth = to_earth(&r, field);

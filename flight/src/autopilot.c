@@ -3,7 +3,7 @@
 #include <string.h>
 
 // Pilot channels in the supervisor's status frame, then its own status.
-enum { STICK_ROLL = 0, STICK_PITCH = 1, STATUS = 14 };
+enum { STICK_ROLL = 0, STICK_PITCH = 1 };
 enum { STATUS_MODE = 3, STATUS_ARMED = 4, STATUS_RADIO = 8, STATUS_MOTOR_LOCKED = 32 };
 
 enum { LANDED_AFTER_MS = 2000 };
@@ -103,7 +103,7 @@ void autopilot_supervisor_byte(Autopilot *a, uint8_t byte) {
     uint16_t raw[CRSF_CHANNELS];
     if (!crsf_parser_feed(&a->parser, byte, &frame) || !crsf_decode_channels(&frame, raw)) return;
     memcpy(a->pilot_raw, raw, sizeof raw);
-    const unsigned status = raw[STATUS];
+    const unsigned status = raw[AUTOPILOT_STATUS_CHANNEL];
     a->flying = (status & STATUS_MODE) == MODE_AUTOPILOT;
     a->motor_available = (status & STATUS_ARMED) != 0 && (status & STATUS_MOTOR_LOCKED) == 0;
     a->radio = (status & STATUS_RADIO) != 0;

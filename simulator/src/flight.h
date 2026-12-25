@@ -54,6 +54,7 @@ public:
     double mean_wind() const { return mean_wind_; }
     double airspeed() const;
     double height() const { return -aircraft_.state.position.z; }
+    std::uint32_t now_ms() const { return now_ms_; }
     double seconds_flown() const { return flown_ms_ / 1000.0; }
     double battery_left() const;  // 0..1
     const Aircraft &aircraft() const { return aircraft_; }

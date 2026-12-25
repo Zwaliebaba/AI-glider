@@ -6,6 +6,7 @@
 
 #include <dbt.h>
 #include <shellapi.h>
+#include <shlobj.h>
 
 #include <algorithm>
 #include <array>
@@ -18,6 +19,7 @@
 #include <vector>
 
 #include "flight.h"
+#include "recorder.h"
 #include "renderer.h"
 #include "scene.h"
 #include "transmitter.h"
@@ -43,6 +45,7 @@ struct App {
     Flight flight{GetTickCount()};
     std::unique_ptr<Renderer> renderer;
     std::unique_ptr<Transmitter> transmitter;
+    std::unique_ptr<Recorder> recorder;  // not in the demo
     Meshes meshes;
     CameraRig rig;
     View view = View::Pilot;
@@ -111,18 +114,22 @@ std::vector<Renderer::Draw> scene(const App &app) {
 }
 
 // What the pilot must do next to get the motor armed.
-const wchar_t *arm_hint(const Channels &sticks, bool keyboard) {
+const wchar_t *arm_hint(const Channels &sticks, bool keyboard, bool auto_flies) {
     const bool low = sticks[THROTTLE] <= kThrottleLow;
+    if (auto_flies) {
+        return keyboard ? L"motor off, and auto cannot arm it: press F, hold S until zero, then press F1 until armed"
+                        : L"motor off, and auto cannot arm it: switch auto off, lower the throttle, switch arm off and on";
+    }
     if (sticks[ARM] > 0) {
         // Switched on with the throttle up: the supervisor wants to see the switch move again.
-        if (low) return keyboard ? L"not armed: press A twice, to switch arm off and on again"
+        if (low) return keyboard ? L"not armed: press F1 twice, to switch arm off and on again"
                                  : L"not armed: switch arm off and on again";
-        return keyboard ? L"not armed, throttle was up: hold S until it is zero, then press A twice"
+        return keyboard ? L"not armed, throttle was up: hold S until it is zero, then press F1 twice"
                         : L"not armed, throttle was up: lower it, then switch arm off and on again";
     }
-    if (low) return keyboard ? L"motor off: press A to arm it, then Space to throw"
+    if (low) return keyboard ? L"motor off: press F1 to arm it, then Space to throw"
                              : L"motor off: switch arm on, then press Space to throw";
-    return keyboard ? L"motor off: hold S until the throttle is zero, then press A to arm"
+    return keyboard ? L"motor off: hold S until the throttle is zero, then press F1 to arm"
                     : L"motor off: lower the throttle, then switch arm on";
 }
 
@@ -139,7 +146,7 @@ const wchar_t *fault_text(Fault fault) {
 
 // What a glider in the hand still needs before the throw.
 std::wstring start_hint(const Flight &f, const Channels &sticks, bool keyboard) {
-    if (!f.supervisor().armed) return arm_hint(sticks, keyboard);
+    if (!f.supervisor().armed) return arm_hint(sticks, keyboard, false);
     const AutopilotStatus status = f.autopilot().status;
     if (status == AUTOPILOT_SENSOR_FAULT || f.fault() == Fault::Inertial) {
         return format(L"%ls: auto cannot start. R repairs it, Space throws without auto", fault_text(f.fault()));
@@ -152,7 +159,7 @@ std::wstring auto_hint(const Flight &f, bool keyboard) {
     const Supervisor &s = f.supervisor();
     if (s.mode == MODE_FALLBACK) return L"autopilot stopped, motor off: move a stick to take over";
     if (s.mode == MODE_AUTOPILOT) {
-        return s.armed && !s.motor_locked ? L"" : L"auto without motor: glides down at a safe speed";
+        return s.armed && !s.motor_locked ? L"" : L"auto glides down at a safe speed";
     }
     switch (f.autopilot().status) {
         case AUTOPILOT_ALIGNING: return L"auto not ready: before launch the glider must lie still for 2 s";
@@ -262,9 +269,9 @@ void draw_hud(App &app, const Channels &sticks) {
         r.text(x, at, text, text_color);
     };
     const float bottom = static_cast<float>(r.height()) - line - 16;
-    centred(bottom - line - 8, keyboard ? L"F auto  B break a sensor  Shift+arrows trim  N clear trim" : L"B break a sensor", kDim);
+    centred(bottom - line - 8, keyboard ? L"F auto  B break a sensor  Shift+arrows trim  N clear trim  L log" : L"B break a sensor  L log", kDim);
     centred(bottom,
-            keyboard ? L"arrows steer  W/S motor  A arm  Space launch  R reset  P plane  V view  G wind  T radio  Esc quit"
+            keyboard ? L"arrows steer  W/S motor  F1 arm  Space launch  R reset  P plane  V view  G wind  T radio  Esc quit"
                      : L"Space launch  R reset  P plane  V view  G wind  T radio  K keyboard  Esc quit",
             kDim);
     const float message = static_cast<float>(r.height()) * 0.72f;
@@ -282,8 +289,15 @@ void draw_hud(App &app, const Channels &sticks) {
             break;
         case Phase::Flying:
             // Someone who gives power without an armed motor wonders why nothing happens.
-            if (!supervisor.armed && sticks[THROTTLE] > kThrottleLow) centred(message, arm_hint(sticks, keyboard), kText);
+            if (!supervisor.armed && (sticks[THROTTLE] > kThrottleLow || supervisor.mode == MODE_AUTOPILOT)) {
+                centred(message, arm_hint(sticks, keyboard, supervisor.mode == MODE_AUTOPILOT), kText);
+            }
             break;
+    }
+    if ((f.phase() == Phase::Landed || f.phase() == Phase::Crashed) && app.recorder) {
+        centred(message + line * 1.7f, app.recorder->failed() ? L"the log of this flight could not be written"
+                                                              : L"L shows the log of this flight",
+                app.recorder->failed() ? kRed : kText);
     }
     if (f.phase() == Phase::Flying && sticks[AUTOPILOT] > 0) {
         const std::wstring hint = auto_hint(f, keyboard);
@@ -307,6 +321,7 @@ void frame(App &app, double seconds, const Channels &sticks) {
     Flight &f = app.flight;
     f.set_channels(sticks);
     f.advance(seconds);
+    if (app.recorder) app.recorder->step(f);
     app.time += seconds;
     app.sink += (f.aircraft().state.velocity.z - app.sink) * (1 - std::exp(-seconds / 0.4));
     app.propeller_angle = std::fmod(app.propeller_angle + 90 * std::sqrt(f.controls().throttle) * seconds, 2.0 * kPi);
@@ -345,10 +360,17 @@ void key(App &app, HWND window, WPARAM code) {
             break;
         case 'G': app.flight.set_wind(app.flight.mean_wind() >= 6 ? 0 : app.flight.mean_wind() + 2); break;
         case 'T': app.flight.set_radio(!app.flight.radio()); break;
+        case 'L':
+            // Opens the folder with the latest log selected, ready to send.
+            if (app.recorder && !app.recorder->file().empty()) {
+                const std::wstring select = L"/select,\"" + app.recorder->file().wstring() + L"\"";
+                ShellExecuteW(window, L"open", L"explorer.exe", select.c_str(), nullptr, SW_SHOWNORMAL);
+            }
+            break;
         case 'K':
             if (app.transmitter) app.transmitter->toggle_keyboard();
             break;
-        case 'A':
+        case VK_F1:
             if (app.transmitter) app.transmitter->toggle_keyboard_arm();
             break;
         default: break;
@@ -373,6 +395,14 @@ LRESULT CALLBACK window_procedure(HWND window, UINT message, WPARAM w, LPARAM l)
         case WM_DESTROY: PostQuitMessage(0); return 0;
         default: return DefWindowProcW(window, message, w, l);
     }
+}
+
+std::filesystem::path log_folder() {
+    PWSTR documents = nullptr;
+    std::filesystem::path folder = L".";
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &documents))) folder = documents;
+    CoTaskMemFree(documents);
+    return folder / L"AI Glider logs";
 }
 
 HWND create_window(HINSTANCE instance) {
@@ -452,6 +482,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
             return 0;
         }
         app.transmitter = std::make_unique<Transmitter>(window);
+        app.recorder = std::make_unique<Recorder>(log_folder());
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&app));
         ShowWindow(window, show);
         run(app);

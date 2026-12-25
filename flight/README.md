@@ -5,6 +5,7 @@ Will run on board 2, the flight computer. Until that board exists it flies in th
 - `src/estimator.c`: works out attitude, position, speed and wind from the sensors
 - `src/control.c`: **moves the surfaces and the motor. Review this file first**
 - `src/autopilot.c`: decides when it may fly, follows the sticks and talks to the supervisor
+- `src/log.c`: lists the fields of the flight log. The simulator writes them as text; board 2 will store the same fields
 - Tests: [`simulator/tests/autopilot_test.cpp`](../simulator/tests/autopilot_test.cpp) flies both gliders in wind and with broken sensors
 
 ## What the auto switch does
