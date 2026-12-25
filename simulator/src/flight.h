@@ -18,7 +18,8 @@ using Channels = std::array<double, CHANNEL_COUNT>;
 
 enum class Phase { Ready, Flying, Landed, Crashed };
 
-// Our 50 cm glider, or the bought EasyStar 3 that carries the first boards.
+// The 50 cm glider that stands in for the Ranger 600, or the EasyStar 3 that carries the first
+// boards.
 enum class Airframe { Span50, EasyStar };
 
 struct Touchdown {

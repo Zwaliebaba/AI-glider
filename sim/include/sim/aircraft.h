@@ -92,7 +92,8 @@ typedef struct {
     AircraftState state;
 } Aircraft;
 
-// Estimated values for the 50 cm glider we are building, see Design/glider-50cm.md.
+// Estimated values for a 50 cm glider of our own design. It stands in for the Ranger 600 until
+// that one has been measured, see Design/small-glider.md.
 AircraftConfig aircraft_50cm_config(void);
 
 // The Multiplex EasyStar 3 that carries the first boards. Mass, span and wing area are the

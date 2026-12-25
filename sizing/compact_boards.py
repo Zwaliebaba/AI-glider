@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How small the electronics of the 50 cm glider can get, and what that does for the aircraft.
+"""How small the electronics of the final glider can get. Version C is the chosen one.
 
     python3 sizing/compact_boards.py [drawing.svg]
 
@@ -8,11 +8,24 @@ Every version has parts on both sides of a 0.8 mm board.
 """
 import sys
 
-from layout_50cm import COMPUTER, COMPUTER_PARTS, SUPERVISOR, SUPERVISOR_PARTS, board
-from sizing import (LIPO, LIPO_HV, MASS_BUDGET_50_G, OPTIMISTIC, PESSIMISTIC, SMALL_PROPELLER, VISION_W,
-                    Airframe, size)
+PART_G = 0.0025     # g of components per mm^2
+BOARD = (35, 22)    # the chosen outline, mm
 
-PART_G = 0.0025     # g of components per mm^2, as in layout_50cm.py
+# The earlier design: two boards joined by a cable. Area of each part with its own solder pads, mm^2.
+COMPUTER, SUPERVISOR = (44, 24), (22, 24)
+COMPUTER_PARTS = {
+    "STM32N657, 8 x 8 mm BGA": 64, "STM32H743, 7 x 7 mm BGA": 49,
+    "program memory for the STM32N6": 48, "memory for flight logs": 48,
+    "inertial sensor, compass, barometer": 16, "GNSS receiver MAX-M10S": 98,
+    "airspeed sensor": 40, "voltage converters and coils": 100,
+    "camera plug": 30, "five small cable plugs": 125, "antenna plug": 9,
+    "110 capacitors and resistors": 220, "crystals": 20, "test points": 60,
+}
+SUPERVISOR_PARTS = {
+    "STM32G0B1, 5 x 5 mm": 25, "voltage converter and coil": 30, "5 V converter for the receiver": 25,
+    "seven small cable plugs": 175, "35 capacitors and resistors": 70, "three lights": 6,
+    "programming pads": 40,
+}
 
 # The same functions with smaller parts, mm^2. Cables still plug in, so nothing needs soldering.
 COMPUTER_SMALL = {
@@ -25,15 +38,9 @@ COMPUTER_SMALL = {
 }
 SUPERVISOR_SMALL = {
     "STM32G0B1, 5 x 5 mm": 25, "voltage converter and coil": 20, "5 V converter for the receiver": 15,
-    "plugs for two servos, motor, receiver, battery": 105, "35 capacitors and resistors, 0201": 35,
+    "plugs for three servos, motor, receiver, battery": 126, "35 capacitors and resistors, 0201": 35,
     "three lights": 3, "programming pads": 20,
 }
-# A Volantex Ranger 600 without its motor, servos and electronics. The makers list 60 g complete;
-# subtracting estimates for battery, motor, three servos, circuit board and wires leaves about 34 g.
-# Its wing area is not published: 0.6 x 0.09 m is a guess. Its 65 mm propeller loses about another 10 %.
-RANGER_SHELL_G, RANGER_CHORD, RANGER_DRIVE = 34, 0.09, 0.9
-SERVOS_G, CAMERA_G, OTHER_G = 4.6, 1.5, 5      # other: receiver, GNSS antenna, airspeed probe, wiring
-
 LINK_PLUG = 25                          # one at each end of the cable
 FLIGHT_PROCESSOR = 49 + 10 + 25 + 3     # STM32H743 with its converter, passives and crystal
 FINEST_PACKAGES = -(64 - 36) - (25 - 10) - 2 * (16 - 10)   # contacts 0.4 mm apart, needs laser-drilled holes
@@ -44,14 +51,22 @@ one_board = computer - LINK_PLUG + supervisor
 
 # Name, then for each board its size, parts area and layers.
 VERSIONS = [
-    ("A  design until now", [(COMPUTER, sum(COMPUTER_PARTS.values()), 6),
+    ("A  earlier design", [(COMPUTER, sum(COMPUTER_PARTS.values()), 6),
                              (SUPERVISOR, sum(SUPERVISOR_PARTS.values()), 4)]),
     ("B  two boards, smaller parts", [((26, 22), computer, 6), ((21, 12), supervisor + LINK_PLUG, 4)]),
-    ("C  one board", [((35, 22), one_board, 6)]),
+    ("C  one board, chosen", [(BOARD, one_board, 6)]),
     ("D  C without flight processor", [((31, 22), one_board - FLIGHT_PROCESSOR, 6)]),
     ("E  D with the finest packages", [((28, 22), one_board - FLIGHT_PROCESSOR + FINEST_PACKAGES, 6)]),
     ("F  C + receiver, motor controller", [((42, 22), one_board + RECEIVER_AND_MOTOR_CONTROLLER, 6)]),
 ]
+
+
+def board(size, parts, layers, extra_g):
+    """Fill as a fraction of both sides, and mass in grams at 0.8 mm thickness."""
+    area = size[0] * size[1]
+    laminate = area * 0.8 * 1.85e-3
+    copper = area * layers * 0.035 * 0.6 * 8.96e-3   # 60 % of each layer is copper
+    return sum(parts.values()) / (2 * area), laminate + copper + sum(parts.values()) * extra_g
 
 
 def evaluate(boards):
@@ -59,28 +74,13 @@ def evaluate(boards):
     return sum(w * h for (w, h), _, _ in boards), max(fill for fill, _ in results), sum(m for _, m in results)
 
 
-def aircraft(span, chord, electronics_g):
-    """Wing mass grows with span^1.3 at equal chord; pod, boom and tail in proportion to wing area."""
-    m = dict(MASS_BUDGET_50_G)
-    area = span * chord / (0.5 * 0.11)
-    m["wing"] *= (span / 0.5) ** 1.3 * chord / 0.11
-    m["pod, boom and tail"] *= 0.5 + 0.5 * area
-    m["computer"], m["supervisor"] = electronics_g, 0.0
-    return Airframe(f"{span * 100:.0f} cm", span, chord, sum(m.values()), 22, LIPO_HV, SMALL_PROPELLER)
-
-
-def ranger(electronics_g, drive_g, battery_g, cell):
-    total = RANGER_SHELL_G + SERVOS_G + CAMERA_G + OTHER_G + electronics_g + drive_g + battery_g
-    return Airframe("Ranger 600", 0.6, RANGER_CHORD, total, battery_g, cell, SMALL_PROPELLER * RANGER_DRIVE)
-
-
 def draw(path):
     k, gap, x, out = 7.0, 60.0, 30.0, []
     shapes = [
         ("Board 1", "48 x 36 mm, ordered,", "for the EasyStar 3", [("supervisor", 48, 36, "#6a9fd8")]),
-        ("Compact design until now", "44 x 24 and 22 x 24 mm", "", [("computer", 44, 24, "#6fb583"),
+        ("Earlier compact design", "44 x 24 and 22 x 24 mm", "", [("computer", 44, 24, "#6fb583"),
                                                                     ("supervisor", 22, 24, "#6a9fd8")]),
-        ("Proposal", "35 x 22 mm: supervisor, flight", "and vision computer", [("all in one", 35, 22, "#f4c36a")]),
+        ("Chosen design", "35 x 22 mm: supervisor, flight", "and vision computer", [("all in one", 35, 22, "#f4c36a")]),
         ("E-flite UMX unit", "35 x 25 mm: receiver, gyro", "and motor controller", [("brick", 35, 25, "#ccc")]),
     ]
     for title, line1, line2, boards in shapes:
@@ -100,27 +100,10 @@ def draw(path):
 
 
 def main():
-    mass = {}
     for name, boards in VERSIONS:
         area, fill, grams = evaluate(boards)
-        mass[name[0]] = grams
         outline = " + ".join(f"{w} x {h}" for (w, h), _, _ in boards)
         print(f"{name:<35}{outline:<18}{area:>5} mm^2  {100 * fill:>3.0f} % covered  {grams:.1f} g")
-    print(f"\n{'':<24}{'g':>5}{'m/s':>6}{'stall':>7}{'min':>10}")
-    # The first row keeps the masses of the published budget.
-    now = Airframe("50 cm", 0.5, 0.11, sum(MASS_BUDGET_50_G.values()), 22, LIPO_HV, SMALL_PROPELLER)
-    for label, a in (("50 cm, version A", now), ("50 cm, version C", aircraft(0.5, 0.11, mass["C"])),
-                     ("50 cm, version D", aircraft(0.5, 0.11, mass["D"])),
-                     ("60 cm, version A", aircraft(0.6, 0.11, 7.5)),
-                     ("60 cm, version C", aircraft(0.6, 0.11, mass["C"])),
-                     ("40 cm, version C", aircraft(0.4, 0.10, mass["C"])),
-                     ("Ranger as sold", Airframe("", 0.6, RANGER_CHORD, 60, 10, LIPO)),
-                     ("Ranger, C, one cell", ranger(mass["C"], 8, 22, LIPO_HV)),
-                     # Two 450 mAh cells of 26 g; 1 g more for a 5 V converter.
-                     ("Ranger, C, two cells", ranger(mass["C"], 9, 26, 0.128))):
-        good, bad = (size(a, k, VISION_W) for k in (OPTIMISTIC, PESSIMISTIC))
-        minutes = "" if "as sold" in label else f"{bad['minutes']:>5.0f}-{good['minutes']:.0f}"   # ours use more power
-        print(f"{label:<24}{a.mass:>5.0f}{good['v']:>6.1f}{good['v'] / 1.25:>7.1f}{minutes}")
     if len(sys.argv) > 1:
         draw(sys.argv[1])
 
