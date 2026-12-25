@@ -132,7 +132,7 @@ Vision may ask for a circle or a new waypoint. The flight computer checks each r
 Failure behaviour:
 
 - Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 5° ends in a spiral dive.
-- Pilot radio lost: the supervisor keeps the flight computer in control, which circles briefly, returns home and circles down. In stages 1 to 4, before it may steer, the supervisor instead cuts the motor and holds the 1° turn.
+- Pilot radio lost: the supervisor keeps the flight computer in control, which circles briefly, returns home and circles down. In stages 1 to 4, before it may steer, the supervisor instead cuts the motor and holds the 1° turn. When the radio returns, the pilot steers at once, but the motor stays off until the throttle has been lowered once.
 - GNSS lost: hold a gentle circle and alert the pilot, because the circle now drifts with the wind.
 - Vision lost: continue the waypoint mission.
 

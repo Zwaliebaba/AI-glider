@@ -7,11 +7,12 @@ An 80 cm powered glider that follows waypoints and uses onboard vision, with our
 | `Design/` | [Design plan](Design/glider-design.md) and circuit board drawings |
 | `sizing/` | First-order mass, speed and endurance estimates (`python3 sizing/sizing.py`) |
 | `sim/` | Flight model of the 80 cm glider, in C17 without dependencies |
+| `simulator/` | [Windows simulator](simulator/README.md) in C++ and Direct3D 12: fly the glider with your own transmitter |
 | `supervisor/` | [Software for board 1](supervisor/README.md), which decides who controls the glider |
 
 ## Build and test
 
-Needs CMake 3.21 and a C17 compiler. On Windows, use a Visual Studio developer prompt or open the folder in Visual Studio.
+Needs CMake 3.21 and a C17 and C++20 compiler. On Windows, use a Visual Studio developer prompt or open the folder in Visual Studio.
 
 ```
 cmake -B build

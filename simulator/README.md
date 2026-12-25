@@ -1,0 +1,43 @@
+# Simulator
+
+Fly the 80 cm glider on a Windows PC with your own transmitter. The sticks go through the [supervisor software](../supervisor/README.md) that will run on board 1, so arming, radio loss and fallback behave as they will in the air.
+
+![Chase view](picture.png)
+
+## Start
+
+Build as described in the [main README](../README.md), then run `build\simulator\Release\simulator.exe`. Every build on GitHub also has a ready-made program: open the run and download `simulator`.
+
+1. Connect the transmitter by USB and choose joystick mode on its screen. Any EdgeTX transmitter works; without one, the keyboard steers.
+2. Move every stick and switch, and check the bars at the top right.
+3. With the throttle low, switch channel 5 on to arm the motor (key A on the keyboard). After a radio loss the motor stays off until you lower the throttle once.
+4. Press Space to throw the glider into the wind.
+
+| Key | Action |
+| --- | --- |
+| Space, R | Throw the glider; take it back in the hand |
+| V | From your position, or from behind the glider |
+| G | Wind: calm, 2, 4 or 6 m/s, always from the north |
+| T | Switch the radio link off and on |
+| K | Keyboard instead of the transmitter |
+| Arrows, W, S, A | Keyboard: steer, more and less motor, arm |
+
+## Transmitter setup
+
+Channels: 1 roll, 2 pitch, 3 throttle, 4 yaw, 5 arm, 6 autopilot. This glider has no ailerons, so the simulator adds the roll stick to the rudder. If a bar moves the wrong way, reverse that channel in the transmitter: roll right, pitch forward, throttle up and yaw right must all move a bar to the right.
+
+Full rudder ends in a spiral dive within seconds, as the flight model predicts. Start with small movements.
+
+## Limits
+
+- The flight model has not been compared with a real flight. Stage 3, the flying logger, provides that data.
+- Wind is the same over the whole glider, so a gust does not tip one wing.
+- The glider stops where it first touches the ground. Trees are scenery and cannot be hit.
+
+## Code
+
+- `src/flight.cpp`: one flight without graphics: glider, supervisor, wind and ground. Tested by `tests/flight_test.cpp`
+- `src/scene.cpp`: shapes and cameras
+- `src/renderer.cpp`, `src/shaders.h`: Direct3D 12
+- `src/transmitter.cpp`: USB transmitter and keyboard
+- `src/main.cpp`: window, instruments and main loop

@@ -1,9 +1,17 @@
 cmake_minimum_required(VERSION 3.21)
 project(ai_glider LANGUAGES C)
+if(NOT CMAKE_CROSSCOMPILING OR WIN32)
+  enable_language(CXX)
+endif()
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+# The simulator then runs on a PC without the Visual C++ redistributable.
+set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded$<$<CONFIG:Debug>:Debug>)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release)
 endif()
@@ -12,12 +20,16 @@ add_library(glider_warnings INTERFACE)
 if(MSVC)
   target_compile_options(glider_warnings INTERFACE /W4 /WX)
 else()
-  target_compile_options(glider_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
-    -Wstrict-prototypes -Wmissing-prototypes -Werror)
+  target_compile_options(glider_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror
+    $<$<COMPILE_LANGUAGE:C>:-Wstrict-prototypes> $<$<COMPILE_LANGUAGE:C>:-Wmissing-prototypes>)
 endif()
 
 enable_testing()
-if(NOT CMAKE_CROSSCOMPILING)
+# The firmware build needs only the supervisor.
+if(NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "cortex-m0plus")
   add_subdirectory(sim)
 endif()
 add_subdirectory(supervisor)
+if(NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "cortex-m0plus")
+  add_subdirectory(simulator)
+endif()

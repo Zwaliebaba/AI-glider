@@ -16,9 +16,10 @@ Runs on [board 1](../Design/board1-supervisor/README.md) and decides who control
 | Autopilot | The pilot switches it on, or the radio is lost while the flight computer works | Flight computer, if armed | Flight computer |
 | Fallback | Nobody can fly | Off | Fixed gentle turn |
 
-- **Arming.** Move the arm switch from off to on with the throttle low. After a restart in flight the motor stays off until you do this again; the servos work at once.
-- **Radio lost** means 0.5 seconds without valid data, or a receiver that reports zero link quality. Contact counts again after 0.2 seconds of uninterrupted data.
-- **Flight computer stopped** means 0.1 seconds without a new frame, a repeated frame, or its own report that it is not ready. It does not get control back by itself. Take over by moving a stick or switching the autopilot off.
+- **Arming.** Move the arm switch from off to on with the throttle low. After a restart in flight the motor stays off until you do this again; the servos work at once. You cannot arm while the flight computer flies.
+- **After a fallback** the servos follow the pilot as soon as contact returns, but the motor stays off until you lower the throttle once. So a returning radio never starts the propeller by itself. Gaps shorter than 0.5 seconds do not count.
+- **Radio lost** means 0.5 seconds without valid data, or a receiver that reports zero link quality. After such a report only a better one restores contact. Contact counts again after 0.2 seconds of uninterrupted data.
+- **Flight computer stopped** means 0.1 seconds without a new frame, a repeated frame, or at once when it reports that it is not ready. It does not get control back by itself. Take over by moving a stick or switching the autopilot off.
 - **The autopilot is disabled** in `supervisor_default_config()` until stage 5. Until then a lost radio always leads to fallback.
 
 **Disarm before you switch the transmitter off.** Once the autopilot is enabled, a lost radio while armed means that the flight computer flies home, with the motor on.
@@ -53,6 +54,8 @@ cmake --build build-supervisor
 ```
 
 Load `build-supervisor/supervisor.bin` at address `0x08000000` with STM32CubeProgrammer. The programmer's serial port (115200 baud) then shows the mode, supply voltage and outputs five times per second.
+
+**Unplug the motor before you connect a debugger.** While the processor is halted the last pulses keep repeating. The watchdog normally ends that after 0.1 seconds, but many debuggers switch the watchdog off during a halt.
 
 ## Set on the bench, per aircraft
 

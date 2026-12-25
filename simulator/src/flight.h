@@ -1,0 +1,71 @@
+// One simulated flying session: the glider, the real supervisor software, wind and the ground.
+// Has no window or graphics, so the tests can fly it too.
+#pragma once
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <random>
+
+extern "C" {
+#include "sim/aircraft.h"
+#include "supervisor/supervisor.h"
+}
+
+// Transmitter channels from -1 to 1, in the order the supervisor expects.
+enum Channel { ROLL, PITCH, THROTTLE, YAW, ARM, AUTOPILOT, CHANNEL_COUNT = 8 };
+using Channels = std::array<double, CHANNEL_COUNT>;
+
+enum class Phase { Ready, Flying, Landed, Crashed };
+
+struct Touchdown {
+    double sink = 0;      // m/s
+    double distance = 0;  // m from the pilot
+};
+
+class Flight {
+public:
+    explicit Flight(unsigned seed = 1);
+
+    void set_channels(const Channels &channels) { channels_ = channels; }
+    void set_radio(bool on) { radio_on_ = on; }
+    void set_wind(double speed_at_10m) { mean_wind_ = speed_at_10m; }  // from the north
+
+    void launch();  // throws the glider into the wind
+    void reset();   // back into the pilot's hand
+    void advance(double seconds);
+
+    Phase phase() const { return phase_; }
+    bool radio() const { return radio_on_; }
+    double mean_wind() const { return mean_wind_; }
+    double airspeed() const;
+    double height() const { return -aircraft_.state.position.z; }
+    double seconds_flown() const { return flown_ms_ / 1000.0; }
+    double battery_left() const;  // 0..1
+    const Aircraft &aircraft() const { return aircraft_; }
+    const Controls &controls() const { return controls_; }
+    const Supervisor &supervisor() const { return supervisor_; }
+    const SupervisorOutput &output() const { return output_; }
+    const Touchdown &touchdown() const { return touchdown_; }
+
+private:
+    void step_supervisor();
+    void step_wind();
+    void check_ground();
+    Vec3 wind() const;
+
+    Aircraft aircraft_{};
+    Supervisor supervisor_{};
+    SupervisorOutput output_{};
+    Controls controls_{};
+    Channels channels_{};
+    Touchdown touchdown_{};
+    Phase phase_ = Phase::Ready;
+    bool radio_on_ = true;
+    double mean_wind_ = 0;
+    Vec3 gust_{0, 0, 0};
+    std::mt19937 random_;
+    double pending_ms_ = 0;
+    std::uint32_t now_ms_ = 0;
+    std::uint32_t flown_ms_ = 0;
+};

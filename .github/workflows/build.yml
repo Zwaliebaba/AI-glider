@@ -17,6 +17,21 @@ jobs:
       - run: cmake -B build
       - run: cmake --build build --config Release
       - run: ctest --test-dir build -C Release --output-on-failure
+      - if: runner.os == 'Windows'
+        name: Fly the demo with the software renderer
+        shell: pwsh
+        run: |
+          foreach ($view in 'pilot', 'chase') {
+            $p = Start-Process build/simulator/Release/simulator.exe "--demo $view.bmp $view" -Wait -PassThru -NoNewWindow
+            if ($p.ExitCode -ne 0 -or -not (Test-Path "$view.bmp")) { throw "demo ($view) failed" }
+          }
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator
+          path: |
+            build/simulator/Release/simulator.exe
+            *.bmp
 
   analyze:
     runs-on: ubuntu-latest
