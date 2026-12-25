@@ -122,14 +122,14 @@ void draw_hud(App &app, const Channels &sticks) {
     if (supervisor.mode == MODE_FALLBACK) who = L"fallback: motor off", color = kRed;
 
     const double throttle = f.controls().throttle;
-    const bool small = f.airframe() == Airframe::Span50;
+    const bool span50 = f.airframe() == Airframe::Span50;
     const struct {
         const wchar_t *label;
         std::wstring value;
         std::uint32_t color;
     } rows[] = {
-        {L"glider", small ? L"50 cm" : L"80 cm", kText},
-        {L"airspeed", format(L"%.1f m/s", f.airspeed()), f.phase() == Phase::Flying && f.airspeed() < (small ? 5.3 : 5.8) ? kRed : kText},
+        {L"glider", span50 ? L"50 cm" : L"80 cm", kText},
+        {L"airspeed", format(L"%.1f m/s", f.airspeed()), f.phase() == Phase::Flying && f.airspeed() < (span50 ? 5.3 : 5.8) ? kRed : kText},
         {L"height", format(L"%.0f m", f.height()), kText},
         {L"climb", format(L"%+.1f m/s", -app.sink), kText},
         {L"distance", format(L"%.0f m", std::hypot(s.position.x, s.position.y)), kText},
@@ -323,7 +323,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     const bool demo = count >= 3 && std::wstring(arguments[1]) == L"--demo";
     const std::wstring picture = demo ? arguments[2] : L"";
     const bool chase = demo && count >= 4 && std::wstring(arguments[3]) == L"chase";
-    const bool small = demo && count >= 5 && std::wstring(arguments[4]) == L"50";
+    const bool span50 = demo && count >= 5 && std::wstring(arguments[4]) == L"50";
     LocalFree(arguments);
 
     try {
@@ -338,7 +338,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         load_meshes(app);
         if (demo) {
             if (chase) app.view = View::Chase;
-            if (small) app.flight.set_airframe(Airframe::Span50);
+            if (span50) app.flight.set_airframe(Airframe::Span50);
             run_demo(app, picture);
             return 0;
         }
