@@ -7,6 +7,7 @@
 namespace {
 
 constexpr LONG kRange = 1000;
+constexpr double kTrimPerSecond = 0.04, kTrimLimit = 0.15;
 
 struct Search {
     IDirectInput8W *input;
@@ -79,8 +80,15 @@ void Transmitter::read_keyboard(double seconds) {
     };
     const auto key = [this](int code) { return pressed(window_, code) ? 1.0 : 0.0; };
     // Keys are all or nothing, so they move the stick only part of the way.
-    toward(keyboard_[ROLL], 0.35 * (key(VK_RIGHT) - key(VK_LEFT)), 2.5);
-    toward(keyboard_[PITCH], 0.35 * (key(VK_UP) - key(VK_DOWN)), 2.5);
+    double roll = key(VK_RIGHT) - key(VK_LEFT), pitch = key(VK_UP) - key(VK_DOWN);
+    if (pressed(window_, VK_SHIFT)) {
+        const double step = kTrimPerSecond * seconds;
+        roll_trim_ = std::clamp(roll_trim_ + step * roll, -kTrimLimit, kTrimLimit);
+        pitch_trim_ = std::clamp(pitch_trim_ + step * pitch, -kTrimLimit, kTrimLimit);
+        roll = pitch = 0;
+    }
+    toward(keyboard_[ROLL], roll_trim_ + 0.35 * roll, 2.5);
+    toward(keyboard_[PITCH], pitch_trim_ + 0.35 * pitch, 2.5);
     keyboard_[THROTTLE] =
         std::clamp(keyboard_[THROTTLE] + 1.2 * seconds * (key('W') - key('S')), -1.0, 1.0);
 }

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <cwchar>
 #include <exception>
 #include <memory>
@@ -26,6 +27,7 @@ namespace {
 constexpr std::uint32_t kText = 0xFFFFFFFF, kDim = 0xFFD8D8D8, kPanel = 0x90201810;
 constexpr std::uint32_t kGreen = 0xFF70E070, kBlue = 0xFFFFB060, kRed = 0xFF5050FF;
 constexpr float kPi = 3.14159265f;
+constexpr double kThrottleLow = -0.89;  // the supervisor arms below 1050 microseconds
 
 struct Glider {
     Renderer::MeshRange body, elevator, rudder, propeller;
@@ -108,6 +110,30 @@ std::vector<Renderer::Draw> scene(const App &app) {
     return draws;
 }
 
+// What the pilot must do next to get the motor armed.
+const wchar_t *arm_hint(const Channels &sticks, bool keyboard) {
+    const bool low = sticks[THROTTLE] <= kThrottleLow;
+    if (sticks[ARM] > 0) {
+        // Switched on with the throttle up: the supervisor wants to see the switch move again.
+        if (low) return keyboard ? L"not armed: press A twice, to switch arm off and on again"
+                                 : L"not armed: switch arm off and on again";
+        return keyboard ? L"not armed, throttle was up: hold S until it is zero, then press A twice"
+                        : L"not armed, throttle was up: lower it, then switch arm off and on again";
+    }
+    if (low) return keyboard ? L"motor off: press A to arm it, then Space to throw"
+                             : L"motor off: switch arm on, then press Space to throw";
+    return keyboard ? L"motor off: hold S until the throttle is zero, then press A to arm"
+                    : L"motor off: lower the throttle, then switch arm on";
+}
+
+std::wstring trim_text(double pitch, double roll) {
+    std::wstring text;
+    const int down = static_cast<int>(std::lround(100 * pitch)), right = static_cast<int>(std::lround(100 * roll));
+    if (down != 0) text = format(L"nose %ls %d%% ", down > 0 ? L"down" : L"up", std::abs(down));
+    if (right != 0) text += format(L"%ls %d%%", right > 0 ? L"right" : L"left", std::abs(right));
+    return text.empty() ? L"neutral" : text;
+}
+
 void draw_hud(App &app, const Channels &sticks) {
     Renderer &r = *app.renderer;
     const Flight &f = app.flight;
@@ -123,6 +149,9 @@ void draw_hud(App &app, const Channels &sticks) {
 
     const double throttle = f.controls().throttle;
     const bool span50 = f.airframe() == Airframe::Span50;
+    const bool keyboard = app.transmitter && app.transmitter->uses_keyboard();
+    const std::wstring trim = keyboard ? trim_text(app.transmitter->pitch_trim(), app.transmitter->roll_trim())
+                                       : L"on transmitter";
     const struct {
         const wchar_t *label;
         std::wstring value;
@@ -137,9 +166,10 @@ void draw_hud(App &app, const Channels &sticks) {
         {L"battery", format(L"%.0f %%", 100 * f.battery_left()), kText},
         {L"motor", supervisor.armed ? format(L"armed, %.0f %%", 100 * throttle) : L"disarmed", supervisor.armed ? kGreen : kDim},
         {L"control", who, color},
+        {L"trim", trim, kText},
         {L"wind", f.mean_wind() > 0 ? format(L"%.0f m/s, north", f.mean_wind()) : L"calm", kText},
     };
-    r.rectangle(left - 8, 8, column + r.text_width(L"fallback: motor off") + 16,
+    r.rectangle(left - 8, 8, column + r.text_width(L"nose down 15% right 15%") + 16,
                 line * static_cast<float>(std::size(rows)) + 16, kPanel);
     float y = 16;
     for (const auto &row : rows) {
@@ -170,7 +200,7 @@ void draw_hud(App &app, const Channels &sticks) {
         r.text(x, at, text, text_color);
     };
     const float bottom = static_cast<float>(r.height()) - line - 16;
-    const bool keyboard = app.transmitter && app.transmitter->uses_keyboard();
+    if (keyboard) centred(bottom - line - 8, L"Shift+arrows trim  N clear trim", kDim);
     centred(bottom,
             keyboard ? L"arrows steer  W/S motor  A arm  Space launch  R reset  P plane  V view  G wind  T radio  Esc quit"
                      : L"Space launch  R reset  P plane  V view  G wind  T radio  K keyboard  Esc quit",
@@ -180,9 +210,7 @@ void draw_hud(App &app, const Channels &sticks) {
     if (!f.radio()) centred(message - line * 2, L"transmitter switched off: press T to switch it on", kRed);
     switch (f.phase()) {
         case Phase::Ready:
-            centred(message, supervisor.armed ? L"armed: Space throws the glider"
-                                              : L"motor disarmed: arm with the throttle low, then press Space",
-                    kText);
+            centred(message, supervisor.armed ? L"armed: Space throws the glider" : arm_hint(sticks, keyboard), kText);
             break;
         case Phase::Landed:
             centred(message, format(L"landed %.0f m from you at %.1f m/s sink. R to fly again", t.distance, t.sink), kGreen);
@@ -190,8 +218,12 @@ void draw_hud(App &app, const Channels &sticks) {
         case Phase::Crashed:
             centred(message, format(L"crashed at %.1f m/s sink. R to fly again", t.sink), kRed);
             break;
-        case Phase::Flying: break;
+        case Phase::Flying:
+            // Someone who gives power without an armed motor wonders why nothing happens.
+            if (!supervisor.armed && sticks[THROTTLE] > kThrottleLow) centred(message, arm_hint(sticks, keyboard), kText);
+            break;
     }
+    if (sticks[AUTOPILOT] > 0) centred(message - line * 4, L"auto does not work yet: you keep control", kText);
 }
 
 // A simple pilot for --demo: climbs in a wide left turn.
@@ -228,7 +260,11 @@ void key(App &app, HWND window, WPARAM code) {
             break;
         case 'P':
             app.flight.set_airframe(app.flight.airframe() == Airframe::EasyStar ? Airframe::Span50 : Airframe::EasyStar);
+            if (app.transmitter) app.transmitter->clear_trim();
             app.rig.jump();
+            break;
+        case 'N':
+            if (app.transmitter) app.transmitter->clear_trim();
             break;
         case 'V':
             app.view = app.view == View::Pilot ? View::Chase : View::Pilot;
