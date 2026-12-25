@@ -1,6 +1,7 @@
 #include "flight.h"
 
 #include <algorithm>
+#include <iterator>
 
 namespace {
 
@@ -30,6 +31,18 @@ Vec3 hand_position() { return vec3(0, 0, -Flight::kLaunchHeight); }
 
 }  // namespace
 
+Mission example_mission() {
+    Mission m{};
+    const Waypoint route[] = {{{115, -80}, 35}, {{120, 60}, 45}, {{40, 80}, 40}, {{-15, -70}, 30}};
+    const GroundPoint area[] = {{170, -130}, {170, 130}, {-70, 130}, {-70, -130}};
+    m.route_count = static_cast<int>(std::size(route));
+    std::copy(std::begin(route), std::end(route), m.route);
+    m.area_count = static_cast<int>(std::size(area));
+    std::copy(std::begin(area), std::end(area), m.area);
+    m.home = {{50, 0}, 30};
+    return m;
+}
+
 Flight::Flight(unsigned seed) : sensors_(seed + 1), random_(seed) {
     SupervisorConfig config = supervisor_default_config();
     // Both gliders reach 25 degrees of rudder at full travel, so 1 degree is 20 microseconds.
@@ -51,10 +64,24 @@ void Flight::reset() {
     // The glider is switched on again, so its flight computer starts by lying still.
     const ControlConfig control = airframe_ == Airframe::Span50 ? control_50cm_config() : control_easystar_config();
     autopilot_init(&autopilot_, &control);
+    if (has_mission_) autopilot_set_mission(&autopilot_, &mission_);
+    sensors_.set_fault(Fault::None);
     phase_ = Phase::Ready;
     flown_ms_ = 0;
     touchdown_ = {};
     step_supervisor();
+}
+
+bool Flight::set_mission(const Mission &mission) {
+    if (!autopilot_set_mission(&autopilot_, &mission)) return false;
+    mission_ = mission;
+    has_mission_ = true;
+    return true;
+}
+
+void Flight::remove_mission() {
+    has_mission_ = false;
+    reset();
 }
 
 void Flight::set_airframe(Airframe airframe) {

@@ -22,6 +22,8 @@ public:
     void toggle_keyboard() { prefer_keyboard_ = !prefer_keyboard_; }
     void toggle_keyboard_arm() { keyboard_[ARM] = -keyboard_[ARM]; }
     void toggle_keyboard_autopilot() { keyboard_[AUTOPILOT] = -keyboard_[AUTOPILOT]; }
+    // The switch on channel 7: 1 flies the route, -1 flies home, 0 holds bank and height.
+    void toggle_keyboard_task(double position) { keyboard_[TASK] = keyboard_[TASK] == position ? 0 : position; }
     // Moves the neutral position of the keyboard sticks. A real transmitter has its own trim.
     double pitch_trim() const { return pitch_trim_; }
     double roll_trim() const { return roll_trim_; }

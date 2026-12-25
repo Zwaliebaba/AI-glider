@@ -116,7 +116,7 @@ Vision has one first job: [avoiding obstacles](obstacle-avoidance.md) such as tr
 Failure behaviour:
 
 - Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 4° ends in a spiral dive.
-- Pilot radio lost: the supervisor keeps the flight computer in control, which circles briefly, returns home and circles down. Until it can follow waypoints (stage 6), it circles down on the spot with the motor off. In stages 1 to 4, before it may steer, the supervisor instead cuts the motor and holds the 1° turn. When the radio returns, the pilot steers at once, but the motor stays off until the throttle has been lowered once.
+- Pilot radio lost: the supervisor keeps the flight computer in control, which returns home, circles there for 20 seconds and circles down with the motor off. The motor runs at most 150 seconds without a radio. Without a satellite position it circles down on the spot. In stages 1 to 4, before it may steer, the supervisor instead cuts the motor and holds the 1° turn. When the radio returns, the pilot steers at once, but the motor stays off until the throttle has been lowered once.
 - GNSS lost: hold a gentle circle and alert the pilot, because the circle now drifts with the wind.
 - Vision lost, or the camera cannot see: climb to a height without obstacles and continue the waypoint mission.
 
@@ -149,7 +149,7 @@ Every stage has its own result, so stopping after any of them still leaves somet
 8. **Small board.** Put the proven circuits on one board of 35 × 22 mm. Done when: it passes the same bench tests as boards 1 to 3 and weighs at most 5 g.
 9. **Ranger 600.** Strip it, fit our board, motor and battery, fly it by hand first and then repeat stages 5 and 6 with its own control settings. Done when: it flies a waypoint mission with vision on, and the measured glide ratio is at least 7.
 
-Stage 2 can run while the first board is being made. The [software](../flight/README.md) for stages 3 and 5, state estimation and holding bank, height and speed, already flies in the simulator. Both stages still need their real flights.
+Stage 2 can run while the first board is being made. The [software](../flight/README.md) for stages 3, 5 and 6 already flies in the simulator: state estimation, holding bank, height and speed, and flying waypoints inside an area. All three stages still need their real flights.
 
 ## Contractors
 

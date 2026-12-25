@@ -3,49 +3,9 @@
 #include <cstdio>
 #include <cstring>
 
-#include "flight.h"
+#include "fly.h"
 
 namespace {
-
-int failures = 0;
-bool verbose = false;
-
-void between(const char *what, double value, double low, double high) {
-    const bool ok = value >= low && value <= high;
-    if (!ok) ++failures;
-    if (!ok || verbose) std::printf("  %-4s %-46s %8.3f  [%g, %g]\n", ok ? "ok" : "FAIL", what, value, low, high);
-}
-
-void check(const char *what, bool ok) { between(what, ok ? 1 : 0, 1, 1); }
-
-double roll(const Flight &f) { return rad_to_deg(quat_roll(f.aircraft().state.attitude)); }
-// The flight computer counts height from the pilot's hand.
-double height(const Flight &f) { return f.height() - Flight::kLaunchHeight; }
-double cruise(const Flight &f) { return f.autopilot().controller.config.cruise_speed; }
-
-// Throws the glider and climbs by hand to 30 m, then turns the auto switch on.
-Channels sticks_after_climb(Flight &flight) {
-    Channels c{};
-    c[THROTTLE] = c[ARM] = c[AUTOPILOT] = -1;
-    flight.set_channels(c);
-    flight.advance(3);
-    c[ARM] = 1;
-    flight.set_channels(c);
-    flight.advance(0.1);
-    flight.launch();
-    while (flight.height() < 30 && flight.seconds_flown() < 60 && flight.phase() == Phase::Flying) {
-        const AircraftState &s = flight.aircraft().state;
-        c[THROTTLE] = 0.5;
-        c[YAW] = clamp(-0.4 * quat_yaw(s.attitude) - 0.5 * quat_roll(s.attitude), -0.4, 0.4);
-        c[PITCH] = clamp(quat_pitch(s.attitude) - 0.15 + 0.1 * s.rates.y, -0.5, 0.5);
-        flight.set_channels(c);
-        flight.advance(0.02);
-    }
-    c[YAW] = c[PITCH] = 0;
-    c[THROTTLE] = -0.2;
-    c[AUTOPILOT] = 1;
-    return c;
-}
 
 struct Range {
     double low = 1e9, high = -1e9;
@@ -79,6 +39,7 @@ Watch watch(Flight &flight, double seconds) {
 void holds(Airframe airframe, double wind, unsigned seed) {
     Flight f(seed);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     f.set_wind(wind);
     Channels c = sticks_after_climb(f);
     f.set_channels(c);
@@ -137,6 +98,7 @@ void holds(Airframe airframe, double wind, unsigned seed) {
 void rescues(Airframe airframe, double yaw_stick) {
     Flight f(13);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     f.set_wind(2);
     Channels c = sticks_after_climb(f);
     c[AUTOPILOT] = -1;
@@ -158,6 +120,7 @@ void rescues(Airframe airframe, double yaw_stick) {
 void broken_sensor(Airframe airframe, Fault fault, bool keeps_flying) {
     Flight f(11);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     f.set_wind(2);
     Channels c = sticks_after_climb(f);
     f.set_channels(c);
@@ -172,7 +135,8 @@ void broken_sensor(Airframe airframe, Fault fault, bool keeps_flying) {
     }
     check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
     between("lowest speed, share of cruise", w.speed.low / cruise(f), 0.7, 1.1);
-    between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9, 1.35);
+    // Without the tube it flies 15% faster on purpose, and knows its speed less well.
+    between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9, fault == Fault::Airspeed ? 1.6 : 1.35);
     between("height range, m", w.height.high - w.height.low, 0, 9);
     between("largest bank, deg", std::max(-w.bank.low, w.bank.high), 0, 15);
     between("attitude error, deg", w.attitude_error, 0, 8);
@@ -182,6 +146,7 @@ void broken_sensor(Airframe airframe, Fault fault, bool keeps_flying) {
 void long_flight() {
     Flight f(21);
     f.set_airframe(Airframe::EasyStar);
+    f.remove_mission();
     f.set_wind(3);
     f.set_channels(sticks_after_climb(f));
     f.advance(10 * 60);
@@ -196,6 +161,7 @@ void radio_loss(Airframe airframe) {
     if (verbose) std::printf("radio loss\n");
     Flight f(5);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     f.set_wind(2);
     const Channels c = sticks_after_climb(f);
     f.set_channels(c);
@@ -215,6 +181,7 @@ void refuses(Airframe airframe) {
     if (verbose) std::printf("refuses\n");
     Flight f(3);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     Channels c{};
     c[THROTTLE] = c[ARM] = c[AUTOPILOT] = -1;
     f.set_channels(c);
@@ -228,10 +195,35 @@ void refuses(Airframe airframe) {
     check("pilot keeps control", f.supervisor().mode == MODE_PILOT);
 }
 
+// A sensor that is dead before the launch must be reported, not waited for.
+void broken_at_start(Airframe airframe, Fault fault) {
+    if (verbose) std::printf("fault %d before the start\n", static_cast<int>(fault));
+    Flight f(19);
+    f.set_airframe(airframe);
+    f.remove_mission();  // no borders
+    f.set_fault(fault);
+    f.advance(3);
+    check("reports the fault", f.autopilot().status == AUTOPILOT_SENSOR_FAULT);
+    f.advance(600);
+    check("keeps reporting it", f.autopilot().status == AUTOPILOT_SENSOR_FAULT);
+    f.set_fault(Fault::None);
+    f.advance(4.5);
+    check("starts when the sensor works again", f.autopilot().estimator.aligned);
+    between("  height, m", static_cast<double>(estimator_height(&f.autopilot().estimator)), -2, 2);
+
+    f.reset();
+    f.set_fault(fault);
+    f.advance(3);
+    f.reset();
+    f.advance(3);
+    check("a reset repairs it", f.fault() == Fault::None && f.autopilot().estimator.aligned);
+}
+
 void two_broken_sensors(Airframe airframe) {
     // The simulator breaks one sensor at a time, but a blocked tube counts as failed for good.
     Flight f(17);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     Channels c = sticks_after_climb(f);
     f.set_channels(c);
     f.advance(5);
@@ -251,6 +243,7 @@ void motor_failure(Airframe airframe) {
     if (verbose) std::printf("disarmed in auto\n");
     Flight f(9);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     Channels c = sticks_after_climb(f);
     f.set_channels(c);
     f.advance(10);
@@ -278,6 +271,8 @@ int main(int count, char **arguments) {
         broken_sensor(airframe, Fault::Compass, true);
         broken_sensor(airframe, Fault::Inertial, false);
         two_broken_sensors(airframe);
+        broken_at_start(airframe, Fault::Compass);
+        broken_at_start(airframe, Fault::Barometer);
         rescues(airframe, 0.5);
         rescues(airframe, -0.5);
         radio_loss(airframe);

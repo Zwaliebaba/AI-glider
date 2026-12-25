@@ -10,17 +10,32 @@
 
 #include "flight/control.h"
 #include "flight/estimator.h"
+#include "flight/guidance.h"
 #include "supervisor/supervisor.h"
 
 typedef enum {
     AUTOPILOT_READY,
     AUTOPILOT_ALIGNING,      // the glider must lie still for two seconds
-    AUTOPILOT_SENSOR_FAULT,  // attitude, height or speed is not certain enough
+    AUTOPILOT_SENSOR_FAULT,  // too little works to start, or to know attitude, height or speed
     AUTOPILOT_TOO_LOW,       // the pilot must first climb above AUTOPILOT_MIN_HEIGHT
     AUTOPILOT_LANDED
 } AutopilotStatus;
 
+enum { AUTOPILOT_STATUS_CHANNEL = 14 };  // of the supervisor's frame, counted from 0
+
 #define AUTOPILOT_MIN_HEIGHT 10.0f  // m above the starting point
+
+#define AUTOPILOT_MAX_HEIGHT 110.0f  // m, below the legal 120 m
+
+// What it does while it flies.
+typedef enum {
+    TASK_HOLD,       // keeps bank and height; the sticks move them
+    TASK_ROUTE,      // flies along the waypoints
+    TASK_HOME,       // flies home and circles there
+    TASK_TURN_BACK,  // turns away from the border of the flight area
+    TASK_NO_POSITION,  // circles, because it does not know where it is
+    TASK_DESCEND       // circles down with the motor off
+} AutopilotTask;
 
 typedef struct {
     Estimator estimator;
@@ -28,6 +43,22 @@ typedef struct {
     ControlTarget target;
     ControlOutput output;
     AutopilotStatus status;
+
+    Mission mission;
+    bool has_mission;
+    AutopilotTask task;
+    AutopilotTask chosen;   // by the switch on channel 7
+    bool sticks_took_over;  // from the route or the way home, until that switch moves
+    int next_point;
+    GroundPoint leg_start;
+    float turn_back_bank;  // rad
+
+    // After a radio loss, until the pilot moves a stick or switch.
+    bool lost;
+    uint32_t lost_ms;
+    bool at_home;
+    uint32_t at_home_ms;
+    bool descending;
 
     // From the supervisor.
     CrsfParser parser;
@@ -44,6 +75,10 @@ typedef struct {
 } Autopilot;
 
 void autopilot_init(Autopilot *a, const ControlConfig *config);
+
+// Sets the route, the flight area and home. Refuses a mission that is not valid, and then keeps
+// the old one. Without a mission it only holds bank and height, without borders.
+bool autopilot_set_mission(Autopilot *a, const Mission *mission);
 
 // Runs one step: estimate, decide, steer. Call every ESTIMATOR_PERIOD_MS. If the inertial sensor
 // stops, this stops too, and the supervisor notices that within 0.1 seconds.

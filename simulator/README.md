@@ -10,25 +10,28 @@ Build as described in the [main README](../README.md), then run `build\simulator
 
 1. Connect the transmitter by USB and choose joystick mode on its screen. Any EdgeTX transmitter works; without one, the keyboard steers.
 2. Move every stick and switch, and check the bars at the top right.
-3. With the throttle low, switch channel 5 on to arm the motor (key A on the keyboard). After a radio loss the motor stays off until you lower the throttle once.
+3. With the throttle low, switch channel 5 on to arm the motor (key F1 on the keyboard). After a radio loss the motor stays off until you lower the throttle once. You cannot arm while auto flies: switch auto off first.
 4. Press Space to throw the glider into the wind.
 
 | Key | Action |
 | --- | --- |
-| Space, R | Throw the glider; take it back in the hand |
+| Space, R | Throw the glider; take it back in the hand, with all sensors working |
 | P | Switch between the 50 cm glider and the EasyStar 3, the bought test aircraft |
 | V | From your position, or from behind the glider |
 | G | Wind: calm, 2, 4 or 6 m/s, always from the north |
 | T | Switch the radio link off and on |
 | K | Keyboard instead of the transmitter |
-| Arrows, W, S, A | Keyboard: steer, more and less motor, arm |
+| Arrows, W, S | Keyboard: steer, more and less motor |
+| F1 | Keyboard: arm switch, channel 5 |
 | F | Keyboard: auto switch, channel 6 |
+| M, H | Keyboard: channel 7, fly the route or fly home; press again to stop |
 | B | Break one sensor after the other |
+| L | Show the log of the latest flight in its folder |
 | Shift + arrows, N | Keyboard: move the neutral position (trim); clear the trim |
 
 ## Transmitter setup
 
-Channels: 1 roll, 2 pitch, 3 throttle, 4 yaw, 5 arm, 6 autopilot. The 50 cm glider has no ailerons, so the simulator adds the roll stick to the rudder. On the EasyStar 3 that stick moves ailerons and rudder together. If a bar moves the wrong way, reverse that channel in the transmitter: roll right, pitch forward, throttle up and yaw right must all move a bar to the right.
+Channels: 1 roll, 2 pitch, 3 throttle, 4 yaw, 5 arm, 6 autopilot, 7 task for a switch with three positions. The 50 cm glider has no ailerons, so the simulator adds the roll stick to the rudder. On the EasyStar 3 that stick moves ailerons and rudder together. If a bar moves the wrong way, reverse that channel in the transmitter: roll right, pitch forward, throttle up and yaw right must all move a bar to the right.
 
 Full rudder ends in a spiral dive within seconds, as the flight model predicts. Start with small movements.
 
@@ -37,9 +40,18 @@ Full rudder ends in a spiral dive within seconds, as the flight model predicts. 
 1. Before the throw, leave the glider in the hand for two seconds.
 2. Climb above 10 m and switch channel 6 on, or press F. The panel shows the bank and height it holds.
 3. Steer with the sticks: the glider keeps the new bank or height when you let go.
-4. Switch it off to fly by hand again. Set your throttle first.
+4. Press M to fly the four waypoints, or H to fly home. With a transmitter, use channel 7: up for the route, down for home.
+5. Switch auto off to fly by hand again. Set your throttle first.
+
+The map on the right shows the red border of the flight area, the waypoints and the green circle at home; the grey dot is you. The same border, circle and waypoints stand in the field. The [flight software](../flight/README.md) explains what happens at the border.
 
 Switch the radio off with T, or break a sensor with B, to see what the software does. On the real board 1 the autopilot stays disabled until stage 5, so there a lost radio always means fallback.
+
+## Flight log
+
+Every flight is saved as a text file in `Documents\AI Glider logs`, from 20 seconds before the throw until 2 seconds after the landing. Press L to find the latest one. Ten minutes take about 6 MB, and the program never deletes a log.
+
+It has 20 lines per second: sticks and switches, sensor readings, what the software estimated and wanted, and what was really true. The last column, `event`, says why something changed or was refused, for example `arming refused: throttle at 85 % (must be zero)`. Filter on that column in a spreadsheet to follow a flight.
 
 ## Trim
 
@@ -58,7 +70,8 @@ With a transmitter, use its own trim buttons. Changing glider clears the keyboar
 ## Code
 
 - `src/flight.cpp`: one flight without graphics: glider, both computers, wind and ground. Tested by `tests/flight_test.cpp`
-- `src/sensors.cpp`: imitates the sensors of board 2, with noise, delays and faults. Tested by `tests/autopilot_test.cpp`
+- `src/sensors.cpp`: imitates the sensors of board 2, with noise, delays and faults. Tested by `tests/autopilot_test.cpp` and `tests/mission_test.cpp`
+- `src/recorder.cpp`: writes the flight logs. Tested by `tests/recorder_test.cpp`
 - `src/scene.cpp`: shapes and cameras
 - `src/renderer.cpp`, `src/shaders.h`: Direct3D 12
 - `src/transmitter.cpp`: USB transmitter and keyboard

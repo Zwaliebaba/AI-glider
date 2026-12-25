@@ -1,5 +1,9 @@
-add_library(glider_flight STATIC src/flight.cpp src/sensors.cpp)
+add_library(glider_flight STATIC src/flight.cpp src/recorder.cpp src/sensors.cpp)
 target_include_directories(glider_flight PUBLIC src)
+if(MSVC)
+  # Its replacements for functions such as localtime do not exist elsewhere.
+  target_compile_definitions(glider_flight PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
 target_link_libraries(glider_flight PUBLIC glider_sim supervisor_logic flight_software PRIVATE glider_warnings)
 
 add_executable(flight_test tests/flight_test.cpp)
@@ -10,12 +14,20 @@ add_executable(autopilot_test tests/autopilot_test.cpp)
 target_link_libraries(autopilot_test PRIVATE glider_flight glider_warnings)
 add_test(NAME autopilot_test COMMAND autopilot_test)
 
+add_executable(recorder_test tests/recorder_test.cpp)
+target_link_libraries(recorder_test PRIVATE glider_flight glider_warnings)
+add_test(NAME recorder_test COMMAND recorder_test)
+
+add_executable(mission_test tests/mission_test.cpp)
+target_link_libraries(mission_test PRIVATE glider_flight glider_warnings)
+add_test(NAME mission_test COMMAND mission_test)
+
 if(WIN32)
   add_executable(simulator WIN32 src/main.cpp src/renderer.cpp src/scene.cpp src/transmitter.cpp)
   target_compile_definitions(simulator PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN
     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   target_link_libraries(simulator PRIVATE glider_flight glider_warnings
-    d3d12 dxgi d3dcompiler dinput8 dxguid user32 gdi32 shell32)
+    d3d12 dxgi d3dcompiler dinput8 dxguid user32 gdi32 shell32 ole32)
   if(MINGW)
     target_link_options(simulator PRIVATE -municode -static)
   endif()

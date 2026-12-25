@@ -107,6 +107,38 @@ Mesh make_scenery() {
     return mesh;
 }
 
+Mesh make_mission(const Mission &m) {
+    constexpr std::uint32_t kBorder = 0xFF3C50E6, kHome = 0xFF78DC78;
+    Mesh mesh;
+    const auto place = [](GroundPoint p, float height) { return Float3{p.east, height, p.north}; };
+    // A stripe on the ground that is seen from both sides of the border.
+    const auto stripe = [&mesh](Float3 a, Float3 b, float half_width, std::uint32_t color) {
+        const Float3 along = normalize(b - a);
+        beam(mesh, a, b, cross({0, 1, 0}, along) * half_width, {0, 0.05f, 0}, cross({0, 1, 0}, along) * half_width,
+             {0, 0.05f, 0}, color);
+    };
+    for (int i = 0; i < m.area_count; ++i) {
+        const Float3 a = place(m.area[i], 0.1f), b = place(m.area[(i + 1) % m.area_count], 0.1f);
+        stripe(a, b, 0.4f, kBorder);
+        beam(mesh, a, a + Float3{0, 6, 0}, {0.15f, 0, 0}, {0, 0, 0.15f}, {0.15f, 0, 0}, {0, 0, 0.15f}, kBorder);
+    }
+    // Every waypoint is a diamond in the air above a thin pole.
+    for (int i = 0; i < m.route_count; ++i) {
+        const Float3 at = place(m.route[i].at, m.route[i].height + static_cast<float>(Flight::kLaunchHeight));
+        beam(mesh, {at.x, 0, at.z}, at, {0.06f, 0, 0}, {0, 0, 0.06f}, {0.06f, 0, 0}, {0, 0, 0.06f}, kGrey);
+        for (const float up : {1.0f, -1.0f}) {
+            beam(mesh, at, at + Float3{0, 1.6f * up, 0}, {1.1f, 0, 0}, {0, 0, 1.1f}, {0.02f, 0, 0}, {0, 0, 0.02f}, kOrange);
+        }
+    }
+    constexpr int parts = 40;
+    const auto on_circle = [&](int i) {
+        const float angle = 6.2831853f * static_cast<float>(i) / parts;
+        return place(m.home.at, 0.1f) + Float3{HOME_RADIUS * std::sin(angle), 0, HOME_RADIUS * std::cos(angle)};
+    };
+    for (int i = 0; i < parts; i += 2) stripe(on_circle(i), on_circle(i + 1), 0.25f, kHome);
+    return mesh;
+}
+
 // Points along +z from its mast.
 Mesh make_windsock() {
     Mesh mesh;

@@ -44,6 +44,7 @@ Float3 to_world(Vec3 north_east_down);
 Mesh make_ground();
 Mesh make_scenery();
 Mesh make_windsock();
+Mesh make_mission(const Mission &mission);  // border, waypoints and the circle at home
 GliderMeshes make_glider(const Aircraft &aircraft, bool pusher);
 
 Matrix rotation_x(float angle);

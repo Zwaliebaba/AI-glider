@@ -63,24 +63,28 @@ typedef struct {
     SensorHealth sensor[SENSOR_COUNT];
 
     // Collected before the start.
+    Sensor missing;  // keeps the start waiting although the glider lies still, or SENSOR_COUNT
     uint32_t align_samples;
     Vec3f gyro_sum, accel_sum, compass;
     float pressure_sum;
     uint32_t pressure_samples;
     float start_pressure;  // Pa
-    bool compass_seen;
 
     // Satellite fixes arrive late, so they are compared with where the glider was then.
     Vec3f past_position[ESTIMATOR_HISTORY], past_velocity[ESTIMATOR_HISTORY];
     uint32_t past_count;
 
+    // The latest readings, also those that were not believed. For the flight log.
+    GnssFix last_fix;
+    float last_pressure, last_airspeed;  // Pa
     ImuSample last_sample;
     uint32_t repeated_samples;
 } Estimator;
 
 void estimator_init(Estimator *e);
 
-// Call every ESTIMATOR_PERIOD_MS. Alignment needs two seconds of lying still.
+// Call every ESTIMATOR_PERIOD_MS. Alignment needs two seconds of lying still, with a working
+// compass and barometer. Without one of them it keeps trying and names it in missing.
 void estimator_imu(Estimator *e, const ImuSample *sample, uint32_t now_ms);
 
 void estimator_gnss(Estimator *e, const GnssFix *fix);
