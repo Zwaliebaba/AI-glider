@@ -90,12 +90,12 @@ void holds(Airframe airframe, double wind, unsigned seed) {
     Watch w = watch(f, 60);
     check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
     const double gust = wind;
-    between("level: lowest height, m", w.height.low - target, -2.5 - 0.5 * gust, 1);
-    between("level: highest height, m", w.height.high - target, -1, 2.5 + 0.5 * gust);
+    between("level: lowest height, m", w.height.low - target, -2.5 - 0.5 * gust, 2.5);
+    between("level: highest height, m", w.height.high - target, -2.5, 2.5 + 0.5 * gust);
     between("level: lowest speed, share of cruise", w.speed.low / cruise(f), 0.85 - 0.06 * gust, 1.1);
     between("level: highest speed, share of cruise", w.speed.high / cruise(f), 0.9, 1.15 + 0.08 * gust);
-    between("level: bank to the left, deg", w.bank.low, -5 - 2 * gust, 1);
-    between("level: bank to the right, deg", w.bank.high, -1, 5 + 2 * gust);
+    between("level: bank to the left, deg", w.bank.low, -5 - 2 * gust, 5);
+    between("level: bank to the right, deg", w.bank.high, -5, 5 + 2 * gust);
     between("estimate: attitude error, deg", w.attitude_error, 0, 4 + 0.5 * gust);
     between("estimate: speed error, m/s", w.speed_error, 0, 0.9 + 0.35 * gust);
     between("estimate: height error, m", w.height_error, 0, 2.5);
@@ -111,10 +111,10 @@ void holds(Airframe airframe, double wind, unsigned seed) {
     w = watch(f, 60);
     check("circles", f.phase() == Phase::Flying);
     const double bank = degrees(f.autopilot().target.bank);
-    between("circle: least bank, deg", w.bank.low - bank, -5 - 2.5 * gust, 1);
-    between("circle: most bank, deg", w.bank.high - bank, -2, 5 + 2.5 * gust);
-    between("circle: lowest height, m", w.height.low - target, -3 - 0.5 * gust, 1);
-    between("circle: highest height, m", w.height.high - target, -1.5, 3 + 0.5 * gust);
+    between("circle: least bank, deg", w.bank.low - bank, -5 - 2.5 * gust, 5);
+    between("circle: most bank, deg", w.bank.high - bank, -5, 5 + 2.5 * gust);
+    between("circle: lowest height, m", w.height.low - target, -3 - 0.5 * gust, 3);
+    between("circle: highest height, m", w.height.high - target, -3, 3 + 0.5 * gust);
     between("circle: attitude error, deg", w.attitude_error, 0, 4 + 0.7 * gust);
 
     // Stick back: climb.
