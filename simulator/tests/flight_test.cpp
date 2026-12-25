@@ -42,8 +42,9 @@ void arm(Flight &flight) {
     flight.advance(0.1);
 }
 
-void hands_off_throw_lands() {
+void hands_off_throw_lands(Airframe airframe) {
     Flight flight;
+    flight.set_airframe(airframe);
     flight.set_channels(neutral());
     flight.advance(1);
     check("waits in the hand", flight.phase() == Phase::Ready);
@@ -53,8 +54,9 @@ void hands_off_throw_lands() {
     between("  distance, m", flight.touchdown().distance, 8, 30);
 }
 
-void motor_needs_arming() {
+void motor_needs_arming(Airframe airframe) {
     Flight flight;
+    flight.set_airframe(airframe);
     Channels c = neutral();
     c[THROTTLE] = 1;
     flight.set_channels(c);
@@ -67,8 +69,9 @@ void motor_needs_arming() {
     between("throttle after arming", flight.controls().throttle, 0.99, 1);
 }
 
-void sticks_have_the_right_sign() {
+void sticks_have_the_right_sign(Airframe airframe) {
     Flight flight;
+    flight.set_airframe(airframe);
     Channels c = neutral();
     flight.advance(0.5);
     c[PITCH] = 0.5;
@@ -79,8 +82,9 @@ void sticks_have_the_right_sign() {
     check("stick right steers right", flight.controls().rudder > 0.1);
 }
 
-void climbs_with(double wind) {
+void climbs_with(Airframe airframe, double wind) {
     Flight flight(7);
+    flight.set_airframe(airframe);
     flight.set_wind(wind);
     arm(flight);
     flight.launch();
@@ -95,8 +99,9 @@ void climbs_with(double wind) {
     between("  worst bank, deg", rad_to_deg(worst_bank), 0, 45);
 }
 
-void radio_loss_glides_down_in_a_turn() {
+void radio_loss_glides_down_in_a_turn(Airframe airframe) {
     Flight flight;
+    flight.set_airframe(airframe);
     arm(flight);
     flight.launch();
     while (flight.seconds_flown() < 20 && flight.phase() == Phase::Flying) {
@@ -118,12 +123,15 @@ void radio_loss_glides_down_in_a_turn() {
 }  // namespace
 
 int main() {
-    hands_off_throw_lands();
-    motor_needs_arming();
-    sticks_have_the_right_sign();
-    climbs_with(0);
-    climbs_with(4);
-    radio_loss_glides_down_in_a_turn();
+    for (const Airframe airframe : {Airframe::Span50, Airframe::Span80}) {
+        std::printf("%s\n", airframe == Airframe::Span50 ? "50 cm glider" : "80 cm glider");
+        hands_off_throw_lands(airframe);
+        motor_needs_arming(airframe);
+        sticks_have_the_right_sign(airframe);
+        climbs_with(airframe, 0);
+        climbs_with(airframe, 4);
+        radio_loss_glides_down_in_a_turn(airframe);
+    }
     std::printf("%d failures\n", failures);
     return failures != 0;
 }

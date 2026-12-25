@@ -146,10 +146,11 @@ GliderMeshes make_glider(const Aircraft &aircraft) {
     }
 
     const float arm = static_cast<float>(c.tail_arm);
-    // Pod and boom.
-    beam(g.body, {0, -0.018f, 0.11f}, {0, -0.018f, -0.05f}, {0.014f, 0, 0}, {0, 0.014f, 0},
+    // Pod and boom. The small version has a shorter pod of the same thickness.
+    const float length = static_cast<float>(c.span / 0.8);
+    beam(g.body, {0, -0.018f, 0.11f * length}, {0, -0.018f, -0.05f * length}, {0.014f, 0, 0}, {0, 0.014f, 0},
          {0.018f, 0, 0}, {0, 0.02f, 0}, kDark);
-    beam(g.body, {0, -0.010f, -0.05f}, {0, 0, -arm - 0.02f}, {0.005f, 0, 0}, {0, 0.005f, 0},
+    beam(g.body, {0, -0.010f, -0.05f * length}, {0, 0, -arm - 0.02f}, {0.005f, 0, 0}, {0, 0.005f, 0},
          {0.003f, 0, 0}, {0, 0.003f, 0}, kGrey);
 
     // Tail surfaces: the front half is fixed, the rear half moves.
@@ -170,7 +171,7 @@ GliderMeshes make_glider(const Aircraft &aircraft) {
     beam(g.rudder, fin, Float3{0, 0, -fin_chord * 0.55f} + fin, slim, fin, slim, fin * 0.9f, kOrange);
 
     const float radius = static_cast<float>(c.propeller_diameter / 2);
-    g.propeller_hub = {0, -0.018f, 0.116f};
+    g.propeller_hub = {0, -0.018f, 0.11f * length + 0.006f};
     beam(g.propeller, {-radius, 0, 0}, {radius, 0, 0}, {0, 0.004f, 0.002f}, {0, 0, 0.001f},
          {0, 0.004f, -0.002f}, {0, 0, 0.001f}, kGrey);
     return g;
