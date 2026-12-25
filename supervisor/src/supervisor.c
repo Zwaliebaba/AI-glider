@@ -129,12 +129,19 @@ static void update_arming(Supervisor *s) {
 }
 
 // After a fallback the motor stays off until the pilot lowers the throttle. Steering returns at
-// once, but a returning radio never restarts the propeller by itself.
+// once, but a returning radio never restarts the propeller by itself. The same holds when the
+// autopilot flew without a radio: by then the glider may lie on the ground.
 static void update_motor_lock(Supervisor *s) {
+    const bool lowered = s->radio.up && crsf_raw_to_us(s->pilot_raw[THROTTLE]) <= THROTTLE_LOW_US;
     if (s->mode == MODE_FALLBACK) {
         s->motor_locked = true;
-    } else if (s->radio.up && crsf_raw_to_us(s->pilot_raw[THROTTLE]) <= THROTTLE_LOW_US) {
-        s->motor_locked = false;
+    } else if (lowered) {
+        s->motor_locked = s->flown_without_pilot = false;
+    } else if (s->mode == MODE_AUTOPILOT && !s->radio.up) {
+        s->flown_without_pilot = true;
+    } else if (s->mode == MODE_PILOT && s->flown_without_pilot) {
+        s->motor_locked = true;
+        s->flown_without_pilot = false;
     }
 }
 

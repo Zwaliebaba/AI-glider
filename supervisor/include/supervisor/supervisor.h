@@ -51,6 +51,7 @@ typedef struct {
     SupervisorMode mode;
     bool armed;
     bool motor_locked;  // since a fallback, until the pilot lowers the throttle
+    bool flown_without_pilot;  // the radio was lost while the autopilot flew
 
     LinkMonitor radio;
     uint16_t pilot_raw[CRSF_CHANNELS];

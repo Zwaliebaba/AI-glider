@@ -367,7 +367,13 @@ static void autopilot_flies_home_after_radio_loss(void) {
     CHECK(b.s.mode == MODE_AUTOPILOT && near_us(b.out.motor_us, 1600));
     b.radio_on = true;
     run(&b, 400);
-    CHECK(b.s.mode == MODE_PILOT);
+    // The glider may have landed meanwhile, so the motor waits for a lowered throttle.
+    CHECK(b.s.mode == MODE_PILOT && b.out.motor_us == SUPERVISOR_MOTOR_OFF_US);
+    b.stick_us[2] = LOW;
+    run(&b, 40);
+    b.stick_us[2] = 1700;
+    run(&b, 40);
+    CHECK(near_us(b.out.motor_us, 1700));
 
     b.radio_on = false;
     run(&b, 600);
