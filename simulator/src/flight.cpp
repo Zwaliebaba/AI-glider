@@ -9,16 +9,16 @@ constexpr std::uint32_t kRadioPeriodMs = 20, kSupervisorPeriodMs = 5;
 constexpr std::uint16_t kSupplyMv = 5000;
 constexpr double kLaunchHeight = 1.8, kLaunchSpeed = 7.5;
 
-// Outputs of the supervisor: S2 is the elevator and S3 the rudder.
-constexpr int kElevatorServo = 1, kRudderServo = 2;
+// Outputs of the supervisor: S1 drives the ailerons, S2 the elevator and S3 the rudder.
+constexpr int kAileronServo = 0, kElevatorServo = 1, kRudderServo = 2;
 
 AircraftConfig config_of(Airframe airframe) {
-    return airframe == Airframe::Span50 ? aircraft_50cm_config() : aircraft_default_config();
+    return airframe == Airframe::Span50 ? aircraft_50cm_config() : aircraft_easystar_config();
 }
 
-// An 1100 mAh lithium-polymer pack, or one 18650 lithium-ion cell.
+// An 1100 mAh lithium-polymer cell, or three cells of 2200 mAh.
 double battery_joules(Airframe airframe) {
-    return (airframe == Airframe::Span50 ? 3.7 : 12.5) * 3600;
+    return (airframe == Airframe::Span50 ? 3.7 : 24.4) * 3600;
 }
 
 // Full servo travel of 500 microseconds moves a surface to its mechanical limit.
@@ -111,6 +111,7 @@ void Flight::step_supervisor() {
     const double limit = aircraft_.config.max_deflection;
     // Pushing the stick forward gives longer pulses and must lower the nose.
     controls_.elevator = -deflection(output_.servo_us[kElevatorServo], limit);
+    controls_.aileron = deflection(output_.servo_us[kAileronServo], limit);
     controls_.rudder = deflection(output_.servo_us[kRudderServo], limit);
     controls_.throttle = battery_left() > 0 ? (output_.motor_us - 1000) / 1000.0 : 0;
 }

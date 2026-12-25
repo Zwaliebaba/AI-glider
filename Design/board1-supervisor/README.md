@@ -48,7 +48,7 @@ Ask the board maker for a quote with these settings: **48 × 36 mm**, two layers
 2. Tell the maker that `positions.csv` gives **pin 1** for the plugs J1 to J9 and the centre for all other parts.
 3. Compare the maker's placement preview with `layout.pdf`. Rotation conventions differ between makers. Check pin 1 of U1, U3 and J10, and the polarity of C1, C2 and D1 to D4.
 
-**At JLCPCB** some parts are other brands than in `parts.csv`, because its stock differs: U1, U2, D1, D3 and J1 to J9. They have the same pins and fit the same pads. If J10 is out of stock, use C7465995, which differs only in gold thickness. Do not use the version ending in `-K-A`: it has pegs that need holes. The rotations were checked in JLCPCB's preview on 25 December 2026. Only the side of J10's keying slot was not clear there: pin 1 is at the top left.
+**At JLCPCB** some parts are other brands than in `parts.csv`, because its stock differs: U1, U2, D1, D3 and J1 to J9. They have the same pins and fit the same pads. If J10 is out of stock, use C7465995, which differs only in gold thickness. Do not use the version ending in `-K-A`: it has pegs that need holes. The rotations were checked in JLCPCB's preview and in the picture its engineers sent on 25 December 2026. J10's pin 1 is at the top left and its keying slot belongs on the left, on the side of the odd pins. Check that slot on the real board before plugging in the programmer cable.
 
 ## Still to confirm
 

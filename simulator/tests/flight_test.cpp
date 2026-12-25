@@ -123,8 +123,8 @@ void radio_loss_glides_down_in_a_turn(Airframe airframe) {
 }  // namespace
 
 int main() {
-    for (const Airframe airframe : {Airframe::Span50, Airframe::Span80}) {
-        std::printf("%s\n", airframe == Airframe::Span50 ? "50 cm glider" : "80 cm glider");
+    for (const Airframe airframe : {Airframe::Span50, Airframe::EasyStar}) {
+        std::printf("%s\n", airframe == Airframe::Span50 ? "50 cm glider" : "EasyStar 3");
         hands_off_throw_lands(airframe);
         motor_needs_arming(airframe);
         sticks_have_the_right_sign(airframe);

@@ -17,23 +17,23 @@ AVIONICS_W = 0.6             # flight computer, GNSS, radio, servos
 VISION_W = 0.75              # upper figure published for the OpenMV N6
 CLIMB_RATE = 2.0             # m/s, used to size the motor
 
-LIPO = 0.14                  # Wh/g, small pack including wiring
 LIPO_HV = 0.17               # Wh/g, 1100 mAh pack of 22 g at an average 3.7 V, less wiring
-LI_ION = 0.26                # Wh/g, bare 18650 energy cell
+LIPO_2S = 0.128              # Wh/g, two 450 mAh cells
 
-# Mass budget in grams of the 80 cm version, which was dropped. Kept for comparison.
+# The final glider: a Volantex Ranger 600 stripped to its foam, with our own electronics and motor.
+# The makers list 60 g complete. Subtracting estimates for battery, motor, three servos, circuit
+# board and wires leaves about 34 g for the shell. See Design/small-glider.md.
 MASS_BUDGET_G = {
-    "wing": 38, "fuselage, boom and tail": 26, "motor, propeller, ESC": 12,
-    "two servos": 6, "flight computer": 12, "camera and vision computer": 10,
-    "GNSS antenna, pitot, wiring": 8, "battery (one 18650)": 48, "contingency": 16,
+    "foam shell with tail": 34, "motor, propeller, ESC": 8, "three servos": 4.6,
+    "electronics board": 4, "camera": 1.5, "receiver, GNSS antenna, pitot, wiring": 5,
+    "battery (1100 mAh LiPo)": 22, "contingency": 6,
 }
+RANGER_CHORD = 0.09          # m, a guess: the wing area is not published
+RANGER_PROPELLER = 0.9       # efficiency of its 65 mm propeller relative to a 10 cm one
 
-# The 50 cm glider we are building. See Design/glider-50cm.md.
-MASS_BUDGET_50_G = {
-    "wing": 17, "pod, boom and tail": 10, "motor, propeller, ESC": 8,
-    "two servos": 3, "computer": 5.5, "supervisor": 2, "camera": 1.5,
-    "receiver, GNSS antenna, pitot, wiring": 5, "battery (1100 mAh LiPo)": 22, "contingency": 7,
-}
+# Our own 50 cm glider, which was dropped. The simulator still flies it, because its size and mass
+# are close to those of the Ranger 600 until that one has been measured.
+MASS_BUDGET_50_G = 81
 SMALL_PROPELLER = 0.87       # efficiency of a 10 cm propeller relative to a 15 cm one
 
 
@@ -45,7 +45,7 @@ class Airframe:
     mass: float      # g
     battery: float   # g
     cell: float      # Wh/g
-    drive: float = 1.0  # drive efficiency relative to the 80 cm version
+    drive: float = 1.0  # drive efficiency relative to a 15 cm propeller
 
 
 @dataclass(frozen=True)
@@ -79,18 +79,16 @@ def size(a: Airframe, k: Assumptions, payload_w: float = 0.0) -> dict:
 
 
 def main() -> None:
-    large = Airframe("80 cm", 0.8, 0.12, sum(MASS_BUDGET_G.values()), 48, LI_ION)
-    small = Airframe("50 cm", 0.5, 0.11, sum(MASS_BUDGET_50_G.values()), 22, LIPO_HV, SMALL_PROPELLER)
+    ranger = Airframe("Ranger 600", 0.6, RANGER_CHORD, sum(MASS_BUDGET_G.values()), 22, LIPO_HV,
+                      SMALL_PROPELLER * RANGER_PROPELLER)
     cases = [
-        (small, VISION_W),
-        (small, 0.0),
-        (large, VISION_W),
-        (large, 0.0),
-        (Airframe("80 cm, LiPo", 0.8, 0.12, 176, 48, LIPO), VISION_W),
-        # The 80 cm version with the compact boards, which are 13 g lighter.
-        (Airframe("80 cm, compact", 0.8, 0.12, 163, 48, LI_ION), VISION_W),
-        # An 18650 weighs 26 g more, plus 3 g for a stronger motor and wing.
-        (replace(small, name="50 cm, 18650", mass=small.mass + 29, battery=48, cell=LI_ION), VISION_W),
+        (ranger, VISION_W),
+        (ranger, 0.0),
+        # Two 450 mAh cells of 26 g, and 1 g for a 5 V converter.
+        (replace(ranger, name="two cells", mass=ranger.mass + 5, battery=26, cell=LIPO_2S), VISION_W),
+        (replace(ranger, name="narrow wing", chord=0.08), VISION_W),
+        (replace(ranger, name="wide wing", chord=0.10), VISION_W),
+        (Airframe("our own 50 cm", 0.5, 0.11, MASS_BUDGET_50_G, 22, LIPO_HV, SMALL_PROPELLER), VISION_W),
     ]
     print(f"{'airframe':<15}{'extra W':>8} {'case':<12}{'g':>5}{'m/s':>6}{'Re':>7}"
           f"{'L/D':>6}{'sink':>6}{'W':>6}{'min':>5}{'R30 m':>7}{'climb W':>9}")

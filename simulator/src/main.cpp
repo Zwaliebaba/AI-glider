@@ -1,7 +1,7 @@
 // Window, keyboard and main loop of the simulator.
 //
 //   simulator                                fly
-//   simulator --demo picture.bmp [chase [80]]  fly 10 s by itself, save a picture and stop
+//   simulator --demo picture.bmp [chase [easystar]]  fly 10 s by itself, save a picture and stop
 #include <windows.h>
 
 #include <dbt.h>
@@ -65,11 +65,11 @@ void load_meshes(App &app) {
     m.ground = r.add(make_ground());
     m.scenery = r.add(make_scenery());
     m.windsock = r.add(make_windsock());
-    for (const Airframe airframe : {Airframe::Span50, Airframe::Span80}) {
+    for (const Airframe airframe : {Airframe::Span50, Airframe::EasyStar}) {
         Flight flight;
         flight.set_airframe(airframe);
         Glider &g = m.gliders[static_cast<std::size_t>(airframe)];
-        g.shape = make_glider(flight.aircraft());
+        g.shape = make_glider(flight.aircraft(), airframe == Airframe::EasyStar);
         g.body = r.add(g.shape.body);
         g.elevator = r.add(g.shape.elevator);
         g.rudder = r.add(g.shape.rudder);
@@ -128,8 +128,8 @@ void draw_hud(App &app, const Channels &sticks) {
         std::wstring value;
         std::uint32_t color;
     } rows[] = {
-        {L"glider", span50 ? L"50 cm" : L"80 cm", kText},
-        {L"airspeed", format(L"%.1f m/s", f.airspeed()), f.phase() == Phase::Flying && f.airspeed() < (span50 ? 5.3 : 5.8) ? kRed : kText},
+        {L"glider", span50 ? L"50 cm" : L"EasyStar 3", kText},
+        {L"airspeed", format(L"%.1f m/s", f.airspeed()), f.phase() == Phase::Flying && f.airspeed() < (span50 ? 5.3 : 6.8) ? kRed : kText},
         {L"height", format(L"%.0f m", f.height()), kText},
         {L"climb", format(L"%+.1f m/s", -app.sink), kText},
         {L"distance", format(L"%.0f m", std::hypot(s.position.x, s.position.y)), kText},
@@ -227,7 +227,7 @@ void key(App &app, HWND window, WPARAM code) {
             app.rig.jump();
             break;
         case 'P':
-            app.flight.set_airframe(app.flight.airframe() == Airframe::Span80 ? Airframe::Span50 : Airframe::Span80);
+            app.flight.set_airframe(app.flight.airframe() == Airframe::EasyStar ? Airframe::Span50 : Airframe::EasyStar);
             app.rig.jump();
             break;
         case 'V':
@@ -323,7 +323,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     const bool demo = count >= 3 && std::wstring(arguments[1]) == L"--demo";
     const std::wstring picture = demo ? arguments[2] : L"";
     const bool chase = demo && count >= 4 && std::wstring(arguments[3]) == L"chase";
-    const bool span80 = demo && count >= 5 && std::wstring(arguments[4]) == L"80";
+    const bool easystar = demo && count >= 5 && std::wstring(arguments[4]) == L"easystar";
     LocalFree(arguments);
 
     try {
@@ -338,7 +338,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         load_meshes(app);
         if (demo) {
             if (chase) app.view = View::Chase;
-            if (span80) app.flight.set_airframe(Airframe::Span80);
+            if (easystar) app.flight.set_airframe(Airframe::EasyStar);
             run_demo(app, picture);
             return 0;
         }

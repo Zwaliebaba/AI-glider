@@ -20,11 +20,12 @@ enum {
 };
 
 // Surface deflections in radians, throttle 0..1.
-// Positive elevator pitches up. Positive rudder yaws right.
+// Positive elevator pitches up. Positive rudder yaws right. Positive aileron rolls right.
 typedef struct {
     double elevator;
     double rudder;
     double throttle;
+    double aileron;
 } Controls;
 
 typedef struct {
@@ -48,6 +49,7 @@ typedef struct {
     double max_lift;            // wing lift coefficient at the stall
     double wing_profile_drag;   // at Reynolds number 50k
     double body_drag_area;      // m^2
+    double aileron_effectiveness;  // zero without ailerons
 
     double tail_arm;                // m
     double horizontal_tail_area;    // m^2
@@ -90,11 +92,14 @@ typedef struct {
     AircraftState state;
 } Aircraft;
 
-// Estimated values for an 80 cm glider, which stands in for the bought test aircraft.
-AircraftConfig aircraft_default_config(void);
-
-// Estimated values for the 50 cm glider we are building, see Design/glider-50cm.md.
+// Estimated values for a 50 cm glider of our own design. It stands in for the Ranger 600 until
+// that one has been measured, see Design/small-glider.md.
 AircraftConfig aircraft_50cm_config(void);
+
+// The Multiplex EasyStar 3 that carries the first boards. Mass, span and wing area are the
+// maker's; the rest is estimated. Its high-mounted motor also pitches the nose down with
+// throttle, which this model leaves out.
+AircraftConfig aircraft_easystar_config(void);
 
 // Builds the panels from the configuration. The state starts level and at rest.
 void aircraft_init(Aircraft *aircraft, const AircraftConfig *config);
