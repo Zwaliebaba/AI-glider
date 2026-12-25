@@ -46,6 +46,8 @@ void flight_log(const Autopilot *a, LogField field, void *context) {
     field(context, "est_wind_north_m_s", s->wind_north, 2);
     field(context, "est_wind_east_m_s", s->wind_east, 2);
 
+    field(context, "task", (float)a->task, 0);
+    field(context, "next_point", (float)a->next_point, 0);
     field(context, "target_bank_deg", degrees(a->target.bank), 1);
     field(context, "target_height_m", a->target.height, 2);
     field(context, "target_speed_m_s", a->target.speed, 2);

@@ -16,7 +16,7 @@ extern "C" {
 #include "sensors.h"
 
 // Transmitter channels from -1 to 1, in the order the supervisor expects.
-enum Channel { ROLL, PITCH, THROTTLE, YAW, ARM, AUTOPILOT, CHANNEL_COUNT = 8 };
+enum Channel { ROLL, PITCH, THROTTLE, YAW, ARM, AUTOPILOT, TASK, CHANNEL_COUNT = 8 };
 using Channels = std::array<double, CHANNEL_COUNT>;
 
 enum class Phase { Ready, Flying, Landed, Crashed };
@@ -24,6 +24,9 @@ enum class Phase { Ready, Flying, Landed, Crashed };
 // The 50 cm glider that stands in for the Ranger 600, or the EasyStar 3 that carries the first
 // boards.
 enum class Airframe { Span50, EasyStar };
+
+// A route of four waypoints inside an area of 260 by 240 m, all in sight of the pilot.
+Mission example_mission();
 
 struct Touchdown {
     double sink = 0;      // m/s
@@ -41,6 +44,10 @@ public:
     void set_wind(double speed_at_10m) { mean_wind_ = speed_at_10m; }  // from the north
 
     void set_fault(Fault fault) { sensors_.set_fault(fault); }
+
+    // The software keeps this over a reset, as if it were stored on board. Returns whether it is valid.
+    bool set_mission(const Mission &mission);
+    void remove_mission();  // also takes the glider back into the hand
 
     void set_airframe(Airframe airframe);  // also takes the glider back into the hand
 
@@ -84,6 +91,8 @@ private:
     Controls wanted_{}, controls_{};  // what the servos are told, and where they are
     Channels channels_{};
     Touchdown touchdown_{};
+    Mission mission_ = example_mission();
+    bool has_mission_ = true;
     Airframe airframe_ = Airframe::Span50;
     Phase phase_ = Phase::Ready;
     bool radio_on_ = true;

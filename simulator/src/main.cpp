@@ -37,7 +37,7 @@ struct Glider {
 };
 
 struct Meshes {
-    Renderer::MeshRange ground, scenery, windsock;
+    Renderer::MeshRange ground, scenery, windsock, mission;
     std::array<Glider, 2> gliders;  // by Airframe
 };
 
@@ -70,6 +70,7 @@ void load_meshes(App &app) {
     m.ground = r.add(make_ground());
     m.scenery = r.add(make_scenery());
     m.windsock = r.add(make_windsock());
+    m.mission = r.add(make_mission(example_mission()));
     for (const Airframe airframe : {Airframe::Span50, Airframe::EasyStar}) {
         Flight flight;
         flight.set_airframe(airframe);
@@ -87,7 +88,8 @@ std::vector<Renderer::Draw> scene(const App &app) {
     const Meshes &m = app.meshes;
     const Matrix still = translation({0, 0, 0});
     std::vector<Renderer::Draw> draws = {{m.ground, still, Material::Ground},
-                                         {m.scenery, still, Material::Lit}};
+                                         {m.scenery, still, Material::Lit},
+                                         {m.mission, still, Material::Lit}};
     // Hangs down in calm air and stands straight at about 6 m/s. The wind blows to the south.
     const float wind = static_cast<float>(app.flight.mean_wind());
     const float droop = kPi / 2 * (1 - std::min(1.0f, wind / 6)) * 0.9f;
@@ -100,12 +102,13 @@ std::vector<Renderer::Draw> scene(const App &app) {
     const auto part = [&](Renderer::MeshRange mesh, const Matrix &turn, Float3 hinge) {
         draws.push_back({mesh, multiply(multiply(turn, translation(hinge)), body), Material::Lit});
     };
+    const std::size_t first_part = draws.size();
     draws.push_back({g.body, body, Material::Lit});
     // Up elevator and right rudder: the rear edge moves up, or to the right.
     part(g.elevator, rotation_x(static_cast<float>(c.elevator)), g.shape.elevator_hinge);
     part(g.rudder, rotation_y(static_cast<float>(-c.rudder)), g.shape.rudder_hinge);
     part(g.propeller, rotation_z(static_cast<float>(app.propeller_angle)), g.shape.propeller_hub);
-    for (std::size_t i = 3; i < 7; ++i) {
+    for (std::size_t i = first_part; i < first_part + 4; ++i) {
         Renderer::Draw shadow = draws[i];
         shadow.material = Material::Shadow;
         draws.push_back(shadow);
@@ -159,7 +162,16 @@ std::wstring auto_hint(const Flight &f, bool keyboard) {
     const Supervisor &s = f.supervisor();
     if (s.mode == MODE_FALLBACK) return L"autopilot stopped, motor off: move a stick to take over";
     if (s.mode == MODE_AUTOPILOT) {
-        return s.armed && !s.motor_locked ? L"" : L"auto glides down at a safe speed";
+        const Autopilot &a = f.autopilot();
+        if (a.task == TASK_TURN_BACK) return L"border of the flight area: turning back";
+        if (a.lost && f.radio()) return keyboard ? L"radio is back: steer, or press M or H" : L"radio is back: move a stick or switch 7";
+        if (a.task == TASK_NO_POSITION) return L"position unknown: circles until GNSS works, and drifts with the wind";
+        if (a.task == TASK_DESCEND) return L"circles down with the motor off";
+        if (!s.armed || s.motor_locked) return L"auto glides down at a safe speed";
+        if (a.sticks_took_over && a.chosen != TASK_HOLD) {
+            return keyboard ? L"you steer: press M or H twice to continue" : L"you steer: move switch 7 to continue";
+        }
+        return L"";
     }
     switch (f.autopilot().status) {
         case AUTOPILOT_ALIGNING: return L"auto not ready: before launch the glider must lie still for 2 s";
@@ -180,6 +192,14 @@ std::wstring auto_text(const Flight &f) {
         const int bank = static_cast<int>(std::lround(rad_to_deg(static_cast<double>(a.target.bank))));
         const wchar_t *side = bank < 0 ? L"left" : L"right";
         const double height = static_cast<double>(a.target.height) + Flight::kLaunchHeight;
+        switch (a.task) {
+            case TASK_ROUTE: return format(L"to waypoint %d, %.0f m", a.next_point + 1, height);
+            case TASK_HOME: return format(L"home, %.0f m", height);
+            case TASK_TURN_BACK: return L"turning back";
+            case TASK_NO_POSITION: return format(L"circles, %.0f m", height);
+            case TASK_DESCEND: return L"circles down";
+            case TASK_HOLD: break;
+        }
         return bank == 0 ? format(L"level, %.0f m", height) : format(L"%d deg %ls, %.0f m", std::abs(bank), side, height);
     }
     // Without its inertial sensor the flight computer sends nothing.
@@ -199,6 +219,50 @@ std::wstring trim_text(double pitch, double roll) {
     if (down != 0) text = format(L"nose %ls %d%% ", down > 0 ? L"down" : L"up", std::abs(down));
     if (right != 0) text += format(L"%ls %d%%", right > 0 ? L"right" : L"left", std::abs(right));
     return text.empty() ? L"neutral" : text;
+}
+
+// The flight area from above, north up.
+void draw_map(Renderer &r, const Flight &f) {
+    const Mission &m = f.autopilot().mission;
+    const float size = 200, left = static_cast<float>(r.width()) - size - 8, top = r.line_height() * (CHANNEL_COUNT + 1) + 40;
+    r.rectangle(left, top, size, size, kPanel);
+    float north = -1e9f, south = 1e9f, east = -1e9f, west = 1e9f;
+    for (int i = 0; i < m.area_count; ++i) {
+        north = std::max(north, m.area[i].north), south = std::min(south, m.area[i].north);
+        east = std::max(east, m.area[i].east), west = std::min(west, m.area[i].east);
+    }
+    const float scale = (size - 40) / std::max(north - south, east - west);
+    const auto dot = [&](float at_north, float at_east, float width, std::uint32_t color) {
+        const float x = left + size / 2 + (at_east - (east + west) / 2) * scale;
+        const float y = top + size / 2 - (at_north - (north + south) / 2) * scale;
+        r.rectangle(std::clamp(x, left + 4, left + size - 4) - width / 2, std::clamp(y, top + 4, top + size - 4) - width / 2,
+                    width, width, color);
+        return std::array<float, 2>{x, y};
+    };
+    const auto line = [&](GroundPoint a, GroundPoint b, int dots, std::uint32_t color) {
+        for (int i = 0; i < dots; ++i) {
+            const float t = static_cast<float>(i) / static_cast<float>(dots);
+            dot(a.north + t * (b.north - a.north), a.east + t * (b.east - a.east), 2, color);
+        }
+    };
+    for (int i = 0; i < m.area_count; ++i) line(m.area[i], m.area[(i + 1) % m.area_count], 50, kRed);
+    const bool on_route = f.supervisor().mode == MODE_AUTOPILOT && f.autopilot().task == TASK_ROUTE;
+    for (int i = 0; i < m.route_count; ++i) {
+        line(m.route[i].at, m.route[(i + 1) % m.route_count].at, 16, 0x80FFFFFF);
+        const std::uint32_t color = on_route && i == f.autopilot().next_point ? kGreen : kText;
+        const auto at = dot(m.route[i].at.north, m.route[i].at.east, 5, color);
+        r.text(at[0] + 5, at[1] - r.line_height() / 2, format(L"%d", i + 1), color);
+    }
+    for (int i = 0; i < 20; ++i) {
+        const float angle = 2 * kPi * static_cast<float>(i) / 20;
+        dot(m.home.at.north + HOME_RADIUS * std::cos(angle), m.home.at.east + HOME_RADIUS * std::sin(angle), 2, kGreen);
+    }
+    dot(0, 0, 5, kDim);  // the pilot
+    const AircraftState &s = f.aircraft().state;
+    const float yaw = static_cast<float>(quat_yaw(s.attitude));
+    const float at_north = static_cast<float>(s.position.x), at_east = static_cast<float>(s.position.y);
+    dot(at_north, at_east, 7, kBlue);
+    dot(at_north + 11 * std::cos(yaw), at_east + 11 * std::sin(yaw), 4, kBlue);
 }
 
 void draw_hud(App &app, const Channels &sticks) {
@@ -249,7 +313,7 @@ void draw_hud(App &app, const Channels &sticks) {
 
     // What the program receives, to check the transmitter setup.
     static const wchar_t *const names[CHANNEL_COUNT] = {L"1 roll", L"2 pitch", L"3 motor", L"4 yaw",
-                                                        L"5 arm",  L"6 auto",  L"7",       L"8"};
+                                                        L"5 arm",  L"6 auto",  L"7 task",  L"8"};
     const float bar = 120, name = r.text_width(L"3 motor "), width = name + bar + 16;
     const float right = static_cast<float>(r.width()) - width - 8;
     r.rectangle(right, 8, width, line * (CHANNEL_COUNT + 1) + 16, kPanel);
@@ -263,13 +327,15 @@ void draw_hud(App &app, const Channels &sticks) {
         r.rectangle(std::min(middle, middle + value), top + line * 0.25f, std::fabs(value) + 2, line * 0.5f, kBlue);
     }
 
+    draw_map(r, f);
+
     const auto centred = [&](float at, const std::wstring &text, std::uint32_t text_color) {
         const float x = (static_cast<float>(r.width()) - r.text_width(text)) / 2;
         r.rectangle(x - 10, at - 4, r.text_width(text) + 20, line + 8, kPanel);
         r.text(x, at, text, text_color);
     };
     const float bottom = static_cast<float>(r.height()) - line - 16;
-    centred(bottom - line - 8, keyboard ? L"F auto  B break a sensor  Shift+arrows trim  N clear trim  L log" : L"B break a sensor  L log", kDim);
+    centred(bottom - line - 8, keyboard ? L"F auto  M route  H home  B break a sensor  Shift+arrows trim  N clear trim  L log" : L"B break a sensor  L log", kDim);
     centred(bottom,
             keyboard ? L"arrows steer  W/S motor  F1 arm  Space launch  R reset  P plane  V view  G wind  T radio  Esc quit"
                      : L"Space launch  R reset  P plane  V view  G wind  T radio  K keyboard  Esc quit",
@@ -310,6 +376,7 @@ Channels demo_sticks(const Flight &flight, double time) {
     const AircraftState &s = flight.aircraft().state;
     Channels c{};
     c[AUTOPILOT] = flight.height() > 13 || flight.supervisor().mode == MODE_AUTOPILOT ? 1 : -1;
+    c[TASK] = 1;
     c[ARM] = time > 0.5 ? 1 : -1;
     c[THROTTLE] = time > 1 ? 0.3 : -1;
     c[YAW] = clamp(-0.5 * (quat_roll(s.attitude) + 0.35), -0.35, 0.35);
@@ -345,6 +412,12 @@ void key(App &app, HWND window, WPARAM code) {
             break;
         case 'F':
             if (app.transmitter) app.transmitter->toggle_keyboard_autopilot();
+            break;
+        case 'M':
+            if (app.transmitter) app.transmitter->toggle_keyboard_task(1);
+            break;
+        case 'H':
+            if (app.transmitter) app.transmitter->toggle_keyboard_task(-1);
             break;
         case 'B': {
             const int next = (static_cast<int>(app.flight.fault()) + 1) % static_cast<int>(Fault::Count);

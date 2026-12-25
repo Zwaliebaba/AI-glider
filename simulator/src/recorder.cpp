@@ -89,6 +89,18 @@ const char *status_name(AutopilotStatus status) {
     return "unknown";
 }
 
+const char *task_name(AutopilotTask task) {
+    switch (task) {
+        case TASK_HOLD: return "holds bank and height";
+        case TASK_ROUTE: return "flies the route";
+        case TASK_HOME: return "flies home";
+        case TASK_TURN_BACK: return "turns back at the border of the area";
+        case TASK_NO_POSITION: return "circles without a position";
+        case TASK_DESCEND: return "circles down without the motor";
+    }
+    return "unknown";
+}
+
 const char *fault_name(Fault fault) {
     switch (fault) {
         case Fault::Gnss: return "GNSS silent";
@@ -163,6 +175,14 @@ void Recorder::notice_changes(const Flight &f) {
     }
     if (auto_moved && now.auto_switch && now.mode != MODE_AUTOPILOT) {
         note(format("auto refused: %s", now.fault == Fault::Inertial ? "no answer" : status_name(status)));
+    }
+    now.task = f.autopilot().task;
+    now.next_point = f.autopilot().next_point;
+    if (now.mode == MODE_AUTOPILOT) {
+        if (now.task != seen_.task || seen_.mode != MODE_AUTOPILOT) note(format("autopilot %s", task_name(now.task)));
+        if (now.task == TASK_ROUTE && (seen_.task != TASK_ROUTE || now.next_point != seen_.next_point)) {
+            note(format("next waypoint %d", now.next_point + 1));
+        }
     }
     seen_ = now;
 }

@@ -27,6 +27,8 @@ private:
     struct Seen {
         SupervisorMode mode = MODE_WAITING;
         AutopilotStatus status = AUTOPILOT_ALIGNING;
+        AutopilotTask task = TASK_HOLD;
+        int next_point = 0;
         Fault fault = Fault::None;
         Phase phase = Phase::Ready;
         double wind = 0;

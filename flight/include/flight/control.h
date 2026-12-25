@@ -14,6 +14,7 @@ typedef struct {
     float cruise_speed;  // m/s
     float max_bank;      // rad
     float max_climb;     // m/s
+    float roll_time;     // s, from asking for a bank until the glider has it
 
     float cruise_throttle;     // 0..1, for level flight
     float throttle_per_climb;  // extra throttle for each m/s of climb

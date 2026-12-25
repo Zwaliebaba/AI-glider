@@ -34,7 +34,8 @@ Runs on [board 1](../Design/board1-supervisor/README.md) and decides who control
 | 4 | Yaw | S3 |
 | 5 | Arm switch | |
 | 6 | Autopilot switch | |
-| 7, 8 | Free, for example a second aileron | S4, S5 |
+| 7 | Task of the autopilot: route, hold or home | S4, keep it empty |
+| 8 | Free, for example a second aileron | S5 |
 
 ## Lights
 

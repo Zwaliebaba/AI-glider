@@ -39,6 +39,7 @@ Watch watch(Flight &flight, double seconds) {
 void holds(Airframe airframe, double wind, unsigned seed) {
     Flight f(seed);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     f.set_wind(wind);
     Channels c = sticks_after_climb(f);
     f.set_channels(c);
@@ -97,6 +98,7 @@ void holds(Airframe airframe, double wind, unsigned seed) {
 void rescues(Airframe airframe, double yaw_stick) {
     Flight f(13);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     f.set_wind(2);
     Channels c = sticks_after_climb(f);
     c[AUTOPILOT] = -1;
@@ -118,6 +120,7 @@ void rescues(Airframe airframe, double yaw_stick) {
 void broken_sensor(Airframe airframe, Fault fault, bool keeps_flying) {
     Flight f(11);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     f.set_wind(2);
     Channels c = sticks_after_climb(f);
     f.set_channels(c);
@@ -142,6 +145,7 @@ void broken_sensor(Airframe airframe, Fault fault, bool keeps_flying) {
 void long_flight() {
     Flight f(21);
     f.set_airframe(Airframe::EasyStar);
+    f.remove_mission();
     f.set_wind(3);
     f.set_channels(sticks_after_climb(f));
     f.advance(10 * 60);
@@ -156,6 +160,7 @@ void radio_loss(Airframe airframe) {
     if (verbose) std::printf("radio loss\n");
     Flight f(5);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     f.set_wind(2);
     const Channels c = sticks_after_climb(f);
     f.set_channels(c);
@@ -175,6 +180,7 @@ void refuses(Airframe airframe) {
     if (verbose) std::printf("refuses\n");
     Flight f(3);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     Channels c{};
     c[THROTTLE] = c[ARM] = c[AUTOPILOT] = -1;
     f.set_channels(c);
@@ -193,6 +199,7 @@ void broken_at_start(Airframe airframe, Fault fault) {
     if (verbose) std::printf("fault %d before the start\n", static_cast<int>(fault));
     Flight f(19);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     f.set_fault(fault);
     f.advance(3);
     check("reports the fault", f.autopilot().status == AUTOPILOT_SENSOR_FAULT);
@@ -215,6 +222,7 @@ void two_broken_sensors(Airframe airframe) {
     // The simulator breaks one sensor at a time, but a blocked tube counts as failed for good.
     Flight f(17);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     Channels c = sticks_after_climb(f);
     f.set_channels(c);
     f.advance(5);
@@ -234,6 +242,7 @@ void motor_failure(Airframe airframe) {
     if (verbose) std::printf("disarmed in auto\n");
     Flight f(9);
     f.set_airframe(airframe);
+    f.remove_mission();  // no borders
     Channels c = sticks_after_climb(f);
     f.set_channels(c);
     f.advance(10);
