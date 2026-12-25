@@ -1,0 +1,105 @@
+// Six-degree-of-freedom model of the 80 cm glider.
+//
+// Every lifting surface is cut into flat panels. Each panel sees its own local
+// airflow, so dihedral effect, roll damping, tip stall and tail damping follow
+// from geometry instead of hand-tuned stability derivatives.
+//
+// Frames: earth is north-east-down, body is forward-right-down. SI units.
+#ifndef SIM_AIRCRAFT_H
+#define SIM_AIRCRAFT_H
+
+#include "sim/math3d.h"
+
+#define SIM_GRAVITY 9.81
+#define SIM_AIR_DENSITY 1.225
+#define SIM_AIR_VISCOSITY 1.81e-5
+
+enum {
+    WING_PANELS_PER_HALF = 6,
+    PANEL_COUNT = 2 * WING_PANELS_PER_HALF + 2  // plus horizontal and vertical tail
+};
+
+// Surface deflections in radians, throttle 0..1.
+// Positive elevator pitches up. Positive rudder yaws right.
+typedef struct {
+    double elevator;
+    double rudder;
+    double throttle;
+} Controls;
+
+typedef struct {
+    Vec3 position;  // earth frame, m; altitude is -position.z
+    Vec3 velocity;  // earth frame, m/s
+    Quat attitude;
+    Vec3 rates;          // body frame, rad/s
+    double energy_used;  // J drawn from the battery
+} AircraftState;
+
+typedef struct {
+    double mass;   // kg
+    Vec3 inertia;  // principal moments, kg m^2
+
+    double span;                // m
+    double chord;               // m
+    double inner_dihedral;      // rad, root to half of each wing
+    double outer_dihedral;      // rad, upturned tips
+    double wing_incidence;      // rad
+    double wing_ahead_of_cg;    // m, quarter chord to centre of gravity
+    double max_lift;            // wing lift coefficient at the stall
+    double wing_profile_drag;   // at Reynolds number 50k
+    double body_drag_area;      // m^2
+
+    double tail_arm;                // m
+    double horizontal_tail_area;    // m^2
+    double vertical_tail_area;      // m^2
+    double tail_incidence;          // rad
+    double control_effectiveness;   // angle-of-attack change per deflection
+    double max_deflection;          // rad
+
+    double static_thrust;        // N at full throttle
+    double zero_thrust_speed;    // m/s
+    double propeller_diameter;   // m
+    double drive_efficiency;     // battery to propeller wake
+    double avionics_power;       // W, flight and vision computers
+} AircraftConfig;
+
+typedef struct {
+    double lift_slope;       // per rad, finite-wing value
+    double zero_lift_angle;  // rad
+    double max_lift;
+    double profile_drag;     // at Reynolds number 50k, scaled with Re^-0.5
+    double induced_factor;   // induced drag = factor * CL^2
+    double pitching_moment;  // about the quarter chord
+} Section;
+
+typedef enum { PANEL_WING, PANEL_ELEVATOR, PANEL_RUDDER } PanelKind;
+
+typedef struct {
+    PanelKind kind;
+    Vec3 position;  // quarter chord relative to the centre of gravity
+    Vec3 up;        // unit normal, direction of positive lift
+    double area;
+    double chord;
+    double incidence;
+    Section section;
+} Panel;
+
+typedef struct {
+    AircraftConfig config;
+    Panel panels[PANEL_COUNT];
+    AircraftState state;
+} Aircraft;
+
+// Estimated values for the version 1 design.
+AircraftConfig aircraft_default_config(void);
+
+// Builds the panels from the configuration. The state starts level and at rest.
+void aircraft_init(Aircraft *aircraft, const AircraftConfig *config);
+
+// Advances by dt seconds with fixed controls and a uniform wind (earth frame).
+void aircraft_step(Aircraft *aircraft, const Controls *controls, Vec3 wind, double dt);
+
+// Electrical power drawn from the battery, W.
+double aircraft_power(const AircraftConfig *config, double throttle, double airspeed);
+
+#endif
