@@ -4,7 +4,7 @@
 
 This project is about building the electronics and software ourselves; the finished glider is the reward, not the measure. Each stage therefore ends with something new that flies or runs, starting with a control board of our own design in a bought glider.
 
-The target aircraft is an 80 cm, 176 g powered glider with its own flight computer, a separate vision computer and an independent manual override. It cruises at about 7 m/s for an estimated 97 to 162 minutes in calm air with vision running.
+The target aircraft is an 80 cm, 176 g powered glider with its own flight computer, a separate vision computer and an independent manual override. It cruises at about 7 m/s for an estimated 97 to 162 minutes in calm air with vision running. A smaller variant is worked out in [50 cm version](glider-50cm.md).
 
 ## Requirements
 

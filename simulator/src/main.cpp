@@ -1,13 +1,14 @@
 // Window, keyboard and main loop of the simulator.
 //
 //   simulator                                fly
-//   simulator --demo picture.bmp [chase]     fly 10 s by itself, save a picture and stop
+//   simulator --demo picture.bmp [chase [50]]  fly 10 s by itself, save a picture and stop
 #include <windows.h>
 
 #include <dbt.h>
 #include <shellapi.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cwchar>
 #include <exception>
@@ -26,9 +27,14 @@ constexpr std::uint32_t kText = 0xFFFFFFFF, kDim = 0xFFD8D8D8, kPanel = 0x902018
 constexpr std::uint32_t kGreen = 0xFF70E070, kBlue = 0xFFFFB060, kRed = 0xFF5050FF;
 constexpr float kPi = 3.14159265f;
 
+struct Glider {
+    Renderer::MeshRange body, elevator, rudder, propeller;
+    GliderMeshes shape;
+};
+
 struct Meshes {
-    Renderer::MeshRange ground, scenery, windsock, body, elevator, rudder, propeller;
-    GliderMeshes glider;
+    Renderer::MeshRange ground, scenery, windsock;
+    std::array<Glider, 2> gliders;  // by Airframe
 };
 
 struct App {
@@ -56,14 +62,19 @@ std::wstring format(const wchar_t *pattern, ...) {
 void load_meshes(App &app) {
     Meshes &m = app.meshes;
     Renderer &r = *app.renderer;
-    m.glider = make_glider(app.flight.aircraft());
     m.ground = r.add(make_ground());
     m.scenery = r.add(make_scenery());
     m.windsock = r.add(make_windsock());
-    m.body = r.add(m.glider.body);
-    m.elevator = r.add(m.glider.elevator);
-    m.rudder = r.add(m.glider.rudder);
-    m.propeller = r.add(m.glider.propeller);
+    for (const Airframe airframe : {Airframe::Span80, Airframe::Span50}) {
+        Flight flight;
+        flight.set_airframe(airframe);
+        Glider &g = m.gliders[static_cast<std::size_t>(airframe)];
+        g.shape = make_glider(flight.aircraft());
+        g.body = r.add(g.shape.body);
+        g.elevator = r.add(g.shape.elevator);
+        g.rudder = r.add(g.shape.rudder);
+        g.propeller = r.add(g.shape.propeller);
+    }
     r.upload();
 }
 
@@ -79,15 +90,16 @@ std::vector<Renderer::Draw> scene(const App &app) {
     draws.push_back({m.windsock, sock, Material::Lit});
 
     const Controls &c = app.flight.controls();
+    const Glider &g = m.gliders[static_cast<std::size_t>(app.flight.airframe())];
     const Matrix body = body_to_world(app.flight.aircraft().state);
     const auto part = [&](Renderer::MeshRange mesh, const Matrix &turn, Float3 hinge) {
         draws.push_back({mesh, multiply(multiply(turn, translation(hinge)), body), Material::Lit});
     };
-    draws.push_back({m.body, body, Material::Lit});
+    draws.push_back({g.body, body, Material::Lit});
     // Up elevator and right rudder: the rear edge moves up, or to the right.
-    part(m.elevator, rotation_x(static_cast<float>(c.elevator)), m.glider.elevator_hinge);
-    part(m.rudder, rotation_y(static_cast<float>(-c.rudder)), m.glider.rudder_hinge);
-    part(m.propeller, rotation_z(static_cast<float>(app.propeller_angle)), m.glider.propeller_hub);
+    part(g.elevator, rotation_x(static_cast<float>(c.elevator)), g.shape.elevator_hinge);
+    part(g.rudder, rotation_y(static_cast<float>(-c.rudder)), g.shape.rudder_hinge);
+    part(g.propeller, rotation_z(static_cast<float>(app.propeller_angle)), g.shape.propeller_hub);
     for (std::size_t i = 3; i < 7; ++i) {
         Renderer::Draw shadow = draws[i];
         shadow.material = Material::Shadow;
@@ -110,12 +122,14 @@ void draw_hud(App &app, const Channels &sticks) {
     if (supervisor.mode == MODE_FALLBACK) who = L"fallback: motor off", color = kRed;
 
     const double throttle = f.controls().throttle;
+    const bool small = f.airframe() == Airframe::Span50;
     const struct {
         const wchar_t *label;
         std::wstring value;
         std::uint32_t color;
     } rows[] = {
-        {L"airspeed", format(L"%.1f m/s", f.airspeed()), f.phase() == Phase::Flying && f.airspeed() < 5.8 ? kRed : kText},
+        {L"glider", small ? L"50 cm" : L"80 cm", kText},
+        {L"airspeed", format(L"%.1f m/s", f.airspeed()), f.phase() == Phase::Flying && f.airspeed() < (small ? 5.3 : 5.8) ? kRed : kText},
         {L"height", format(L"%.0f m", f.height()), kText},
         {L"climb", format(L"%+.1f m/s", -app.sink), kText},
         {L"distance", format(L"%.0f m", std::hypot(s.position.x, s.position.y)), kText},
@@ -158,8 +172,8 @@ void draw_hud(App &app, const Channels &sticks) {
     const float bottom = static_cast<float>(r.height()) - line - 16;
     const bool keyboard = app.transmitter && app.transmitter->uses_keyboard();
     centred(bottom,
-            keyboard ? L"arrows steer  W/S motor  A arm  Space launch  R reset  V view  G wind  T radio  Esc quit"
-                     : L"Space launch  R reset  V view  G wind  T radio  K keyboard  Esc quit",
+            keyboard ? L"arrows steer  W/S motor  A arm  Space launch  R reset  P plane  V view  G wind  T radio  Esc quit"
+                     : L"Space launch  R reset  P plane  V view  G wind  T radio  K keyboard  Esc quit",
             kDim);
     const float message = static_cast<float>(r.height()) * 0.72f;
     const Touchdown &t = f.touchdown();
@@ -210,6 +224,10 @@ void key(App &app, HWND window, WPARAM code) {
         case VK_ESCAPE: DestroyWindow(window); break;
         case 'R':
             app.flight.reset();
+            app.rig.jump();
+            break;
+        case 'P':
+            app.flight.set_airframe(app.flight.airframe() == Airframe::Span80 ? Airframe::Span50 : Airframe::Span80);
             app.rig.jump();
             break;
         case 'V':
@@ -305,6 +323,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     const bool demo = count >= 3 && std::wstring(arguments[1]) == L"--demo";
     const std::wstring picture = demo ? arguments[2] : L"";
     const bool chase = demo && count >= 4 && std::wstring(arguments[3]) == L"chase";
+    const bool small = demo && count >= 5 && std::wstring(arguments[4]) == L"50";
     LocalFree(arguments);
 
     try {
@@ -319,6 +338,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         load_meshes(app);
         if (demo) {
             if (chase) app.view = View::Chase;
+            if (small) app.flight.set_airframe(Airframe::Span50);
             run_demo(app, picture);
             return 0;
         }

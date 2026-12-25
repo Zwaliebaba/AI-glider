@@ -15,13 +15,16 @@ static void between(const char *what, double value, double low, double high) {
     printf("  %-4s %-46s %8.3f  [%g, %g]\n", ok ? "ok" : "FAIL", what, value, low, high);
 }
 
-static Aircraft launch(double speed, double bank_deg) {
-    const AircraftConfig config = aircraft_default_config();
+static Aircraft launch_as(AircraftConfig config, double speed, double bank_deg) {
     Aircraft a;
     aircraft_init(&a, &config);
     a.state.velocity = vec3(speed, 0, 0);
     a.state.attitude = quat_from_euler(deg_to_rad(bank_deg), 0, 0);
     return a;
+}
+
+static Aircraft launch(double speed, double bank_deg) {
+    return launch_as(aircraft_default_config(), speed, bank_deg);
 }
 
 static void fly(Aircraft *a, Controls controls, double seconds, Vec3 wind, double dt) {
@@ -122,6 +125,25 @@ static void step_size_is_small_enough(void) {
             vec3_norm(vec3_sub(coarse.state.position, fine.state.position)), 0, 0.01);
 }
 
+static void small_version_flies(void) {
+    const Controls full = {.throttle = 1}, nose_down = {.elevator = deg_to_rad(-2)};
+    Aircraft glide = launch_as(aircraft_50cm_config(), 6.5, 45);
+    Aircraft climb = launch_as(aircraft_50cm_config(), 6.5, 0), turn = climb, fast = climb;
+    fly(&glide, neutral, 60, calm, 0.002);
+    fly(&climb, full, 40, calm, 0.002);
+    fly(&turn, rudder(1), 60, calm, 0.002);
+    fly(&fast, nose_down, 60, calm, 0.002);
+    const Vec3 v = glide.state.velocity;
+    between("trim airspeed (sizing: 6.2), m/s", airspeed(&glide), 5.8, 6.5);
+    between("glide ratio (sizing: 7.0 to 9.3)", hypot(v.x, v.y) / v.z, 6.5, 9.3);
+    between("bank 60 s after a 45 deg upset, deg", fabs(bank_deg(&glide)), 0, 1);
+    between("1 deg rudder: bank, deg", bank_deg(&turn), 3, 15);
+    between("2 deg down elevator: airspeed, m/s", airspeed(&fast), 6.5, 9);
+    between("full-throttle climb rate, m/s", -climb.state.velocity.z, 2.0, 4.0);
+    between("full-throttle power (sizing: 7 to 10), W",
+            aircraft_power(&climb.config, 1, airspeed(&climb)), 6.8, 10.2);
+}
+
 int main(void) {
     static const struct {
         const char *name;
@@ -135,6 +157,7 @@ int main(void) {
         {"gliding never gains energy", gliding_never_gains_energy},
         {"wind only shifts the track", wind_only_shifts_the_track},
         {"step size is small enough", step_size_is_small_enough},
+        {"50 cm version flies", small_version_flies},
     };
     for (size_t i = 0; i < sizeof tests / sizeof tests[0]; ++i) {
         printf("%s\n", tests[i].name);

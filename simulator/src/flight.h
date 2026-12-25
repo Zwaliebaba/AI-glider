@@ -18,6 +18,8 @@ using Channels = std::array<double, CHANNEL_COUNT>;
 
 enum class Phase { Ready, Flying, Landed, Crashed };
 
+enum class Airframe { Span80, Span50 };
+
 struct Touchdown {
     double sink = 0;      // m/s
     double distance = 0;  // m from the pilot
@@ -31,10 +33,13 @@ public:
     void set_radio(bool on) { radio_on_ = on; }
     void set_wind(double speed_at_10m) { mean_wind_ = speed_at_10m; }  // from the north
 
+    void set_airframe(Airframe airframe);  // also takes the glider back into the hand
+
     void launch();  // throws the glider into the wind
     void reset();   // back into the pilot's hand
     void advance(double seconds);
 
+    Airframe airframe() const { return airframe_; }
     Phase phase() const { return phase_; }
     bool radio() const { return radio_on_; }
     double mean_wind() const { return mean_wind_; }
@@ -60,6 +65,7 @@ private:
     Controls controls_{};
     Channels channels_{};
     Touchdown touchdown_{};
+    Airframe airframe_ = Airframe::Span80;
     Phase phase_ = Phase::Ready;
     bool radio_on_ = true;
     double mean_wind_ = 0;

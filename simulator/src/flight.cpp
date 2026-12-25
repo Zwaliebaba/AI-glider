@@ -7,11 +7,19 @@ namespace {
 constexpr double kStep = 0.001;  // s
 constexpr std::uint32_t kRadioPeriodMs = 20, kSupervisorPeriodMs = 5;
 constexpr std::uint16_t kSupplyMv = 5000;
-constexpr double kBatteryJoules = 12.5 * 3600;
 constexpr double kLaunchHeight = 1.8, kLaunchSpeed = 7.5;
 
 // Outputs of the supervisor: S2 is the elevator and S3 the rudder.
 constexpr int kElevatorServo = 1, kRudderServo = 2;
+
+AircraftConfig config_of(Airframe airframe) {
+    return airframe == Airframe::Span50 ? aircraft_50cm_config() : aircraft_default_config();
+}
+
+// One 18650 lithium-ion cell, or an 1100 mAh lithium-polymer pack.
+double battery_joules(Airframe airframe) {
+    return (airframe == Airframe::Span50 ? 3.7 : 12.5) * 3600;
+}
 
 // Full servo travel of 500 microseconds moves a surface to its mechanical limit.
 double deflection(std::uint16_t us, double limit) { return (us - 1500) / 500.0 * limit; }
@@ -22,7 +30,7 @@ Vec3 hand_position() { return vec3(0, 0, -kLaunchHeight); }
 
 Flight::Flight(unsigned seed) : random_(seed) {
     SupervisorConfig config = supervisor_default_config();
-    // This glider reaches 25 degrees of rudder at full travel, so 1 degree is 20 microseconds.
+    // Both gliders reach 25 degrees of rudder at full travel, so 1 degree is 20 microseconds.
     config.fallback_us[kRudderServo] = 1520;
     supervisor_init(&supervisor_, &config, now_ms_);
     channels_.fill(0);
@@ -31,13 +39,18 @@ Flight::Flight(unsigned seed) : random_(seed) {
 }
 
 void Flight::reset() {
-    const AircraftConfig config = aircraft_default_config();
+    const AircraftConfig config = config_of(airframe_);
     aircraft_init(&aircraft_, &config);
     aircraft_.state.position = hand_position();
     phase_ = Phase::Ready;
     flown_ms_ = 0;
     touchdown_ = {};
     step_supervisor();
+}
+
+void Flight::set_airframe(Airframe airframe) {
+    airframe_ = airframe;
+    reset();
 }
 
 void Flight::launch() {
@@ -54,7 +67,7 @@ double Flight::airspeed() const {
 }
 
 double Flight::battery_left() const {
-    return std::max(0.0, 1 - aircraft_.state.energy_used / kBatteryJoules);
+    return std::max(0.0, 1 - aircraft_.state.energy_used / battery_joules(airframe_));
 }
 
 // Wind grows with height, as over open grassland.
@@ -105,7 +118,8 @@ void Flight::step_supervisor() {
 void Flight::check_ground() {
     const AircraftState &s = aircraft_.state;
     const Panel &tip = aircraft_.panels[WING_PANELS_PER_HALF - 1];
-    const Vec3 points[] = {vec3(0.13, 0, 0.02),
+    const double scale = aircraft_.config.span / 0.8;
+    const Vec3 points[] = {vec3(0.13 * scale, 0, 0.02),
                            vec3(0, 0, 0.04),
                            vec3(-aircraft_.config.tail_arm - 0.05, 0, 0.01),
                            vec3(0, tip.position.y, tip.position.z),

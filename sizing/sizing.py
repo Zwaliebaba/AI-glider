@@ -5,7 +5,7 @@ Every input is an engineering estimate, not a measurement. The optimistic and
 pessimistic cases bracket the two largest unknowns at this scale: profile drag
 at Re 30-50k and small-propeller efficiency. Replace them with test data.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import pi, radians, sqrt, tan
 
 RHO, MU, G = 1.225, 1.81e-5, 9.81  # ISA sea level
@@ -18,6 +18,7 @@ VISION_W = 0.75              # upper figure published for the OpenMV N6
 CLIMB_RATE = 2.0             # m/s, used to size the motor
 
 LIPO = 0.14                  # Wh/g, small pack including wiring
+LIPO_HV = 0.17               # Wh/g, 1100 mAh pack of 22 g at an average 3.7 V, less wiring
 LI_ION = 0.26                # Wh/g, bare 18650 energy cell
 
 # Target mass budget in grams for the 80 cm version 1 airframe.
@@ -26,6 +27,14 @@ MASS_BUDGET_G = {
     "two servos": 6, "flight computer": 12, "camera and vision computer": 10,
     "GNSS antenna, pitot, wiring": 8, "battery (one 18650)": 48, "contingency": 16,
 }
+
+# The same for the 50 cm version with compact boards. See Design/glider-50cm.md.
+MASS_BUDGET_50_G = {
+    "wing": 17, "pod, boom and tail": 10, "motor, propeller, ESC": 8,
+    "two servos": 3, "computer": 5.5, "supervisor": 2, "camera": 1.5,
+    "receiver, GNSS antenna, pitot, wiring": 5, "battery (1100 mAh LiPo)": 22, "contingency": 7,
+}
+SMALL_PROPELLER = 0.87       # efficiency of a 10 cm propeller relative to a 15 cm one
 
 
 @dataclass(frozen=True)
@@ -36,6 +45,7 @@ class Airframe:
     mass: float      # g
     battery: float   # g
     cell: float      # Wh/g
+    drive: float = 1.0  # drive efficiency relative to the 80 cm version
 
 
 @dataclass(frozen=True)
@@ -51,6 +61,7 @@ PESSIMISTIC = Assumptions("pessimistic", 0.035, 0.020, 0.30)
 
 
 def size(a: Airframe, k: Assumptions, payload_w: float = 0.0) -> dict:
+    k = replace(k, eta=k.eta * a.drive)
     area = a.span * a.chord
     weight = a.mass / 1000 * G
     cl = CL_MAX / STALL_MARGIN**2
@@ -69,18 +80,24 @@ def size(a: Airframe, k: Assumptions, payload_w: float = 0.0) -> dict:
 
 def main() -> None:
     v1 = Airframe("80 cm v1", 0.8, 0.12, sum(MASS_BUDGET_G.values()), 48, LI_ION)
+    small = Airframe("50 cm", 0.5, 0.11, sum(MASS_BUDGET_50_G.values()), 22, LIPO_HV, SMALL_PROPELLER)
     cases = [
         (v1, VISION_W),
         (v1, 0.0),
         (Airframe("80 cm, LiPo", 0.8, 0.12, 176, 48, LIPO), VISION_W),
-        (Airframe("50 cm, LiPo", 0.5, 0.10, 65, 16, LIPO), 0.0),
+        # The 80 cm version with the compact boards, which are 13 g lighter.
+        (Airframe("80 cm, compact", 0.8, 0.12, 163, 48, LI_ION), VISION_W),
+        (small, VISION_W),
+        (small, 0.0),
+        # An 18650 weighs 26 g more, plus 3 g for a stronger motor and wing.
+        (replace(small, name="50 cm, 18650", mass=small.mass + 29, battery=48, cell=LI_ION), VISION_W),
     ]
-    print(f"{'airframe':<14}{'extra W':>8} {'case':<12}{'g':>5}{'m/s':>6}{'Re':>7}"
+    print(f"{'airframe':<15}{'extra W':>8} {'case':<12}{'g':>5}{'m/s':>6}{'Re':>7}"
           f"{'L/D':>6}{'sink':>6}{'W':>6}{'min':>5}{'R30 m':>7}{'climb W':>9}")
     for a, extra in cases:
         for k in (OPTIMISTIC, PESSIMISTIC):
             r = size(a, k, extra)
-            print(f"{a.name:<14}{extra:>8.1f} {k.name:<12}{a.mass:>5}{r['v']:>6.1f}{r['re']:>7.0f}"
+            print(f"{a.name:<15}{extra:>8.1f} {k.name:<12}{a.mass:>5.0f}{r['v']:>6.1f}{r['re']:>7.0f}"
                   f"{r['ld']:>6.1f}{r['sink']:>6.2f}{r['power']:>6.2f}{r['minutes']:>5.0f}{r['radius']:>7.1f}{r['climb_w']:>9.1f}")
 
 

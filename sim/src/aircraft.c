@@ -44,6 +44,29 @@ AircraftConfig aircraft_default_config(void) {
     return config;
 }
 
+AircraftConfig aircraft_50cm_config(void) {
+    AircraftConfig config = aircraft_default_config();
+    config.mass = 0.081;
+    config.inertia = vec3(0.00038, 0.00031, 0.00067);
+
+    config.span = 0.50;
+    config.chord = 0.11;
+    config.wing_ahead_of_cg = 0.006;
+    config.body_drag_area = 0.016 * 0.055;
+
+    // With the tail volume of the 80 cm version, two degrees of elevator already led to a dive.
+    config.tail_arm = 0.25;
+    config.horizontal_tail_area = 0.0125;
+    config.vertical_tail_area = 0.0044;
+    config.tail_incidence = deg_to_rad(1.4);
+
+    config.static_thrust = 0.75;
+    config.zero_thrust_speed = 13.0;
+    config.propeller_diameter = 0.10;
+    config.drive_efficiency = 0.48;
+    return config;
+}
+
 static double finite_lift_slope(double aspect_ratio) {
     return 2 * SIM_PI / (1 + 2 / aspect_ratio);
 }

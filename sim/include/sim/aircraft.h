@@ -1,4 +1,4 @@
-// Six-degree-of-freedom model of the 80 cm glider.
+// Six-degree-of-freedom model of the glider.
 //
 // Every lifting surface is cut into flat panels. Each panel sees its own local
 // airflow, so dihedral effect, roll damping, tip stall and tail damping follow
@@ -92,6 +92,9 @@ typedef struct {
 
 // Estimated values for the version 1 design.
 AircraftConfig aircraft_default_config(void);
+
+// Estimated values for the 50 cm version, see Design/glider-50cm.md.
+AircraftConfig aircraft_50cm_config(void);
 
 // Builds the panels from the configuration. The state starts level and at rest.
 void aircraft_init(Aircraft *aircraft, const AircraftConfig *config);

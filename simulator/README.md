@@ -1,6 +1,6 @@
 # Simulator
 
-Fly the 80 cm glider on a Windows PC with your own transmitter. The sticks go through the [supervisor software](../supervisor/README.md) that will run on board 1, so arming, radio loss and fallback behave as they will in the air.
+Fly the 80 cm or the 50 cm glider on a Windows PC with your own transmitter. The sticks go through the [supervisor software](../supervisor/README.md) that will run on board 1, so arming, radio loss and fallback behave as they will in the air.
 
 ![Chase view](picture.png)
 
@@ -16,6 +16,7 @@ Build as described in the [main README](../README.md), then run `build\simulator
 | Key | Action |
 | --- | --- |
 | Space, R | Throw the glider; take it back in the hand |
+| P | Switch between the 80 cm and the 50 cm glider |
 | V | From your position, or from behind the glider |
 | G | Wind: calm, 2, 4 or 6 m/s, always from the north |
 | T | Switch the radio link off and on |

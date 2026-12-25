@@ -115,6 +115,28 @@ void radio_loss_glides_down_in_a_turn() {
     check("  and survives", flight.phase() == Phase::Landed);
 }
 
+// The same pilot flies the 50 cm version.
+void small_version_flies(double wind) {
+    Flight flight;
+    flight.set_airframe(Airframe::Span50);
+    flight.set_wind(wind);
+    arm(flight);
+    flight.set_channels(pilot(flight, 0));
+    flight.launch();
+    for (int i = 0; i < 30 * 50; ++i) {
+        flight.set_channels(pilot(flight, 0.8));
+        flight.advance(0.02);
+    }
+    std::printf("50 cm version in %.0f m/s wind\n", wind);
+    check("still flying after 30 s", flight.phase() == Phase::Flying);
+    between("height, m", flight.height(), 20, 120);
+    flight.set_radio(false);
+    flight.advance(1);
+    between("motor off after radio loss", flight.controls().throttle, 0, 0);
+    flight.advance(180);
+    check("comes down", flight.phase() != Phase::Flying);
+}
+
 }  // namespace
 
 int main() {
@@ -124,6 +146,8 @@ int main() {
     climbs_with(0);
     climbs_with(4);
     radio_loss_glides_down_in_a_turn();
+    small_version_flies(0);
+    small_version_flies(4);
     std::printf("%d failures\n", failures);
     return failures != 0;
 }
