@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: clang --analyze -std=c17 -Xclang -analyzer-werror -Isim/include -Isupervisor/include sim/src/*.c sim/tests/*.c supervisor/src/*.c supervisor/tests/*.c
+      - run: clang --analyze -std=c17 -Xclang -analyzer-werror -Isim/include -Isupervisor/include -Iflight/include flight/src/*.c sim/src/*.c sim/tests/*.c supervisor/src/*.c supervisor/tests/*.c
 
   firmware:
     runs-on: ubuntu-latest
@@ -46,3 +46,5 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
       - run: cmake -B build-supervisor --toolchain cmake/cortex-m0plus.cmake
       - run: cmake --build build-supervisor
+      - name: Compile the flight software for the processor of board 2
+        run: arm-none-eabi-gcc -std=c17 -O2 -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -Wall -Wextra -Wconversion -Wdouble-promotion -Werror -Isupervisor/include -Iflight/include -c flight/src/*.c

@@ -99,6 +99,7 @@ void climbs_with(Airframe airframe, double wind) {
     between("  worst bank, deg", rad_to_deg(worst_bank), 0, 45);
 }
 
+// Also what board 1 does as long as board 2 does not exist.
 void radio_loss_glides_down_in_a_turn(Airframe airframe) {
     Flight flight;
     flight.set_airframe(airframe);
@@ -109,6 +110,7 @@ void radio_loss_glides_down_in_a_turn(Airframe airframe) {
         flight.advance(0.02);
     }
     const double start = flight.height();
+    flight.set_fault(Fault::Inertial);  // so the autopilot cannot take over
     flight.set_radio(false);
     flight.advance(1);
     check("supervisor falls back", flight.supervisor().mode == MODE_FALLBACK);

@@ -17,7 +17,7 @@ Runs on [board 1](../Design/board1-supervisor/README.md) and decides who control
 | Fallback | Nobody can fly | Off | Fixed gentle turn |
 
 - **Arming.** Move the arm switch from off to on with the throttle low. After a restart in flight the motor stays off until you do this again; the servos work at once. You cannot arm while the flight computer flies.
-- **After a fallback** the servos follow the pilot as soon as contact returns, but the motor stays off until you lower the throttle once. So a returning radio never starts the propeller by itself. Gaps shorter than 0.5 seconds do not count.
+- **After a fallback** the servos follow the pilot as soon as contact returns, but the motor stays off until you lower the throttle once. So a returning radio never starts the propeller by itself. The same holds when the autopilot flew without a radio, because the glider may have landed meanwhile. Gaps shorter than 0.5 seconds do not count.
 - **Radio lost** means 0.5 seconds without valid data, or a receiver that reports zero link quality. After such a report only a better one restores contact. Contact counts again after 0.2 seconds of uninterrupted data.
 - **Flight computer stopped** means 0.1 seconds without a new frame, a repeated frame, or at once when it reports that it is not ready. It does not get control back by itself. Take over by moving a stick or switching the autopilot off.
 - **The autopilot is disabled** in `supervisor_default_config()` until stage 5. Until then a lost radio always leads to fallback.

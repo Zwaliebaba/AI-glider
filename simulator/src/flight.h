@@ -1,4 +1,5 @@
-// One simulated flying session: the glider, the real supervisor software, wind and the ground.
+// One simulated flying session: the glider, its sensors, the real software of board 1 and board 2,
+// wind and the ground.
 // Has no window or graphics, so the tests can fly it too.
 #pragma once
 
@@ -11,6 +12,8 @@ extern "C" {
 #include "sim/aircraft.h"
 #include "supervisor/supervisor.h"
 }
+
+#include "sensors.h"
 
 // Transmitter channels from -1 to 1, in the order the supervisor expects.
 enum Channel { ROLL, PITCH, THROTTLE, YAW, ARM, AUTOPILOT, CHANNEL_COUNT = 8 };
@@ -29,11 +32,15 @@ struct Touchdown {
 
 class Flight {
 public:
+    static constexpr double kLaunchHeight = 1.8;  // m, the pilot's hand
+
     explicit Flight(unsigned seed = 1);
 
     void set_channels(const Channels &channels) { channels_ = channels; }
     void set_radio(bool on) { radio_on_ = on; }
     void set_wind(double speed_at_10m) { mean_wind_ = speed_at_10m; }  // from the north
+
+    void set_fault(Fault fault) { sensors_.set_fault(fault); }
 
     void set_airframe(Airframe airframe);  // also takes the glider back into the hand
 
@@ -53,18 +60,27 @@ public:
     const Controls &controls() const { return controls_; }
     const Supervisor &supervisor() const { return supervisor_; }
     const SupervisorOutput &output() const { return output_; }
+    const Autopilot &autopilot() const { return autopilot_; }
+    Fault fault() const { return sensors_.fault(); }
+    Vec3 wind() const;
     const Touchdown &touchdown() const { return touchdown_; }
 
 private:
     void step_supervisor();
+    void step_autopilot_link();
+    void step_servos();
+    void step_throw();
     void step_wind();
     void check_ground();
-    Vec3 wind() const;
 
     Aircraft aircraft_{};
     Supervisor supervisor_{};
     SupervisorOutput output_{};
-    Controls controls_{};
+    CrsfParser autopilot_parser_{};
+    Autopilot autopilot_{};
+    Sensors sensors_;
+    Vec3 throw_velocity_{0, 0, 0};  // when it leaves the hand
+    Controls wanted_{}, controls_{};  // what the servos are told, and where they are
     Channels channels_{};
     Touchdown touchdown_{};
     Airframe airframe_ = Airframe::Span50;

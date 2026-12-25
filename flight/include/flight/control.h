@@ -1,0 +1,57 @@
+// Holds bank, height and airspeed with the control surfaces and the motor.
+//
+// Speed is held with the nose and height with the motor. A glider whose motor stops then sinks
+// at a safe speed by itself, instead of pulling the nose up until it stalls.
+#ifndef FLIGHT_CONTROL_H
+#define FLIGHT_CONTROL_H
+
+#include <stdbool.h>
+
+#include "flight/estimator.h"
+
+// Everything that differs between gliders. Surface values are fractions of full travel.
+typedef struct {
+    float cruise_speed;  // m/s
+    float max_bank;      // rad
+    float max_climb;     // m/s
+
+    float cruise_throttle;     // 0..1, for level flight
+    float throttle_per_climb;  // extra throttle for each m/s of climb
+
+    float elevator_per_rate;  // for each rad/s of missing pitch rate, at cruise speed
+    float aileron_per_rate;   // for each rad/s of missing roll rate; zero without ailerons
+    float rudder_per_roll;    // the same with the rudder, which banks a glider without ailerons
+    float rudder_per_yaw;     // for each rad/s of missing yaw rate
+} ControlConfig;
+
+ControlConfig control_50cm_config(void);
+ControlConfig control_easystar_config(void);
+
+typedef struct {
+    float bank;    // rad, right wing down is positive
+    float height;  // m above the starting point
+    float speed;   // m/s
+} ControlTarget;
+
+// -1..1: roll right, nose up, yaw right. Throttle 0..1.
+typedef struct {
+    float aileron, elevator, rudder, throttle;
+} ControlOutput;
+
+typedef struct {
+    ControlConfig config;
+    float pitch_sum, elevator_sum, roll_sum, throttle_sum;  // what lasting errors have taught
+    float pitch_target;                                      // rad
+    float speed_filtered, speed_rate;
+} Controller;
+
+void control_init(Controller *c, const ControlConfig *config);
+
+// Start from the present flight, without a jump.
+void control_engage(Controller *c, const Estimator *e);
+
+// Call every ESTIMATOR_PERIOD_MS. Without a motor only bank and speed are held.
+ControlOutput control_update(Controller *c, const Estimator *e, const ControlTarget *target,
+                             bool motor_available);
+
+#endif

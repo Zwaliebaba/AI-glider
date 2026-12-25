@@ -1,10 +1,14 @@
-add_library(glider_flight STATIC src/flight.cpp)
+add_library(glider_flight STATIC src/flight.cpp src/sensors.cpp)
 target_include_directories(glider_flight PUBLIC src)
-target_link_libraries(glider_flight PUBLIC glider_sim supervisor_logic PRIVATE glider_warnings)
+target_link_libraries(glider_flight PUBLIC glider_sim supervisor_logic flight_software PRIVATE glider_warnings)
 
 add_executable(flight_test tests/flight_test.cpp)
 target_link_libraries(flight_test PRIVATE glider_flight glider_warnings)
 add_test(NAME flight_test COMMAND flight_test)
+
+add_executable(autopilot_test tests/autopilot_test.cpp)
+target_link_libraries(autopilot_test PRIVATE glider_flight glider_warnings)
+add_test(NAME autopilot_test COMMAND autopilot_test)
 
 if(WIN32)
   add_executable(simulator WIN32 src/main.cpp src/renderer.cpp src/scene.cpp src/transmitter.cpp)

@@ -99,7 +99,7 @@ Channels Transmitter::read(double seconds) {
     if (!uses_keyboard() && !read_stick(channels)) {
         // Unplugged: centred sticks and no motor until a transmitter is found again.
         stick_.Reset();
-        keyboard_[THROTTLE] = keyboard_[ARM] = -1;
+        keyboard_[THROTTLE] = keyboard_[ARM] = keyboard_[AUTOPILOT] = -1;
         channels = keyboard_;
     }
     // This glider has no ailerons, so the roll stick also moves the rudder.

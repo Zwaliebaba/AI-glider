@@ -9,6 +9,7 @@ A 60 cm powered glider that follows waypoints and uses onboard vision, with our 
 | `sizing/obstacle.py` | How far ahead the camera must see an obstacle, and what it can recognise there |
 | `sim/` | Flight model of a 50 cm glider, which stands in for the Ranger 600, and of the EasyStar 3 test aircraft, in C17 without dependencies |
 | `simulator/` | [Windows simulator](simulator/README.md) in C++ and Direct3D 12: fly the glider with your own transmitter |
+| `flight/` | [Flight software](flight/README.md) for board 2: holds bank, height and speed. Flies in the simulator already |
 | `supervisor/` | [Software for board 1](supervisor/README.md), which decides who controls the glider |
 
 ## Build and test
