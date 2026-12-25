@@ -1,6 +1,6 @@
 # Simulator
 
-Fly a 50 cm glider on a Windows PC with your own transmitter. It stands in for the [Ranger 600](../Design/small-glider.md), which has nearly the same speed, until that one has been measured. The sticks go through the [supervisor software](../supervisor/README.md) that will run on board 1, so arming, radio loss and fallback behave as they will in the air.
+Fly a 50 cm glider on a Windows PC with your own transmitter. It stands in for the [Ranger 600](../Design/small-glider.md), which has nearly the same speed, until that one has been measured. The sticks go through the [supervisor software](../supervisor/README.md) that will run on board 1, so arming, radio loss and fallback behave as they will in the air. The auto switch hands control to the [flight software](../flight/README.md) of board 2, which flies on simulated sensors.
 
 ![Chase view](picture.png)
 
@@ -22,6 +22,8 @@ Build as described in the [main README](../README.md), then run `build\simulator
 | T | Switch the radio link off and on |
 | K | Keyboard instead of the transmitter |
 | Arrows, W, S, A | Keyboard: steer, more and less motor, arm |
+| F | Keyboard: auto switch, channel 6 |
+| B | Break one sensor after the other |
 | Shift + arrows, N | Keyboard: move the neutral position (trim); clear the trim |
 
 ## Transmitter setup
@@ -29,6 +31,15 @@ Build as described in the [main README](../README.md), then run `build\simulator
 Channels: 1 roll, 2 pitch, 3 throttle, 4 yaw, 5 arm, 6 autopilot. The 50 cm glider has no ailerons, so the simulator adds the roll stick to the rudder. On the EasyStar 3 that stick moves ailerons and rudder together. If a bar moves the wrong way, reverse that channel in the transmitter: roll right, pitch forward, throttle up and yaw right must all move a bar to the right.
 
 Full rudder ends in a spiral dive within seconds, as the flight model predicts. Start with small movements.
+
+## Autopilot
+
+1. Before the throw, leave the glider in the hand for two seconds.
+2. Climb above 10 m and switch channel 6 on, or press F. The panel shows the bank and height it holds.
+3. Steer with the sticks: the glider keeps the new bank or height when you let go.
+4. Switch it off to fly by hand again. Set your throttle first.
+
+Switch the radio off with T, or break a sensor with B, to see what the software does. On the real board 1 the autopilot stays disabled until stage 5, so there a lost radio always means fallback.
 
 ## Trim
 
@@ -40,12 +51,14 @@ With a transmitter, use its own trim buttons. Changing glider clears the keyboar
 
 - The flight model has not been compared with a real flight. Stage 3, the flying logger, provides that data.
 - For the EasyStar 3, only mass, span, wing area and motor current come from the maker. The rest is estimated. Its high motor pushes the nose down when you add power; the model leaves that out.
+- The sensors have typical noise and delays; the real chips are not chosen yet.
 - Wind is the same over the whole glider, so a gust does not tip one wing.
 - The glider stops where it first touches the ground. Trees are scenery and cannot be hit.
 
 ## Code
 
-- `src/flight.cpp`: one flight without graphics: glider, supervisor, wind and ground. Tested by `tests/flight_test.cpp`
+- `src/flight.cpp`: one flight without graphics: glider, both computers, wind and ground. Tested by `tests/flight_test.cpp`
+- `src/sensors.cpp`: imitates the sensors of board 2, with noise, delays and faults. Tested by `tests/autopilot_test.cpp`
 - `src/scene.cpp`: shapes and cameras
 - `src/renderer.cpp`, `src/shaders.h`: Direct3D 12
 - `src/transmitter.cpp`: USB transmitter and keyboard

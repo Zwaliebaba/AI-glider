@@ -7,7 +7,9 @@ namespace {
 constexpr double kStep = 0.001;  // s
 constexpr std::uint32_t kRadioPeriodMs = 20, kSupervisorPeriodMs = 5;
 constexpr std::uint16_t kSupplyMv = 5000;
-constexpr double kLaunchHeight = 1.8, kLaunchSpeed = 7.5;
+constexpr std::uint32_t kStatusPeriodMs = 20, kAutopilotPeriodMs = 10, kThrowMs = 300;
+constexpr double kLaunchSpeed = 7.5;
+constexpr double kServoLag = 0.04;  // s
 
 // Outputs of the supervisor: S1 drives the ailerons, S2 the elevator and S3 the rudder.
 constexpr int kAileronServo = 0, kElevatorServo = 1, kRudderServo = 2;
@@ -24,15 +26,18 @@ double battery_joules(Airframe airframe) {
 // Full servo travel of 500 microseconds moves a surface to its mechanical limit.
 double deflection(std::uint16_t us, double limit) { return (us - 1500) / 500.0 * limit; }
 
-Vec3 hand_position() { return vec3(0, 0, -kLaunchHeight); }
+Vec3 hand_position() { return vec3(0, 0, -Flight::kLaunchHeight); }
 
 }  // namespace
 
-Flight::Flight(unsigned seed) : random_(seed) {
+Flight::Flight(unsigned seed) : sensors_(seed + 1), random_(seed) {
     SupervisorConfig config = supervisor_default_config();
     // Both gliders reach 25 degrees of rudder at full travel, so 1 degree is 20 microseconds.
     config.fallback_us[kRudderServo] = 1520;
+    // On the real board this stays off until stage 5.
+    config.autopilot_allowed = true;
     supervisor_init(&supervisor_, &config, now_ms_);
+    crsf_parser_init(&autopilot_parser_);
     channels_.fill(0);
     channels_[THROTTLE] = channels_[ARM] = channels_[AUTOPILOT] = -1;
     reset();
@@ -42,6 +47,10 @@ void Flight::reset() {
     const AircraftConfig config = config_of(airframe_);
     aircraft_init(&aircraft_, &config);
     aircraft_.state.position = hand_position();
+    aircraft_.state.attitude = quat_from_euler(0, deg_to_rad(3), 0);
+    // The glider is switched on again, so its flight computer starts by lying still.
+    const ControlConfig control = airframe_ == Airframe::Span50 ? control_50cm_config() : control_easystar_config();
+    autopilot_init(&autopilot_, &control);
     phase_ = Phase::Ready;
     flown_ms_ = 0;
     touchdown_ = {};
@@ -55,10 +64,15 @@ void Flight::set_airframe(Airframe airframe) {
 
 void Flight::launch() {
     if (phase_ != Phase::Ready) return;
-    AircraftState &s = aircraft_.state;
-    s.attitude = quat_from_euler(0, deg_to_rad(3), 0);
-    s.velocity = vec3_add(wind(), quat_rotate(s.attitude, vec3(kLaunchSpeed, 0, 0)));
+    throw_velocity_ = vec3_add(wind(), quat_rotate(aircraft_.state.attitude, vec3(kLaunchSpeed, 0, 0)));
     phase_ = Phase::Flying;
+}
+
+// The hand accelerates the glider evenly. The sensors feel that, as in reality.
+void Flight::step_throw() {
+    AircraftState &s = aircraft_.state;
+    s.velocity = vec3_scale(throw_velocity_, static_cast<double>(flown_ms_) / kThrowMs);
+    s.position = vec3_add(s.position, vec3_scale(s.velocity, kStep));
 }
 
 double Flight::airspeed() const {
@@ -110,10 +124,37 @@ void Flight::step_supervisor() {
     output_ = supervisor_update(&supervisor_, kSupplyMv, now_ms_);
     const double limit = aircraft_.config.max_deflection;
     // Pushing the stick forward gives longer pulses and must lower the nose.
-    controls_.elevator = -deflection(output_.servo_us[kElevatorServo], limit);
-    controls_.aileron = deflection(output_.servo_us[kAileronServo], limit);
-    controls_.rudder = deflection(output_.servo_us[kRudderServo], limit);
+    wanted_.elevator = -deflection(output_.servo_us[kElevatorServo], limit);
+    wanted_.aileron = deflection(output_.servo_us[kAileronServo], limit);
+    wanted_.rudder = deflection(output_.servo_us[kRudderServo], limit);
     controls_.throttle = battery_left() > 0 ? (output_.motor_us - 1000) / 1000.0 : 0;
+}
+
+// The two boards talk through the same bytes and code as over the real wire.
+void Flight::step_autopilot_link() {
+    std::uint8_t wire[CRSF_CHANNELS_FRAME];
+    if (now_ms_ % kStatusPeriodMs == 0) {
+        supervisor_status_frame(&supervisor_, wire);
+        for (const std::uint8_t byte : wire) autopilot_supervisor_byte(&autopilot_, byte);
+    }
+    // The flight computer sends from its control loop, so a silent inertial sensor silences it.
+    if (now_ms_ % kAutopilotPeriodMs == 0 && fault() != Fault::Inertial) {
+        autopilot_frame(&autopilot_, wire);
+        CrsfFrame frame;
+        for (const std::uint8_t byte : wire) {
+            if (crsf_parser_feed(&autopilot_parser_, byte, &frame)) {
+                supervisor_autopilot_frame(&supervisor_, &frame, now_ms_);
+            }
+        }
+    }
+}
+
+// A small servo needs about a tenth of a second for a movement.
+void Flight::step_servos() {
+    const double share = kStep / kServoLag;
+    controls_.elevator += (wanted_.elevator - controls_.elevator) * share;
+    controls_.aileron += (wanted_.aileron - controls_.aileron) * share;
+    controls_.rudder += (wanted_.rudder - controls_.rudder) * share;
 }
 
 void Flight::check_ground() {
@@ -147,10 +188,15 @@ void Flight::advance(double seconds) {
         pending_ms_ -= 1;
         ++now_ms_;
         step_wind();
+        step_autopilot_link();
         step_supervisor();
-        if (phase_ != Phase::Flying) continue;
-        ++flown_ms_;
-        aircraft_step(&aircraft_, &controls_, wind(), kStep);
-        check_ground();
+        step_servos();
+        if (phase_ == Phase::Flying) {
+            ++flown_ms_;
+            if (flown_ms_ <= kThrowMs) step_throw();
+            else aircraft_step(&aircraft_, &controls_, wind(), kStep);
+            check_ground();
+        }
+        sensors_.step(aircraft_.state, hand_position(), wind(), controls_.throttle, now_ms_, autopilot_);
     }
 }

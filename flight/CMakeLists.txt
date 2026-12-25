@@ -1,0 +1,6 @@
+add_library(flight_software src/autopilot.c src/control.c src/estimator.c)
+target_include_directories(flight_software PUBLIC include)
+target_link_libraries(flight_software PUBLIC supervisor_logic PRIVATE glider_warnings)
+if(NOT MSVC)
+  target_link_libraries(flight_software PUBLIC m)
+endif()

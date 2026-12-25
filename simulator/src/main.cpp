@@ -1,7 +1,7 @@
 // Window, keyboard and main loop of the simulator.
 //
 //   simulator                                fly
-//   simulator --demo picture.bmp [chase [easystar]]  fly 10 s by itself, save a picture and stop
+//   simulator --demo picture.bmp [chase [easystar]]  fly 12 s by itself, save a picture and stop
 #include <windows.h>
 
 #include <dbt.h>
@@ -126,6 +126,52 @@ const wchar_t *arm_hint(const Channels &sticks, bool keyboard) {
                     : L"motor off: lower the throttle, then switch arm on";
 }
 
+// Why the auto switch is on but the autopilot does not fly, or flies without a motor.
+std::wstring auto_hint(const Flight &f, bool keyboard) {
+    const Supervisor &s = f.supervisor();
+    if (s.mode == MODE_FALLBACK) return L"autopilot stopped, motor off: move a stick to take over";
+    if (s.mode == MODE_AUTOPILOT) {
+        return s.armed && !s.motor_locked ? L"" : L"auto without motor: glides down at a safe speed";
+    }
+    switch (f.autopilot().status) {
+        case AUTOPILOT_ALIGNING: return L"auto not ready: before launch the glider must lie still for 2 s";
+        case AUTOPILOT_SENSOR_FAULT: return L"auto not possible: too many sensors failed";
+        case AUTOPILOT_TOO_LOW: return format(L"auto works above %.0f m: climb first", static_cast<double>(AUTOPILOT_MIN_HEIGHT));
+        case AUTOPILOT_LANDED: return L"";
+        case AUTOPILOT_READY: break;
+    }
+    // The supervisor wants to see the switch move while the autopilot is ready.
+    return keyboard ? L"auto is ready: press F twice" : L"auto is ready: switch it off and on again";
+}
+
+std::wstring auto_text(const Flight &f) {
+    const Autopilot &a = f.autopilot();
+    if (f.supervisor().mode == MODE_AUTOPILOT) {
+        const int bank = static_cast<int>(std::lround(rad_to_deg(static_cast<double>(a.target.bank))));
+        const wchar_t *side = bank < 0 ? L"left" : L"right";
+        const double height = static_cast<double>(a.target.height) + Flight::kLaunchHeight;
+        return bank == 0 ? format(L"level, %.0f m", height) : format(L"%d deg %ls, %.0f m", std::abs(bank), side, height);
+    }
+    if (a.status == AUTOPILOT_READY && !f.supervisor().autopilot.up) return L"no answer";
+    switch (a.status) {
+        case AUTOPILOT_READY: return L"ready";
+        case AUTOPILOT_ALIGNING: return L"starting";
+        case AUTOPILOT_SENSOR_FAULT: return L"sensor fault";
+        default: return L"too low";
+    }
+}
+
+const wchar_t *fault_text(Fault fault) {
+    switch (fault) {
+        case Fault::Gnss: return L"GNSS silent";
+        case Fault::Airspeed: return L"airspeed tube blocked";
+        case Fault::Barometer: return L"barometer silent";
+        case Fault::Compass: return L"compass silent";
+        case Fault::Inertial: return L"inertial silent";
+        default: return L"all work";
+    }
+}
+
 std::wstring trim_text(double pitch, double roll) {
     std::wstring text;
     const int down = static_cast<int>(std::lround(100 * pitch)), right = static_cast<int>(std::lround(100 * roll));
@@ -166,6 +212,8 @@ void draw_hud(App &app, const Channels &sticks) {
         {L"battery", format(L"%.0f %%", 100 * f.battery_left()), kText},
         {L"motor", supervisor.armed ? format(L"armed, %.0f %%", 100 * throttle) : L"disarmed", supervisor.armed ? kGreen : kDim},
         {L"control", who, color},
+        {L"auto", auto_text(f), supervisor.mode == MODE_AUTOPILOT ? kGreen : kText},
+        {L"sensors", fault_text(f.fault()), f.fault() == Fault::None ? kText : kRed},
         {L"trim", trim, kText},
         {L"wind", f.mean_wind() > 0 ? format(L"%.0f m/s, north", f.mean_wind()) : L"calm", kText},
     };
@@ -200,7 +248,7 @@ void draw_hud(App &app, const Channels &sticks) {
         r.text(x, at, text, text_color);
     };
     const float bottom = static_cast<float>(r.height()) - line - 16;
-    if (keyboard) centred(bottom - line - 8, L"Shift+arrows trim  N clear trim", kDim);
+    centred(bottom - line - 8, keyboard ? L"F auto  B break a sensor  Shift+arrows trim  N clear trim" : L"B break a sensor", kDim);
     centred(bottom,
             keyboard ? L"arrows steer  W/S motor  A arm  Space launch  R reset  P plane  V view  G wind  T radio  Esc quit"
                      : L"Space launch  R reset  P plane  V view  G wind  T radio  K keyboard  Esc quit",
@@ -210,7 +258,9 @@ void draw_hud(App &app, const Channels &sticks) {
     if (!f.radio()) centred(message - line * 2, L"transmitter switched off: press T to switch it on", kRed);
     switch (f.phase()) {
         case Phase::Ready:
-            centred(message, supervisor.armed ? L"armed: Space throws the glider" : arm_hint(sticks, keyboard), kText);
+            centred(message, !supervisor.armed ? arm_hint(sticks, keyboard)
+                             : f.autopilot().status == AUTOPILOT_ALIGNING ? L"armed: wait a moment, the sensors are starting"
+                                                                           : L"armed: Space throws the glider", kText);
             break;
         case Phase::Landed:
             centred(message, format(L"landed %.0f m from you at %.1f m/s sink. R to fly again", t.distance, t.sink), kGreen);
@@ -223,14 +273,17 @@ void draw_hud(App &app, const Channels &sticks) {
             if (!supervisor.armed && sticks[THROTTLE] > kThrottleLow) centred(message, arm_hint(sticks, keyboard), kText);
             break;
     }
-    if (sticks[AUTOPILOT] > 0) centred(message - line * 4, L"auto does not work yet: you keep control", kText);
+    if (f.phase() == Phase::Flying && sticks[AUTOPILOT] > 0) {
+        const std::wstring hint = auto_hint(f, keyboard);
+        if (!hint.empty()) centred(message + line * 1.7f, hint, supervisor.mode == MODE_FALLBACK ? kRed : kText);
+    }
 }
 
-// A simple pilot for --demo: climbs in a wide left turn.
+// A simple pilot for --demo: climbs in a wide left turn and leaves the last part to the autopilot.
 Channels demo_sticks(const Flight &flight, double time) {
     const AircraftState &s = flight.aircraft().state;
     Channels c{};
-    c[AUTOPILOT] = -1;
+    c[AUTOPILOT] = flight.height() > 13 || flight.supervisor().mode == MODE_AUTOPILOT ? 1 : -1;
     c[ARM] = time > 0.5 ? 1 : -1;
     c[THROTTLE] = time > 1 ? 0.3 : -1;
     c[YAW] = clamp(-0.5 * (quat_roll(s.attitude) + 0.35), -0.35, 0.35);
@@ -263,6 +316,14 @@ void key(App &app, HWND window, WPARAM code) {
             if (app.transmitter) app.transmitter->clear_trim();
             app.rig.jump();
             break;
+        case 'F':
+            if (app.transmitter) app.transmitter->toggle_keyboard_autopilot();
+            break;
+        case 'B': {
+            const int next = (static_cast<int>(app.flight.fault()) + 1) % static_cast<int>(Fault::Count);
+            app.flight.set_fault(static_cast<Fault>(next));
+            break;
+        }
         case 'N':
             if (app.transmitter) app.transmitter->clear_trim();
             break;
@@ -319,8 +380,8 @@ HWND create_window(HINSTANCE instance) {
 
 void run_demo(App &app, const std::wstring &picture) {
     app.flight.set_wind(2);
-    for (int i = 0; i < 12 * 30; ++i) {
-        if (i == 45) app.flight.launch();
+    for (int i = 0; i < 15 * 30; ++i) {
+        if (i == 90) app.flight.launch();
         frame(app, 1.0 / 30, demo_sticks(app.flight, app.time));
     }
     app.renderer->save(picture);

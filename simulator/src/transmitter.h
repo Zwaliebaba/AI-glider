@@ -21,6 +21,7 @@ public:
 
     void toggle_keyboard() { prefer_keyboard_ = !prefer_keyboard_; }
     void toggle_keyboard_arm() { keyboard_[ARM] = -keyboard_[ARM]; }
+    void toggle_keyboard_autopilot() { keyboard_[AUTOPILOT] = -keyboard_[AUTOPILOT]; }
     // Moves the neutral position of the keyboard sticks. A real transmitter has its own trim.
     double pitch_trim() const { return pitch_trim_; }
     double roll_trim() const { return roll_trim_; }
