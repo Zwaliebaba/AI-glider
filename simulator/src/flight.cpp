@@ -1,0 +1,141 @@
+#include "flight.h"
+
+#include <algorithm>
+
+namespace {
+
+constexpr double kStep = 0.001;  // s
+constexpr std::uint32_t kRadioPeriodMs = 20, kSupervisorPeriodMs = 5;
+constexpr std::uint16_t kSupplyMv = 5000;
+constexpr double kBatteryJoules = 12.5 * 3600;
+constexpr double kLaunchHeight = 1.8, kLaunchSpeed = 7.5;
+
+// Outputs of the supervisor: S2 is the elevator and S3 the rudder.
+constexpr int kElevatorServo = 1, kRudderServo = 2;
+
+// Full servo travel of 500 microseconds moves a surface to its mechanical limit.
+double deflection(std::uint16_t us, double limit) { return (us - 1500) / 500.0 * limit; }
+
+Vec3 hand_position() { return vec3(0, 0, -kLaunchHeight); }
+
+}  // namespace
+
+Flight::Flight(unsigned seed) : random_(seed) {
+    SupervisorConfig config = supervisor_default_config();
+    // This glider reaches 25 degrees of rudder at full travel, so 1 degree is 20 microseconds.
+    config.fallback_us[kRudderServo] = 1520;
+    supervisor_init(&supervisor_, &config, now_ms_);
+    channels_.fill(0);
+    channels_[THROTTLE] = channels_[ARM] = channels_[AUTOPILOT] = -1;
+    reset();
+}
+
+void Flight::reset() {
+    const AircraftConfig config = aircraft_default_config();
+    aircraft_init(&aircraft_, &config);
+    aircraft_.state.position = hand_position();
+    phase_ = Phase::Ready;
+    flown_ms_ = 0;
+    touchdown_ = {};
+    step_supervisor();
+}
+
+void Flight::launch() {
+    if (phase_ != Phase::Ready) return;
+    AircraftState &s = aircraft_.state;
+    s.attitude = quat_from_euler(0, deg_to_rad(3), 0);
+    s.velocity = vec3_add(wind(), quat_rotate(s.attitude, vec3(kLaunchSpeed, 0, 0)));
+    phase_ = Phase::Flying;
+}
+
+double Flight::airspeed() const {
+    if (phase_ != Phase::Flying) return 0;
+    return vec3_norm(vec3_sub(aircraft_.state.velocity, wind()));
+}
+
+double Flight::battery_left() const {
+    return std::max(0.0, 1 - aircraft_.state.energy_used / kBatteryJoules);
+}
+
+// Wind grows with height, as over open grassland.
+Vec3 Flight::wind() const {
+    const double height_now = std::max(0.5, height());
+    const double profile = std::log(height_now / 0.03) / std::log(10 / 0.03);
+    return vec3_add(vec3(-mean_wind_ * profile, 0, 0), gust_);
+}
+
+// Gusts wander randomly and fade over about two seconds.
+void Flight::step_wind() {
+    std::normal_distribution<double> normal;
+    const double fade = kStep / 2.0, kick = std::sqrt(2 * fade) * mean_wind_;
+    gust_.x += -gust_.x * fade + 0.20 * kick * normal(random_);
+    gust_.y += -gust_.y * fade + 0.20 * kick * normal(random_);
+    gust_.z += -gust_.z * fade + 0.08 * kick * normal(random_);
+}
+
+// Sends the sticks through the same bytes and code as on the real board.
+void Flight::step_supervisor() {
+    if (radio_on_ && now_ms_ % kRadioPeriodMs == 0) {
+        std::uint16_t raw[CRSF_CHANNELS];
+        std::fill(std::begin(raw), std::end(raw), std::uint16_t{992});
+        for (int i = 0; i < CHANNEL_COUNT; ++i) {
+            const double us = 1500 + 512 * clamp(channels_[static_cast<std::size_t>(i)], -1, 1);
+            raw[i] = crsf_us_to_raw(static_cast<std::uint16_t>(std::lround(us)));
+        }
+        std::uint8_t wire[CRSF_CHANNELS_FRAME];
+        crsf_encode_channels(raw, wire);
+        CrsfParser parser;
+        crsf_parser_init(&parser);
+        CrsfFrame frame;
+        for (const std::uint8_t byte : wire) {
+            if (crsf_parser_feed(&parser, byte, &frame)) {
+                supervisor_radio_frame(&supervisor_, &frame, now_ms_);
+            }
+        }
+    }
+    if (now_ms_ % kSupervisorPeriodMs != 0) return;
+    output_ = supervisor_update(&supervisor_, kSupplyMv, now_ms_);
+    const double limit = aircraft_.config.max_deflection;
+    // Pushing the stick forward gives longer pulses and must lower the nose.
+    controls_.elevator = -deflection(output_.servo_us[kElevatorServo], limit);
+    controls_.rudder = deflection(output_.servo_us[kRudderServo], limit);
+    controls_.throttle = battery_left() > 0 ? (output_.motor_us - 1000) / 1000.0 : 0;
+}
+
+void Flight::check_ground() {
+    const AircraftState &s = aircraft_.state;
+    const Panel &tip = aircraft_.panels[WING_PANELS_PER_HALF - 1];
+    const Vec3 points[] = {vec3(0.13, 0, 0.02),
+                           vec3(0, 0, 0.04),
+                           vec3(-aircraft_.config.tail_arm - 0.05, 0, 0.01),
+                           vec3(0, tip.position.y, tip.position.z),
+                           vec3(0, -tip.position.y, tip.position.z)};
+    double lowest = -1e9;
+    for (const Vec3 &p : points) {
+        lowest = std::max(lowest, s.position.z + quat_rotate(s.attitude, p).z);
+    }
+    if (lowest < 0) return;
+
+    touchdown_.sink = s.velocity.z;
+    touchdown_.distance = std::hypot(s.position.x, s.position.y);
+    const bool gentle = s.velocity.z < 2.0 && airspeed() < 10 &&
+                        std::fabs(rad_to_deg(quat_roll(s.attitude))) < 35 &&
+                        rad_to_deg(quat_pitch(s.attitude)) > -25;
+    phase_ = gentle ? Phase::Landed : Phase::Crashed;
+    aircraft_.state.velocity = aircraft_.state.rates = vec3(0, 0, 0);
+    aircraft_.state.position.z -= lowest;
+}
+
+void Flight::advance(double seconds) {
+    pending_ms_ += seconds * 1000;
+    while (pending_ms_ >= 1) {
+        pending_ms_ -= 1;
+        ++now_ms_;
+        step_wind();
+        step_supervisor();
+        if (phase_ != Phase::Flying) continue;
+        ++flown_ms_;
+        aircraft_step(&aircraft_, &controls_, wind(), kStep);
+        check_ground();
+    }
+}
