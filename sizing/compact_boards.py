@@ -80,7 +80,7 @@ def draw(path):
         ("Board 1", "48 x 36 mm, ordered,", "for the EasyStar 3", [("supervisor", 48, 36, "#6a9fd8")]),
         ("Compact design until now", "44 x 24 and 22 x 24 mm", "", [("computer", 44, 24, "#6fb583"),
                                                                     ("supervisor", 22, 24, "#6a9fd8")]),
-        ("Proposal", "35 x 22 mm, everything", "on one board", [("all in one", 35, 22, "#f4c36a")]),
+        ("Proposal", "35 x 22 mm: supervisor, flight", "and vision computer", [("all in one", 35, 22, "#f4c36a")]),
         ("E-flite UMX unit", "35 x 25 mm: receiver, gyro", "and motor controller", [("brick", 35, 25, "#ccc")]),
     ]
     for title, line1, line2, boards in shapes:
