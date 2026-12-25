@@ -15,7 +15,7 @@ Build as described in the [main README](../README.md), then run `build\simulator
 
 | Key | Action |
 | --- | --- |
-| Space, R | Throw the glider; take it back in the hand |
+| Space, R | Throw the glider; take it back in the hand, with all sensors working |
 | P | Switch between the 50 cm glider and the EasyStar 3, the bought test aircraft |
 | V | From your position, or from behind the glider |
 | G | Wind: calm, 2, 4 or 6 m/s, always from the north |

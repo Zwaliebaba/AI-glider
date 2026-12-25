@@ -126,6 +126,27 @@ const wchar_t *arm_hint(const Channels &sticks, bool keyboard) {
                     : L"motor off: lower the throttle, then switch arm on";
 }
 
+const wchar_t *fault_text(Fault fault) {
+    switch (fault) {
+        case Fault::Gnss: return L"GNSS silent";
+        case Fault::Airspeed: return L"airspeed tube blocked";
+        case Fault::Barometer: return L"barometer silent";
+        case Fault::Compass: return L"compass silent";
+        case Fault::Inertial: return L"inertial silent";
+        default: return L"all work";
+    }
+}
+
+// What a glider in the hand still needs before the throw.
+std::wstring start_hint(const Flight &f, const Channels &sticks, bool keyboard) {
+    if (!f.supervisor().armed) return arm_hint(sticks, keyboard);
+    const AutopilotStatus status = f.autopilot().status;
+    if (status == AUTOPILOT_SENSOR_FAULT || f.fault() == Fault::Inertial) {
+        return format(L"%ls: auto cannot start. R repairs it, Space throws without auto", fault_text(f.fault()));
+    }
+    return status == AUTOPILOT_ALIGNING ? L"armed: wait a moment, the sensors are starting" : L"armed: Space throws the glider";
+}
+
 // Why the auto switch is on but the autopilot does not fly, or flies without a motor.
 std::wstring auto_hint(const Flight &f, bool keyboard) {
     const Supervisor &s = f.supervisor();
@@ -135,7 +156,9 @@ std::wstring auto_hint(const Flight &f, bool keyboard) {
     }
     switch (f.autopilot().status) {
         case AUTOPILOT_ALIGNING: return L"auto not ready: before launch the glider must lie still for 2 s";
-        case AUTOPILOT_SENSOR_FAULT: return L"auto not possible: too many sensors failed";
+        case AUTOPILOT_SENSOR_FAULT:
+            return f.autopilot().estimator.aligned ? L"auto not possible: too many sensors failed"
+                                                   : L"auto not possible: a sensor was silent before launch";
         case AUTOPILOT_TOO_LOW: return format(L"auto works above %.0f m: climb first", static_cast<double>(AUTOPILOT_MIN_HEIGHT));
         case AUTOPILOT_LANDED: return L"";
         case AUTOPILOT_READY: break;
@@ -152,23 +175,14 @@ std::wstring auto_text(const Flight &f) {
         const double height = static_cast<double>(a.target.height) + Flight::kLaunchHeight;
         return bank == 0 ? format(L"level, %.0f m", height) : format(L"%d deg %ls, %.0f m", std::abs(bank), side, height);
     }
+    // Without its inertial sensor the flight computer sends nothing.
+    if (f.fault() == Fault::Inertial) return L"no answer";
     if (a.status == AUTOPILOT_READY && !f.supervisor().autopilot.up) return L"no answer";
     switch (a.status) {
         case AUTOPILOT_READY: return L"ready";
         case AUTOPILOT_ALIGNING: return L"starting";
         case AUTOPILOT_SENSOR_FAULT: return L"sensor fault";
         default: return L"too low";
-    }
-}
-
-const wchar_t *fault_text(Fault fault) {
-    switch (fault) {
-        case Fault::Gnss: return L"GNSS silent";
-        case Fault::Airspeed: return L"airspeed tube blocked";
-        case Fault::Barometer: return L"barometer silent";
-        case Fault::Compass: return L"compass silent";
-        case Fault::Inertial: return L"inertial silent";
-        default: return L"all work";
     }
 }
 
@@ -258,9 +272,7 @@ void draw_hud(App &app, const Channels &sticks) {
     if (!f.radio()) centred(message - line * 2, L"transmitter switched off: press T to switch it on", kRed);
     switch (f.phase()) {
         case Phase::Ready:
-            centred(message, !supervisor.armed ? arm_hint(sticks, keyboard)
-                             : f.autopilot().status == AUTOPILOT_ALIGNING ? L"armed: wait a moment, the sensors are starting"
-                                                                           : L"armed: Space throws the glider", kText);
+            centred(message, start_hint(f, sticks, keyboard), kText);
             break;
         case Phase::Landed:
             centred(message, format(L"landed %.0f m from you at %.1f m/s sink. R to fly again", t.distance, t.sink), kGreen);

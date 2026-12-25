@@ -37,7 +37,7 @@ It holds speed with the nose and height with the motor. So if the motor stops, t
 | Airspeed tube | 50 Hz | Speed through the air, and with that the wind |
 | Compass | 50 Hz | Heading |
 
-The glider must lie still for two seconds after switching on. A computer that restarts in flight therefore does not come back by itself; you fly on by hand.
+The glider must lie still for two seconds after switching on, with a working compass and barometer. If one of them is silent, it reports a sensor fault and you can only fly by hand. A computer that restarts in flight therefore does not come back by itself; you fly on by hand.
 
 ## Limits
 

@@ -228,6 +228,29 @@ void refuses(Airframe airframe) {
     check("pilot keeps control", f.supervisor().mode == MODE_PILOT);
 }
 
+// A sensor that is dead before the launch must be reported, not waited for.
+void broken_at_start(Airframe airframe, Fault fault) {
+    if (verbose) std::printf("fault %d before the start\n", static_cast<int>(fault));
+    Flight f(19);
+    f.set_airframe(airframe);
+    f.set_fault(fault);
+    f.advance(3);
+    check("reports the fault", f.autopilot().status == AUTOPILOT_SENSOR_FAULT);
+    f.advance(600);
+    check("keeps reporting it", f.autopilot().status == AUTOPILOT_SENSOR_FAULT);
+    f.set_fault(Fault::None);
+    f.advance(4.5);
+    check("starts when the sensor works again", f.autopilot().estimator.aligned);
+    between("  height, m", static_cast<double>(estimator_height(&f.autopilot().estimator)), -2, 2);
+
+    f.reset();
+    f.set_fault(fault);
+    f.advance(3);
+    f.reset();
+    f.advance(3);
+    check("a reset repairs it", f.fault() == Fault::None && f.autopilot().estimator.aligned);
+}
+
 void two_broken_sensors(Airframe airframe) {
     // The simulator breaks one sensor at a time, but a blocked tube counts as failed for good.
     Flight f(17);
@@ -278,6 +301,8 @@ int main(int count, char **arguments) {
         broken_sensor(airframe, Fault::Compass, true);
         broken_sensor(airframe, Fault::Inertial, false);
         two_broken_sensors(airframe);
+        broken_at_start(airframe, Fault::Compass);
+        broken_at_start(airframe, Fault::Barometer);
         rescues(airframe, 0.5);
         rescues(airframe, -0.5);
         radio_loss(airframe);

@@ -39,6 +39,7 @@ static const float BELIEVABLE = 5.0f;  // times the expected difference
 void estimator_init(Estimator *e) {
     memset(e, 0, sizeof *e);
     e->state.attitude.w = 1;
+    e->missing = SENSOR_COUNT;
 }
 
 float estimator_height(const Estimator *e) { return -e->state.position.z; }
@@ -67,20 +68,30 @@ static void refresh(Estimator *e) {
     e->yaw = atan2f(r.m[1][0], r.m[0][0]);
 }
 
+static void restart_alignment(Estimator *e) {
+    e->align_samples = e->pressure_samples = 0;
+    e->gyro_sum = e->accel_sum = vec3f(0, 0, 0);
+    e->pressure_sum = 0;
+    e->compass_seen = false;
+}
+
 static void align(Estimator *e, const ImuSample *sample) {
     // Movement restarts the count: attitude and gyro bias can only be read while lying still.
     const float samples = (float)e->align_samples;
     const Vec3f mean = vec3f_scale(e->accel_sum, 1 / (samples > 0 ? samples : 1));
     if (vec3f_norm(sample->gyro) > radians(6) ||
         (e->align_samples > 0 && vec3f_norm(vec3f_sub(sample->accel, mean)) > 3)) {
-        e->align_samples = e->pressure_samples = 0;
-        e->gyro_sum = e->accel_sum = vec3f(0, 0, 0);
-        e->pressure_sum = 0;
+        restart_alignment(e);
         return;
     }
     e->gyro_sum = vec3f_add(e->gyro_sum, sample->gyro);
     e->accel_sum = vec3f_add(e->accel_sum, sample->accel);
-    if (++e->align_samples < ALIGN_SAMPLES || !e->compass_seen || e->pressure_samples == 0) return;
+    if (++e->align_samples < ALIGN_SAMPLES) return;
+    e->missing = !e->compass_seen ? SENSOR_COMPASS : e->pressure_samples == 0 ? SENSOR_BAROMETER : SENSOR_COUNT;
+    if (e->missing != SENSOR_COUNT) {
+        restart_alignment(e);
+        return;
+    }
 
     const float count = (float)e->align_samples;
     const Vec3f up = vec3f_scale(e->accel_sum, 1 / count);

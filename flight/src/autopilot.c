@@ -73,7 +73,7 @@ static void follow_sticks(Autopilot *a) {
 
 static AutopilotStatus judge(Autopilot *a) {
     const Estimator *e = &a->estimator;
-    if (!e->aligned) return AUTOPILOT_ALIGNING;
+    if (!e->aligned) return e->missing == SENSOR_COUNT ? AUTOPILOT_ALIGNING : AUTOPILOT_SENSOR_FAULT;
     if (!estimator_healthy(e)) return AUTOPILOT_SENSOR_FAULT;
     const bool still = vec3f_norm(e->rates) < radians(3) && vec3f_norm(e->state.velocity) < 1;
     if (!still) a->still_ms = e->now_ms;

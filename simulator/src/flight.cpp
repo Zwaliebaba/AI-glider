@@ -51,6 +51,7 @@ void Flight::reset() {
     // The glider is switched on again, so its flight computer starts by lying still.
     const ControlConfig control = airframe_ == Airframe::Span50 ? control_50cm_config() : control_easystar_config();
     autopilot_init(&autopilot_, &control);
+    sensors_.set_fault(Fault::None);
     phase_ = Phase::Ready;
     flown_ms_ = 0;
     touchdown_ = {};

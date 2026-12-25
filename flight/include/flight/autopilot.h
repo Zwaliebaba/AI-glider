@@ -15,7 +15,7 @@
 typedef enum {
     AUTOPILOT_READY,
     AUTOPILOT_ALIGNING,      // the glider must lie still for two seconds
-    AUTOPILOT_SENSOR_FAULT,  // attitude, height or speed is not certain enough
+    AUTOPILOT_SENSOR_FAULT,  // too little works to start, or to know attitude, height or speed
     AUTOPILOT_TOO_LOW,       // the pilot must first climb above AUTOPILOT_MIN_HEIGHT
     AUTOPILOT_LANDED
 } AutopilotStatus;
