@@ -12,8 +12,8 @@ void flight_log(const Autopilot *a, LogField field, void *context) {
     field(context, "supervisor_status", (float)a->pilot_raw[AUTOPILOT_STATUS_CHANNEL], 0);
 
     field(context, "autopilot_status", (float)a->status, 0);
-    field(context, "aligned", e->aligned ? 1 : 0, 0);
-    for (int i = 0; i < SENSOR_COUNT; ++i) field(context, sensors[i], estimator_sensor_ok(e, (Sensor)i) ? 1 : 0, 0);
+    field(context, "aligned", e->aligned ? 1.0f : 0.0f, 0);
+    for (int i = 0; i < SENSOR_COUNT; ++i) field(context, sensors[i], estimator_sensor_ok(e, (Sensor)i) ? 1.0f : 0.0f, 0);
 
     field(context, "gyro_x_deg_s", degrees(e->last_sample.gyro.x), 1);
     field(context, "gyro_y_deg_s", degrees(e->last_sample.gyro.y), 1);
