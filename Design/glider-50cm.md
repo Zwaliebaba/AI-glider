@@ -70,6 +70,71 @@ This follows Stefan's idea: one integrated computer, and a separate supervisor b
 
 **What JLCPCB can make.** Six layers at 0.8 mm, contacts under the chip at 0.3 mm spacing and parts on both sides are all within its [assembly limits](https://jlcpcb.com/capabilities/pcb-assembly-capabilities). Boards this small go in a frame of at least 70 × 70 mm, as with board 1.
 
+## Smaller electronics
+
+**All electronics fit on one board of 35 × 22 mm and about 4 g, half the area of the two boards above and slightly smaller than the all-in-one unit of a small bought aircraft.** This is a proposal, not yet chosen. The sizes come from adding up part areas, not from a finished layout.
+
+![The boards at the same scale](electronics-size.png)
+
+| Version | Size (mm) | Area (mm²) | Mass | What it costs |
+| --- | --- | --- | --- | --- |
+| A. Design above | 44 × 24 and 22 × 24 | 1584 | 7.2 g | |
+| B. Two boards, smaller parts | 26 × 22 and 21 × 12 | 824 | 4.1 g | Harder to measure and repair |
+| **C. One board (proposal)** | **35 × 22** | **770** | **3.9 g** | As B; every new computer version also renews the supervisor |
+| D. C without the STM32H743 | 31 × 22 | 682 | 3.5 g | A vision crash also stops the autopilot |
+| E. D with the finest chip packages | 28 × 22 | 616 | 3.1 g | As D; laser-drilled holes, which make the board more expensive |
+| F. C with radio receiver and motor controller | 42 × 22 | 924 | 4.7 g | Larger board, motor noise beside the sensors, saves only about 1 g elsewhere |
+
+The parts cover about half of both sides in versions B to F.
+
+**Where the space goes.** The processors are not the problem. Cable plugs, resistors and capacitors, voltage converters and the GNSS receiver take most of it. Version C gets smaller through these changes:
+
+- Resistors and capacitors of 0.6 × 0.3 mm (size 0201) instead of larger ones. JLCPCB [places them](https://jlcpcb.com/capabilities/pcb-assembly-capabilities).
+- Memory chips of 4 × 4 mm instead of 6 × 8 mm. Two chips of 16 MB hold about 40 minutes of flight log at 6 kB/s, so logging becomes coarser.
+- Fewer plugs: one board needs no cable between computer and supervisor. Everything outside the board still plugs in, so nobody has to solder.
+- Smaller converters, and pads for a test clamp instead of separate test points.
+
+**What stays.** The supervisor keeps its own processor and its own power supply on its own part of the board, so a software crash cannot take manual control away. A short circuit or broken board now can. The cable between the boards disappears as a weak point.
+
+**What the comparison leaves out.** An [E-flite unit](https://www.towerhobbies.com/product/receiver-brushless-esc-unit-with-as3x-and-safe-umx-cessna-182/EFLU5864.html) of 35 × 25 mm and 6 g contains a receiver, stabiliser and motor controller. Ours keeps receiver and motor controller separate, but adds satellite navigation, vision, logging and an independent supervisor.
+
+**Parts that do not work out**
+
+- The [u-blox MIA-M10Q](https://www.u-blox.com/en/product/mia-m10-series) would save about 75 mm², but u-blox lists it as no longer available. The MAX-M10S stays.
+- The STM32N6 in its [6 × 6 mm package](https://www.st.com/en/microcontrollers-microprocessors/stm32n657a0.html) needs laser-drilled holes. The 8 × 8 mm one avoids them for 2 mm of extra board length. In October 2026 DigiKey had [none in stock](https://www.digikey.com/en/products/detail/stmicroelectronics/STM32N657Z0H3Q/25935643) and expected new ones in January 2027.
+
+### What it does for the aircraft
+
+Smaller boards make the aircraft lighter, not smaller. The wing has to carry battery, motor and foam as well.
+
+| Aircraft | Mass | Cruise and stall speed | Flight time with vision |
+| --- | --- | --- | --- |
+| 50 cm, version A | 81 g | 6.2 and 5.0 m/s | 44 to 66 min |
+| 50 cm, version C | 77 g | 6.1 and 4.9 m/s | 46 to 68 min |
+| 60 cm, version C | 83 g | 5.8 and 4.6 m/s | 47 to 70 min |
+| 40 cm, version C | 71 g | 6.8 and 5.5 m/s | 44 to 66 min |
+
+At 60 cm the aircraft flies more slowly and is easier to see. The space gained matters more than the 3 g: the pod can be 30 mm shorter, or the balance easier to reach.
+
+## A Volantex Ranger 600 as the body
+
+**Stefan's idea works for the compact board, with one lithium cell instead of two.** A stripped [Ranger 600](https://www.skyraccoon.com/aircraft/Volantex-RC_Ranger-600-Stunt_761-2) replaces a custom wing, tail and pod, and it can be bought as [spare parts](https://wheelspinmodels.co.uk/c/volantex-v7612s-ranger-600mm-stunt-edition-2973/?cs=%7B1:%5B474%5D%7D): about £14 for the fuselage and £14 for wing and tail.
+
+| | As sold | One cell, version C | Two cells, version C |
+| --- | --- | --- | --- |
+| Battery | 400 mAh | 1100 mAh, 22 g | 450 mAh, 26 g |
+| Mass | 60 g | 79 g | 84 g |
+| Cruise and stall speed | 5.4 and 4.3 m/s | 6.2 and 5.0 m/s | 6.4 and 5.1 m/s |
+| Flight time with vision | | 44 to 68 min | 37 to 58 min |
+
+The maker lists 600 mm span, 60 g, a 65 mm propeller and three small servos. The 34 g for the empty shell and the wing chord of 90 mm are guesses, so these figures are rougher than those of our own design.
+
+- **Two cells bring nothing here.** Climbing takes 7 to 11 W, or about 3 A from one cell. Two small cells store less energy per gram and need an extra converter. They would only help to power board 1, which needs 5 V.
+- **It flies a third heavier than designed.** The estimated stall speed rises by about 15%, and nobody has tested the foam at that weight.
+- **The propeller sits behind the pod.** The space there probably limits it to about 65 mm, which costs roughly 10% efficiency against our 100 mm propeller. It does stay clear of the camera and of the ground.
+- **The space inside is unknown.** No seller publishes it. The battery that comes with it is 38 × 19 × 7 mm; ours is 56 × 26 × 8 mm, and the board is 22 mm wide. Measure this first.
+- **It cannot replace the EasyStar 3.** Board 1 is 36 mm wide, and boards 2 and 3 have to fit as well.
+
 ## The battery
 
 A smaller battery makes the aircraft lighter, but hardly smaller: the wing sets the size.
@@ -98,4 +163,4 @@ Going straight to the compact boards would save a round, but six layers with hid
 
 ## Fly it
 
-In the [simulator](../simulator/README.md), this glider is the default. Press P for the EasyStar 3, the test aircraft. The calculations are in [sizing.py](../sizing/sizing.py) and [layout_50cm.py](../sizing/layout_50cm.py).
+In the [simulator](../simulator/README.md), this glider is the default. Press P for the EasyStar 3, the test aircraft. The calculations are in [sizing.py](../sizing/sizing.py), [layout_50cm.py](../sizing/layout_50cm.py) and [compact_boards.py](../sizing/compact_boards.py).
