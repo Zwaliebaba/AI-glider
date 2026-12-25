@@ -6,7 +6,7 @@
 
 static int failures = 0;
 
-static const Controls neutral = {0, 0, 0};
+static const Controls neutral = {0};
 static const Vec3 calm = {0, 0, 0};
 
 static void between(const char *what, double value, double low, double high) {
@@ -24,7 +24,7 @@ static Aircraft launch_as(AircraftConfig config, double speed, double bank_deg) 
 }
 
 static Aircraft launch(double speed, double bank_deg) {
-    return launch_as(aircraft_default_config(), speed, bank_deg);
+    return launch_as(aircraft_50cm_config(), speed, bank_deg);
 }
 
 static void fly(Aircraft *a, Controls controls, double seconds, Vec3 wind, double dt) {
@@ -41,22 +41,22 @@ static double airspeed(const Aircraft *a) { return vec3_norm(a->state.velocity);
 static double bank_deg(const Aircraft *a) { return rad_to_deg(quat_roll(a->state.attitude)); }
 
 static void glide_matches_sizing(void) {
-    Aircraft a = launch(7, 0);
+    Aircraft a = launch(6, 0);
     fly(&a, neutral, 60, calm, 0.002);
     const Vec3 v = a.state.velocity;
-    between("trim airspeed, m/s", airspeed(&a), 6.6, 7.2);
-    between("glide ratio (sizing: 8.2 to 11.4)", hypot(v.x, v.y) / v.z, 8.2, 11.4);
+    between("trim airspeed (sizing: 6.2), m/s", airspeed(&a), 5.8, 6.5);
+    between("glide ratio (sizing: 7.0 to 9.3)", hypot(v.x, v.y) / v.z, 6.5, 9.3);
     between("roll stays zero by symmetry, deg", fabs(bank_deg(&a)), 0, 0.01);
 }
 
 static void levels_itself(void) {
-    Aircraft a = launch(7, 45);
+    Aircraft a = launch(6, 45);
     fly(&a, neutral, 30, calm, 0.002);
     between("bank 30 s after a 45 deg upset, deg", fabs(bank_deg(&a)), 0, 1);
 }
 
 static void rudder_turns(void) {
-    Aircraft right = launch(7, 0), left = launch(7, 0);
+    Aircraft right = launch(6, 0), left = launch(6, 0);
     fly(&right, rudder(2), 5, calm, 0.002);
     fly(&left, rudder(-2), 5, calm, 0.002);
     between("right rudder banks right, deg", bank_deg(&right), 5, 60);
@@ -66,21 +66,28 @@ static void rudder_turns(void) {
 
 // The supervisor will hold a small fixed rudder angle if the flight computer stops.
 static void fixed_rudder_failsafe(void) {
-    Aircraft gentle = launch(7, 0), steep = launch(7, 0);
+    Aircraft gentle = launch(6, 0), steep = launch(6, 0);
     fly(&gentle, rudder(1), 60, calm, 0.002);
     fly(&steep, rudder(5), 60, calm, 0.002);
     between("1 deg rudder: bank, deg", bank_deg(&gentle), 3, 15);
-    between("1 deg rudder: airspeed, m/s", airspeed(&gentle), 6, 9);
+    between("1 deg rudder: airspeed, m/s", airspeed(&gentle), 5.5, 8);
     between("5 deg rudder: spiral dive airspeed, m/s", airspeed(&steep), 12, 30);
+}
+
+static void small_elevator_is_no_dive(void) {
+    const Controls nose_down = {.elevator = deg_to_rad(-2)};
+    Aircraft a = launch(6, 0);
+    fly(&a, nose_down, 60, calm, 0.002);
+    between("2 deg down elevator: airspeed, m/s", airspeed(&a), 6.5, 9);
 }
 
 static void full_throttle_climbs(void) {
     const Controls full = {.throttle = 1};
-    Aircraft a = launch(7, 0);
+    Aircraft a = launch(6, 0);
     fly(&a, full, 40, calm, 0.002);
     between("full-throttle climb rate, m/s", -a.state.velocity.z, 2.0, 4.0);
-    between("full-throttle power (sizing: 11 to 18), W", aircraft_power(&a.config, 1, airspeed(&a)),
-            11, 18);
+    between("full-throttle power (sizing: 7 to 10), W", aircraft_power(&a.config, 1, airspeed(&a)),
+            6.8, 10.2);
 }
 
 static double energy(const Aircraft *a) {
@@ -92,7 +99,7 @@ static double energy(const Aircraft *a) {
 }
 
 static void gliding_never_gains_energy(void) {
-    Aircraft a = launch(9, 30);
+    Aircraft a = launch(8, 30);
     double worst = -1e9, previous = energy(&a);
     for (int i = 0; i < 15000; ++i) {
         const Controls c = {.elevator = deg_to_rad(8 * sin(i * 0.004)),
@@ -108,7 +115,7 @@ static void gliding_never_gains_energy(void) {
 static void wind_only_shifts_the_track(void) {
     const Vec3 wind = vec3(-3, 2, 0);
     const Controls c = {.rudder = deg_to_rad(1), .throttle = 0.3};
-    Aircraft still = launch(7, 0), windy = launch(7, 0);
+    Aircraft still = launch(6, 0), windy = launch(6, 0);
     windy.state.velocity = vec3_add(windy.state.velocity, wind);
     fly(&still, c, 20, calm, 0.002);
     fly(&windy, c, 20, wind, 0.002);
@@ -118,30 +125,30 @@ static void wind_only_shifts_the_track(void) {
 }
 
 static void step_size_is_small_enough(void) {
-    Aircraft coarse = launch(7, 15), fine = launch(7, 15);
+    Aircraft coarse = launch(6, 15), fine = launch(6, 15);
     fly(&coarse, neutral, 20, calm, 0.002);
     fly(&fine, neutral, 20, calm, 0.0005);
     between("2 ms against 0.5 ms step after 20 s, m",
             vec3_norm(vec3_sub(coarse.state.position, fine.state.position)), 0, 0.01);
 }
 
-static void small_version_flies(void) {
-    const Controls full = {.throttle = 1}, nose_down = {.elevator = deg_to_rad(-2)};
-    Aircraft glide = launch_as(aircraft_50cm_config(), 6.5, 45);
-    Aircraft climb = launch_as(aircraft_50cm_config(), 6.5, 0), turn = climb, fast = climb;
+static void easystar_flies(void) {
+    const Controls full = {.throttle = 1}, right = {.aileron = deg_to_rad(5)};
+    const AircraftConfig config = aircraft_easystar_config();
+    Aircraft glide = launch_as(config, 8, 45);
+    Aircraft climb = launch_as(config, 8, 0), roll = climb, turn = climb;
     fly(&glide, neutral, 60, calm, 0.002);
     fly(&climb, full, 40, calm, 0.002);
+    fly(&roll, right, 1, calm, 0.002);
     fly(&turn, rudder(1), 60, calm, 0.002);
-    fly(&fast, nose_down, 60, calm, 0.002);
     const Vec3 v = glide.state.velocity;
-    between("trim airspeed (sizing: 6.2), m/s", airspeed(&glide), 5.8, 6.5);
-    between("glide ratio (sizing: 7.0 to 9.3)", hypot(v.x, v.y) / v.z, 6.5, 9.3);
-    between("bank 60 s after a 45 deg upset, deg", fabs(bank_deg(&glide)), 0, 1);
-    between("1 deg rudder: bank, deg", bank_deg(&turn), 3, 15);
-    between("2 deg down elevator: airspeed, m/s", airspeed(&fast), 6.5, 9);
-    between("full-throttle climb rate, m/s", -climb.state.velocity.z, 2.0, 4.0);
-    between("full-throttle power (sizing: 7 to 10), W",
-            aircraft_power(&climb.config, 1, airspeed(&climb)), 6.8, 10.2);
+    between("trim airspeed, m/s", airspeed(&glide), 7.5, 9);
+    between("glide ratio", hypot(v.x, v.y) / v.z, 8, 12);
+    between("bank 60 s after a 45 deg upset, deg", fabs(bank_deg(&glide)), 0, 3);
+    between("1 deg rudder: bank, deg", bank_deg(&turn), 3, 20);
+    between("5 deg right aileron: bank after 1 s, deg", bank_deg(&roll), 5, 30);
+    between("full-throttle climb rate, m/s", -climb.state.velocity.z, 2.5, 6);
+    between("power at rest (maker: 14 A from 11 V), W", aircraft_power(&config, 1, 0), 130, 175);
 }
 
 int main(void) {
@@ -153,11 +160,12 @@ int main(void) {
         {"levels itself", levels_itself},
         {"rudder turns", rudder_turns},
         {"fixed rudder failsafe", fixed_rudder_failsafe},
+        {"small elevator is no dive", small_elevator_is_no_dive},
         {"full throttle climbs", full_throttle_climbs},
         {"gliding never gains energy", gliding_never_gains_energy},
         {"wind only shifts the track", wind_only_shifts_the_track},
         {"step size is small enough", step_size_is_small_enough},
-        {"50 cm version flies", small_version_flies},
+        {"EasyStar 3 flies", easystar_flies},
     };
     for (size_t i = 0; i < sizeof tests / sizeof tests[0]; ++i) {
         printf("%s\n", tests[i].name);

@@ -44,7 +44,7 @@ Float3 to_world(Vec3 north_east_down);
 Mesh make_ground();
 Mesh make_scenery();
 Mesh make_windsock();
-GliderMeshes make_glider(const Aircraft &aircraft);
+GliderMeshes make_glider(const Aircraft &aircraft, bool pusher);
 
 Matrix rotation_x(float angle);
 Matrix rotation_y(float angle);

@@ -83,7 +83,7 @@ The light battery fits a small aircraft better: it flies and lands more slowly, 
 
 ## Order of work
 
-1. Boards 1, 2 and 3, tested in the bought aircraft. Boards 2 and 3 already use the chips meant for this glider.
+1. Boards 1, 2 and 3, tested in the EasyStar 3. Boards 2 and 3 already use the chips meant for this glider.
 2. Then these two compact boards.
 3. The 50 cm airframe, after its motor and propeller have been measured on the bench.
 
@@ -98,4 +98,4 @@ Going straight to the compact boards would save a round, but six layers with hid
 
 ## Fly it
 
-In the [simulator](../simulator/README.md), this glider is the default. Press P for the 80 cm one, which resembles the test aircraft we plan to buy. The calculations are in [sizing.py](../sizing/sizing.py) and [layout_50cm.py](../sizing/layout_50cm.py).
+In the [simulator](../simulator/README.md), this glider is the default. Press P for the EasyStar 3, the test aircraft. The calculations are in [sizing.py](../sizing/sizing.py) and [layout_50cm.py](../sizing/layout_50cm.py).

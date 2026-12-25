@@ -6,7 +6,7 @@ A 50 cm powered glider that follows waypoints and uses onboard vision, with our 
 | --- | --- |
 | `Design/` | [Project plan](Design/glider-design.md), [aircraft design](Design/glider-50cm.md) and circuit board drawings |
 | `sizing/` | First-order mass, speed and endurance estimates (`python3 sizing/sizing.py`) |
-| `sim/` | Flight model of the 50 cm glider and of an 80 cm one that stands in for the test aircraft, in C17 without dependencies |
+| `sim/` | Flight model of the 50 cm glider and of the EasyStar 3 test aircraft, in C17 without dependencies |
 | `simulator/` | [Windows simulator](simulator/README.md) in C++ and Direct3D 12: fly the glider with your own transmitter |
 | `supervisor/` | [Software for board 1](supervisor/README.md), which decides who controls the glider |
 

@@ -13,57 +13,66 @@ typedef struct {
     Quat attitude_rate;
 } Derivative;
 
-AircraftConfig aircraft_default_config(void) {
+AircraftConfig aircraft_50cm_config(void) {
     const AircraftConfig config = {
-        .mass = 0.176,
-        .inertia = {0.0025, 0.0032, 0.0054},
+        .mass = 0.081,
+        .inertia = {0.00038, 0.00031, 0.00067},
 
-        .span = 0.80,
-        .chord = 0.12,
+        .span = 0.50,
+        .chord = 0.11,
         .inner_dihedral = deg_to_rad(4),
         .outer_dihedral = deg_to_rad(16),
         .wing_incidence = deg_to_rad(2),
-        .wing_ahead_of_cg = 0.012,
+        .wing_ahead_of_cg = 0.006,
         .max_lift = 0.95,
-        .wing_profile_drag = 0.028,        // midway between the sizing script's cases
-        .body_drag_area = 0.016 * 0.096,
+        .wing_profile_drag = 0.028,  // midway between the sizing script's cases
+        .body_drag_area = 0.016 * 0.055,
 
-        .tail_arm = 0.38,
-        .horizontal_tail_area = 0.0136,
-        .vertical_tail_area = 0.0080,
-        .tail_incidence = deg_to_rad(1.6),  // trims near 6.9 m/s with neutral elevator
+        .tail_arm = 0.25,
+        .horizontal_tail_area = 0.0125,  // with less, two degrees of elevator led to a dive
+        .vertical_tail_area = 0.0044,
+        .tail_incidence = deg_to_rad(1.4),  // trims near 5.9 m/s with neutral elevator
         .control_effectiveness = 0.55,
         .max_deflection = deg_to_rad(25),
 
-        .static_thrust = 1.5,
-        .zero_thrust_speed = 14.0,
-        .propeller_diameter = 0.15,
-        .drive_efficiency = 0.55,
+        .static_thrust = 0.75,
+        .zero_thrust_speed = 13.0,
+        .propeller_diameter = 0.10,
+        .drive_efficiency = 0.48,
         .avionics_power = 1.35,
     };
     return config;
 }
 
-AircraftConfig aircraft_50cm_config(void) {
-    AircraftConfig config = aircraft_default_config();
-    config.mass = 0.081;
-    config.inertia = vec3(0.00038, 0.00031, 0.00067);
+AircraftConfig aircraft_easystar_config(void) {
+    const AircraftConfig config = {
+        .mass = 0.76,  // 700 g and 60 g of our boards
+        .inertia = {0.032, 0.037, 0.065},
 
-    config.span = 0.50;
-    config.chord = 0.11;
-    config.wing_ahead_of_cg = 0.006;
-    config.body_drag_area = 0.016 * 0.055;
+        .span = 1.366,
+        .chord = 0.205,  // 28 dm^2
+        .inner_dihedral = deg_to_rad(4),
+        .outer_dihedral = deg_to_rad(8),
+        .wing_incidence = deg_to_rad(2),
+        .wing_ahead_of_cg = 0.020,
+        .max_lift = 1.0,
+        .wing_profile_drag = 0.028,
+        .body_drag_area = 0.018 * 0.28,
+        .aileron_effectiveness = 0.35,
 
-    // With the tail volume of the 80 cm version, two degrees of elevator already led to a dive.
-    config.tail_arm = 0.25;
-    config.horizontal_tail_area = 0.0125;
-    config.vertical_tail_area = 0.0044;
-    config.tail_incidence = deg_to_rad(1.4);
+        .tail_arm = 0.55,
+        .horizontal_tail_area = 0.045,
+        .vertical_tail_area = 0.020,
+        .tail_incidence = deg_to_rad(1.4),  // trims near 8 m/s with neutral elevator
+        .control_effectiveness = 0.55,
+        .max_deflection = deg_to_rad(25),
 
-    config.static_thrust = 0.75;
-    config.zero_thrust_speed = 13.0;
-    config.propeller_diameter = 0.10;
-    config.drive_efficiency = 0.48;
+        .static_thrust = 8.0,  // 150 W, 14 A from three cells
+        .zero_thrust_speed = 22.0,
+        .propeller_diameter = 0.178,
+        .drive_efficiency = 0.60,
+        .avionics_power = 1.35,
+    };
     return config;
 }
 
@@ -167,6 +176,7 @@ static Derivative derivative(const Aircraft *aircraft, const AircraftState *s,
     const Vec3 air = quat_unrotate(s->attitude, vec3_sub(s->velocity, wind));
     const double airspeed = vec3_norm(air);
     const double elevator = clamp(controls->elevator, -c->max_deflection, c->max_deflection);
+    const double aileron = clamp(controls->aileron, -c->max_deflection, c->max_deflection);
     const double rudder = clamp(controls->rudder, -c->max_deflection, c->max_deflection);
 
     Vec3 force = vec3(thrust(c, controls->throttle, airspeed), 0, 0);
@@ -184,6 +194,10 @@ static Derivative derivative(const Aircraft *aircraft, const AircraftState *s,
         const double speed = sqrt(speed_squared);
 
         double alpha = atan2(-normal, forward) + p->incidence;
+        // Ailerons span the outer half of each wing.
+        if (p->kind == PANEL_WING && i % WING_PANELS_PER_HALF >= WING_PANELS_PER_HALF / 2) {
+            alpha += (p->position.y < 0 ? 1 : -1) * c->aileron_effectiveness * aileron;
+        }
         if (p->kind == PANEL_ELEVATOR) {
             const double downwash = 2 * wing_lift / (SIM_PI * c->span / c->chord);
             alpha -= downwash + c->control_effectiveness * elevator;

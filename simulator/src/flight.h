@@ -18,8 +18,8 @@ using Channels = std::array<double, CHANNEL_COUNT>;
 
 enum class Phase { Ready, Flying, Landed, Crashed };
 
-// Our 50 cm glider, or an 80 cm one that stands in for the bought test aircraft.
-enum class Airframe { Span50, Span80 };
+// Our 50 cm glider, or the bought EasyStar 3 that carries the first boards.
+enum class Airframe { Span50, EasyStar };
 
 struct Touchdown {
     double sink = 0;      // m/s

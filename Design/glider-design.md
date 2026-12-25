@@ -12,7 +12,7 @@ The target aircraft is a 50 cm, 81 g powered glider with our own computer, onboa
 - Follows waypoints and uses onboard vision.
 - Hand launch and manual landing; neither is automated.
 - Runs our own flight software on our own circuit boards; no standard boards on the aircraft.
-- Stays below 250 g and 19 m/s.
+- The 50 cm glider stays below 250 g and 19 m/s. The test aircraft may be heavier.
 - Electronics and software are our own work; airframe parts and the fabrication and assembly of our circuit boards are contracted.
 
 ## Airframe
@@ -32,7 +32,7 @@ The wing has upturned tips and no ailerons; rudder and elevator steer. The airfr
 
 The target mass is 81 g, of which 7 g is contingency. The [mass table](glider-50cm.md#mass) lists every part. All masses are estimates until parts are weighed.
 
-Wind sets the operating limit. Fly it only below about 3 m/s, which leaves 3 m/s of ground speed for the way home. That rules out many days in the Netherlands; the bought test aircraft and the simulator fill those.
+Wind sets the operating limit. Fly it only below about 3 m/s, which leaves 3 m/s of ground speed for the way home. That rules out many days in the Netherlands; the heavier test aircraft and the simulator fill those.
 
 ## Electronics
 
@@ -54,7 +54,7 @@ The inertial sensor, compass and barometer are chosen during the design of board
 
 ### Our circuit boards
 
-Three separate boards come first and fly in the bought aircraft. They are too large and heavy for the 50 cm glider, which gets two compact boards joined by a cable: one computer and a separate supervisor. Each of the first three is small enough to finish, test and redo without holding up the others. Board 1 was ordered at JLCPCB on 25 December 2026.
+Three separate boards come first and fly in the bought EasyStar 3. They are too large and heavy for the 50 cm glider, which gets two compact boards joined by a cable: one computer and a separate supervisor. Each of the first three is small enough to finish, test and redo without holding up the others. Board 1 was ordered at JLCPCB on 25 December 2026.
 
 | Board | What it teaches | Difficulty |
 | --- | --- | --- |
@@ -127,7 +127,8 @@ Failure behaviour:
 The design fits the open category as an automatic aircraft that a pilot supervises, not as a fully autonomous one.
 
 - Self-built aircraft must weigh under 250 g and fly slower than 19 m/s to use the lightest rules ([EASA](https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-unmanned-aircraft-systems?page=5)).
-- Autonomous operations are not allowed there. The pilot must keep the aircraft in sight and be able to take control.
+- The test aircraft weighs more than 250 g. Its pilot needs the [A1/A3 certificate](https://www.rdw.nl/drone/vliegbewijs-aanvragen), from an online exam, and must stay [150 m away](https://www.easa.europa.eu/en/node/119320) from uninvolved people and built-up areas. The operator must be registered.
+- Autonomous operations are not allowed in the open category. The pilot must keep the aircraft in sight and be able to take control.
 - The camera makes operator registration mandatory, even under 250 g. It costs €23 at the [RDW](https://www.rdw.nl/drone/exploitantnummer-aanvragen).
 - The height limit is [120 m](https://business.gov.nl/regulation/drones/), and 30 m under low-flying routes.
 - Many areas are closed, including some Natura 2000 sites. Check the [GoDrone map](https://www.government.nl/themes/transport/aviation/question-and-answer/aviation/where-can-i-fly-a-drone) before choosing a field.
@@ -136,7 +137,7 @@ Sight, not battery, limits range. A 50 cm aircraft is probably hard to judge bey
 
 ## Build and test stages
 
-Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 7 use a bought foam motor glider, because a crash there costs little and it can carry the three larger boards. Keep it under 250 g with our electronics on board, or stricter rules apply.
+Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 7 use a bought Multiplex EasyStar 3: 1.37 m span, 700 g, with ailerons and the motor behind the wing. Foam gliders under 250 g were rejected, because they have little room for three boards and owners report that wind bothers them.
 
 1. **First flight on our own board.** Build the supervisor and fly the glider manually through it. Done when: ten flights without a control fault.
 2. **Simulator.** Write the flight model and a 3D view on the PC. Done when: the simulated glider can be flown by hand with the real transmitter.
