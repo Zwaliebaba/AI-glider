@@ -11,7 +11,7 @@ The target aircraft is an 80 cm, 176 g powered glider with its own flight comput
 - Flies outdoors in the Netherlands, in the EU open category.
 - Follows waypoints and uses onboard vision.
 - Hand launch and manual landing; neither is automated.
-- Runs our own flight software on our own circuit boards; no standard autopilot or camera boards.
+- Runs our own flight software on our own circuit boards; no standard boards on the aircraft.
 - Stays below 250 g and 19 m/s.
 - Electronics and software are our own work; airframe parts and the fabrication and assembly of our circuit boards are contracted.
 
@@ -89,6 +89,16 @@ Three separate boards come before one light combined board. Each is small enough
 | Vision pipeline and model training | Neural network runtime |
 
 Claude writes the flight software and designs the circuit boards. Stefan reviews both, orders the boards, flashes and flies.
+
+### Bench tools
+
+These stay on the desk and never fly. A known-good board shows whether a fault is in our code or in our hardware, but it does not test our sensors, power supply or layout.
+
+| Tool | Purpose | Needed for |
+| --- | --- | --- |
+| [STLINK-V3MINIE](https://www.st.com/en/development-tools/stlink-v3minie.html) | Loads and debugs software on our boards; its cable fits the plug on board 1 | Board 1 |
+| [NUCLEO-G0B1RE](https://estore.st.com/en/nucleo-g0b1re-cpn.html), optional | Same processor family as the supervisor | Board 1 |
+| [NUCLEO-H753ZI](https://www.digikey.com/en/products/detail/stmicroelectronics/NUCLEO-H743ZI2/10130892) | Reference for the flight computer; replaces the discontinued NUCLEO-H743ZI2. Its STM32H753 is an STM32H743 with added encryption | Board 2 |
 
 ## Flight software
 
