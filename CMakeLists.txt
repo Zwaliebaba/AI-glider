@@ -17,4 +17,7 @@ else()
 endif()
 
 enable_testing()
-add_subdirectory(sim)
+if(NOT CMAKE_CROSSCOMPILING)
+  add_subdirectory(sim)
+endif()
+add_subdirectory(supervisor)

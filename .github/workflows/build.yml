@@ -22,4 +22,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: clang --analyze -std=c17 -Xclang -analyzer-werror -Isim/include sim/src/*.c sim/tests/*.c
+      - run: clang --analyze -std=c17 -Xclang -analyzer-werror -Isim/include -Isupervisor/include sim/src/*.c sim/tests/*.c supervisor/src/*.c supervisor/tests/*.c
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - run: cmake -B build-supervisor --toolchain cmake/cortex-m0plus.cmake
+      - run: cmake --build build-supervisor

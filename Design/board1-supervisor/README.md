@@ -22,14 +22,11 @@ The board sits between the radio receiver and everything that moves. It passes o
 | F. Programming | Plug for an ST-LINK programmer, which also carries a text console. |
 | G. Plugs | Standard servo plugs. The middle pin is always plus, so a reversed servo plug does not connect 5 V to ground. |
 
-## Review without circuit experience
+## Decided by Stefan
 
-These questions are about what you want, not about electronics. A "no" changes the design.
-
-1. Are one motor and five servo outputs enough? The 80 cm glider needs one motor and two servos; a bought glider needs up to four.
-2. Is it acceptable that everything plugs in with servo leads, so that you never solder?
-3. Is it acceptable that servos and receiver share the motor controller's 5 V supply? If that supply fails, control is lost. This is normal in small models.
-4. Do the lights tell you enough? Green: running. Blue: the pilot has control. Red: fallback active.
+- One motor and five servo outputs are enough.
+- Servos and receiver share the motor controller's 5 V supply. If that supply fails, control is lost.
+- Everything plugs in with servo leads, and three lights show the state.
 
 ## What has been checked
 
@@ -60,6 +57,6 @@ Remove the propeller first.
 
 1. Power the board with 5 V, current limited to 100 mA, through J6. Nothing else is connected.
 2. Measure 3.3 V between TP3 and TP1.
-3. Connect the programmer to J10 and load the software. The green light blinks.
+3. Connect the programmer to J10 and load the [supervisor software](../../supervisor/README.md). The green light blinks.
 4. Connect the receiver, then one servo, then the motor controller, testing after each step. Raise the current limit when you add the servo.
 5. Switch the transmitter off. The red light comes on and the motor signal goes to zero.
