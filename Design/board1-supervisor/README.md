@@ -43,7 +43,7 @@ These checks find wiring mistakes, not wrong ideas. No electronics engineer has 
 
 Ask the board maker for a quote with these settings: **48 × 36 mm**, two layers, 1.0 mm thick, 35 µm copper, lead-free finish (ENIG, which is flat enough for U1 and U3), holes covered with solder mask, assembly on the top side **including the through-hole plugs J1 to J9**.
 
-1. Check that every part in `parts.csv` is in stock. Resistors, ceramic capacitors and pin headers may be replaced by equal ones: 1%; X7R with at least the same voltage; 2.54 mm pitch with 0.64 mm square pins. Do not accept another chip, programmer plug, diode, LED or electrolytic capacitor without checking it here first. In particular, the STM32G0B1KBT6**N** has a different pin layout.
+1. Check that every part in `parts.csv` is in stock. Resistors, ceramic capacitors and pin headers may be replaced by equal ones: 1%; X7R with at least the same voltage; 2.54 mm pitch with 0.64 mm square pins. Do not accept another chip, programmer plug, diode, LED or electrolytic capacitor without checking it here first. For U1, the STM32G0B1KBT6 is the same chip for a smaller temperature range and also fits, but distributors had none in stock on 25 December 2026. Part numbers ending in **N** have a different pin layout and do not fit.
 2. Tell the maker that `positions.csv` gives **pin 1** for the plugs J1 to J9 and the centre for all other parts.
 3. Compare the maker's placement preview with `layout.pdf`. Rotation conventions differ between makers. Check pin 1 of U1, U3 and J10, and the polarity of C1, C2 and D1 to D4.
 
