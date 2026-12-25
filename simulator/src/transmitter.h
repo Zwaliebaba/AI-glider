@@ -21,6 +21,10 @@ public:
 
     void toggle_keyboard() { prefer_keyboard_ = !prefer_keyboard_; }
     void toggle_keyboard_arm() { keyboard_[ARM] = -keyboard_[ARM]; }
+    // Moves the neutral position of the keyboard sticks. A real transmitter has its own trim.
+    double pitch_trim() const { return pitch_trim_; }
+    double roll_trim() const { return roll_trim_; }
+    void clear_trim() { pitch_trim_ = roll_trim_ = 0; }
     bool uses_keyboard() const { return !stick_ || prefer_keyboard_; }
     std::wstring name() const { return uses_keyboard() ? L"keyboard" : name_; }
 
@@ -33,5 +37,6 @@ private:
     Microsoft::WRL::ComPtr<IDirectInputDevice8W> stick_;
     std::wstring name_;
     Channels keyboard_{};
+    double pitch_trim_ = 0, roll_trim_ = 0;
     bool prefer_keyboard_ = false;
 };
