@@ -8,6 +8,7 @@ static const float MAX_PITCH = 25 * FLIGHT_PI / 180;
 static const float MAX_PITCH_TARGET_RATE = 40 * FLIGHT_PI / 180;  // rad/s
 static const float MAX_PITCH_RATE = 60 * FLIGHT_PI / 180;
 static const float MAX_ROLL_RATE = 45 * FLIGHT_PI / 180;
+static const float WITHOUT_TUBE = 0.15f;  // extra speed, as a share of cruise speed
 static const float ROLL_SUM_LIMIT = 0.3f;  // rad/s
 // More would stall the wing tip whose aileron goes down, and that wing then drops.
 static const float MAX_AILERON = 0.4f;
@@ -69,7 +70,9 @@ ControlOutput control_update(Controller *c, const Estimator *e, const ControlTar
     // In a turn the wing carries more, so the glider must fly faster to stay clear of the stall.
     // Gusts grow with the wind, so wind asks for extra speed too.
     const float wind = sqrtf(e->state.wind_north * e->state.wind_north + e->state.wind_east * e->state.wind_east);
-    const float speed_target = target->speed / sqrtf(cosf(limit(e->roll, -1.0f, 1.0f))) + 0.15f * limit(wind, 0, 8);
+    // Without the airspeed tube the speed is only known as well as the wind is.
+    const float unsure = estimator_sensor_ok(e, SENSOR_AIRSPEED) ? 0 : WITHOUT_TUBE * k->cruise_speed;
+    const float speed_target = target->speed / sqrtf(cosf(limit(e->roll, -1.0f, 1.0f))) + 0.15f * limit(wind, 0, 8) + unsure;
 
     // Smooths gusts out of the speed.
     c->speed_rate = (speed - c->speed_filtered) / 0.4f;

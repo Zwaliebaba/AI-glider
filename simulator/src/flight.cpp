@@ -33,7 +33,7 @@ Vec3 hand_position() { return vec3(0, 0, -Flight::kLaunchHeight); }
 
 Mission example_mission() {
     Mission m{};
-    const Waypoint route[] = {{{115, -85}, 35}, {{125, 60}, 45}, {{40, 85}, 40}, {{-20, -70}, 30}};
+    const Waypoint route[] = {{{115, -80}, 35}, {{120, 60}, 45}, {{40, 80}, 40}, {{-15, -70}, 30}};
     const GroundPoint area[] = {{170, -130}, {170, 130}, {-70, 130}, {-70, -130}};
     m.route_count = static_cast<int>(std::size(route));
     std::copy(std::begin(route), std::end(route), m.route);

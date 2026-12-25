@@ -135,7 +135,8 @@ void broken_sensor(Airframe airframe, Fault fault, bool keeps_flying) {
     }
     check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
     between("lowest speed, share of cruise", w.speed.low / cruise(f), 0.7, 1.1);
-    between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9, 1.35);
+    // Without the tube it flies 15% faster on purpose, and knows its speed less well.
+    between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9, fault == Fault::Airspeed ? 1.6 : 1.35);
     between("height range, m", w.height.high - w.height.low, 0, 9);
     between("largest bank, deg", std::max(-w.bank.low, w.bank.high), 0, 15);
     between("attitude error, deg", w.attitude_error, 0, 8);

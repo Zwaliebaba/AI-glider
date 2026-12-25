@@ -21,6 +21,7 @@ static const float CIRCLE_BANK = 20 * FLIGHT_PI / 180;
 static const float GUIDED_BANK = 25 * FLIGHT_PI / 180;  // less than the maximum, for gentle turns
 static const float LEVEL_BELOW = 2;  // m
 static const float HOMEWARD = 50 * FLIGHT_PI / 180;
+static const float MARGIN_PER_WIND = 1.5f;  // m for each m/s
 static const float TURN_BACK_MARGIN = 12, TURNED_BACK_MARGIN = 20;  // m
 
 void autopilot_init(Autopilot *a, const ControlConfig *config) {
@@ -207,7 +208,9 @@ static bool turning_back(Autopilot *a) {
     const WayOut way_out = guide_way_out(&a->mission, e, k->max_bank, k->roll_time);
     if (!already) a->turn_back_bank = way_out.bank;
     if (already && !guide_faces(e, a->mission.home.at, HOMEWARD)) return true;
-    return way_out.room < (already ? TURNED_BACK_MARGIN : TURN_BACK_MARGIN);
+    // Gusts grow with the wind and push further than predicted.
+    const float gusts = MARGIN_PER_WIND * hypotf(e->state.wind_north, e->state.wind_east);
+    return way_out.room < gusts + (already ? TURNED_BACK_MARGIN : TURN_BACK_MARGIN);
 }
 
 static void turn_back(Autopilot *a) {

@@ -8,6 +8,7 @@ enum { N = ESTIMATOR_STATES };
 
 enum {
     ALIGN_SAMPLES = 400,
+    SIDESLIP_SAMPLES = 4,
     SENSOR_TIMEOUT_MS = 2000,
     FAILED_AFTER_MS = 2000,  // of continuous disagreement
     FROZEN_SAMPLES = 10,     // real sensors never repeat a reading this often
@@ -33,6 +34,7 @@ static const float GNSS_CLIMB_ERROR = 0.5f;          // m/s
 static const float BAROMETER_ERROR = 0.5f;           // m
 static const float AIRSPEED_ERROR = 0.5f;            // m/s
 static const float SIDESLIP_ERROR = 1.0f;            // m/s
+static const float SIDESLIP_ERROR_ALONE = 10.0f;      // m/s
 static const float COMPASS_ERROR = 10.0f * FLIGHT_PI / 180.0f;
 
 static const float BELIEVABLE = 5.0f;  // times the expected difference
@@ -162,36 +164,6 @@ static void predict_covariance(Estimator *e, const Mat3f *r, Vec3f accel, Vec3f 
     }
 }
 
-void estimator_imu(Estimator *e, const ImuSample *sample, uint32_t now_ms) {
-    e->now_ms = now_ms;
-    const bool repeated = memcmp(sample, &e->last_sample, sizeof *sample) == 0;
-    e->repeated_samples = repeated ? e->repeated_samples + 1 : 0;
-    e->last_sample = *sample;
-    if (!e->aligned) {
-        align(e, sample);
-        refresh(e);
-        return;
-    }
-
-    EstimatorState *s = &e->state;
-    const Vec3f rates = vec3f_sub(sample->gyro, s->gyro_bias);
-    const Vec3f accel = vec3f_sub(sample->accel, s->accel_bias);
-    const Mat3f r = quatf_matrix(s->attitude);
-    predict_covariance(e, &r, accel, rates);
-
-    Vec3f acceleration = to_earth(&r, accel);
-    acceleration.z += FLIGHT_GRAVITY;
-    s->position = vec3f_add(s->position, vec3f_scale(s->velocity, STEP));
-    s->velocity = vec3f_add(s->velocity, vec3f_scale(acceleration, STEP));
-    s->attitude = quatf_turn(s->attitude, vec3f_scale(rates, STEP));
-    e->rates = rates;
-
-    const uint32_t slot = e->past_count++ % ESTIMATOR_HISTORY;
-    e->past_position[slot] = s->position;
-    e->past_velocity[slot] = s->velocity;
-    refresh(e);
-}
-
 // Corrects the state with one number. `slope` tells how that number changes with each error
 // state. Returns false if the reading is too far off to be true.
 static bool correct(Estimator *e, const float slope[N], float difference, float error) {
@@ -228,6 +200,53 @@ static bool correct_one(Estimator *e, int state, float difference, float error) 
     float slope[N] = {0};
     slope[state] = 1;
     return correct(e, slope, difference, error);
+}
+
+// A glider flies nearly straight into its own airflow. That is not a sensor, but it helps to find
+// heading and wind, also when the airspeed tube is blocked.
+static void assume_no_sideslip(Estimator *e) {
+    if (e->air.x < 4) return;
+    const Mat3f now = quatf_matrix(e->state.attitude);
+    float sideways[N] = {0};
+    for (int i = 0; i < 3; ++i) sideways[VELOCITY + i] = now.m[i][1];
+    sideways[ATTITUDE] = e->air.z;
+    sideways[ATTITUDE + 2] = -e->air.x;
+    sideways[WIND] = -now.m[0][1];
+    sideways[WIND + 1] = -now.m[1][1];
+    // Real sideslip lasts longer than noise. Without the tube nothing else corrects the wind, so
+    // trusting this too much would bend it.
+    correct(e, sideways, -e->air.y, e->sensor[SENSOR_AIRSPEED].failed ? SIDESLIP_ERROR_ALONE : SIDESLIP_ERROR);
+}
+
+void estimator_imu(Estimator *e, const ImuSample *sample, uint32_t now_ms) {
+    e->now_ms = now_ms;
+    const bool repeated = memcmp(sample, &e->last_sample, sizeof *sample) == 0;
+    e->repeated_samples = repeated ? e->repeated_samples + 1 : 0;
+    e->last_sample = *sample;
+    if (!e->aligned) {
+        align(e, sample);
+        refresh(e);
+        return;
+    }
+
+    EstimatorState *s = &e->state;
+    const Vec3f rates = vec3f_sub(sample->gyro, s->gyro_bias);
+    const Vec3f accel = vec3f_sub(sample->accel, s->accel_bias);
+    const Mat3f r = quatf_matrix(s->attitude);
+    predict_covariance(e, &r, accel, rates);
+
+    Vec3f acceleration = to_earth(&r, accel);
+    acceleration.z += FLIGHT_GRAVITY;
+    s->position = vec3f_add(s->position, vec3f_scale(s->velocity, STEP));
+    s->velocity = vec3f_add(s->velocity, vec3f_scale(acceleration, STEP));
+    s->attitude = quatf_turn(s->attitude, vec3f_scale(rates, STEP));
+    e->rates = rates;
+
+    const uint32_t slot = e->past_count++ % ESTIMATOR_HISTORY;
+    e->past_position[slot] = s->position;
+    e->past_velocity[slot] = s->velocity;
+    refresh(e);
+    if (e->past_count % SIDESLIP_SAMPLES == 0) assume_no_sideslip(e);
 }
 
 // True if the reading may be used.
@@ -300,18 +319,6 @@ void estimator_airspeed(Estimator *e, float pressure) {
     // A blocked tube does not recover in flight, and its reading would slowly bend the wind.
     SensorHealth *h = &e->sensor[SENSOR_AIRSPEED];
     if (e->now_ms - h->used_ms > FAILED_AFTER_MS) h->failed = true;
-
-    // A glider flies nearly straight into its own airflow. That is not a sensor, but it helps to
-    // find heading and wind.
-    if (e->air.x < 4) return;
-    const Mat3f now = quatf_matrix(e->state.attitude);
-    float sideways[N] = {0};
-    for (int i = 0; i < 3; ++i) sideways[VELOCITY + i] = now.m[i][1];
-    sideways[ATTITUDE] = e->air.z;
-    sideways[ATTITUDE + 2] = -e->air.x;
-    sideways[WIND] = -now.m[0][1];
-    sideways[WIND + 1] = -now.m[1][1];
-    correct(e, sideways, -e->air.y, SIDESLIP_ERROR);
 }
 
 void estimator_compass(Estimator *e, Vec3f field) {

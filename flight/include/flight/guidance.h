@@ -28,7 +28,7 @@ typedef struct {
 } Mission;
 
 #define HOME_RADIUS 30.0f       // m
-#define ROUTE_TO_BORDER 40.0f   // m, room to turn; the waiting circle needs as much
+#define ROUTE_TO_BORDER 50.0f   // m, room to turn; the waiting circle needs as much
 
 // Whether the area has a usable shape and everything else lies well inside it.
 bool mission_valid(const Mission *mission, float min_height, float max_height);
