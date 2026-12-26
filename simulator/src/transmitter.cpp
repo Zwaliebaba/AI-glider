@@ -31,11 +31,16 @@ bool pressed(HWND window, int key) {
 }  // namespace
 
 Transmitter::Transmitter(HWND window) : window_(window) {
-    keyboard_[THROTTLE] = keyboard_[ARM] = keyboard_[AUTOPILOT] = -1;
+    reset_keyboard();
     check(DirectInput8Create(GetModuleHandleW(nullptr), DIRECTINPUT_VERSION, IID_IDirectInput8W,
                              reinterpret_cast<void **>(input_.GetAddressOf()), nullptr),
           "DirectInput8Create");
     find();
+}
+
+void Transmitter::reset_keyboard() {
+    keyboard_[THROTTLE] = keyboard_[ARM] = keyboard_[AUTOPILOT] = -1;
+    keyboard_[TASK] = 0;
 }
 
 void Transmitter::find() {
@@ -99,7 +104,7 @@ Channels Transmitter::read(double seconds, bool ailerons) {
     if (!uses_keyboard() && !read_stick(channels)) {
         // Unplugged: centred sticks and no motor until a transmitter is found again.
         stick_.Reset();
-        keyboard_[THROTTLE] = keyboard_[ARM] = keyboard_[AUTOPILOT] = -1;
+        reset_keyboard();
         channels = keyboard_;
     }
     // Without ailerons the roll stick moves the rudder.

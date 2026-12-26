@@ -70,7 +70,7 @@ public:
     void set_airframe(Airframe airframe);  // also takes the glider back into the hand
 
     void launch();  // throws the glider into the wind
-    void reset();   // back into the pilot's hand, with working sensors
+    void reset();   // back into the pilot's hand, with working sensors and the motor not armed
     void advance(double seconds);
 
     Airframe airframe() const { return airframe_; }

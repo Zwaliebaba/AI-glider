@@ -451,7 +451,8 @@ void Renderer::rectangle(float x, float y, float width, float height, std::uint3
     hud_.insert(hud_.end(), {a, b, c, b, d, c});
 }
 
-void Renderer::text(float x, float y, std::wstring_view line, std::uint32_t color) {
+void Renderer::text(float x, float y, std::wstring_view line, std::uint32_t color, float scale) {
+    const float width = scale * cell_width_, height = scale * cell_height_;
     constexpr float du = 1.0f / kGlyphColumns, dv = static_cast<float>(kGlyphColumns) / kGlyphs;
     x = std::floor(x);
     y = std::floor(y);
@@ -463,12 +464,12 @@ void Renderer::text(float x, float y, std::wstring_view line, std::uint32_t colo
         if (glyph != 0) {
             const float u = static_cast<float>(glyph % kGlyphColumns) * du;
             const float v = static_cast<float>(glyph / kGlyphColumns) * dv;
-            const HudVertex a{x, y, u, v, color}, b{x + cell_width_, y, u + du, v, color};
-            const HudVertex c{x, y + cell_height_, u, v + dv, color};
-            const HudVertex d{x + cell_width_, y + cell_height_, u + du, v + dv, color};
+            const HudVertex a{x, y, u, v, color}, b{x + width, y, u + du, v, color};
+            const HudVertex c{x, y + height, u, v + dv, color};
+            const HudVertex d{x + width, y + height, u + du, v + dv, color};
             hud_.insert(hud_.end(), {a, b, c, b, d, c});
         }
-        x += cell_width_;
+        x += width;
     }
 }
 

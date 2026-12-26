@@ -54,8 +54,7 @@ Flight::Flight(unsigned seed) : sensors_(seed + 1), noise_(seed) {
     config.fallback_us[kRudderServo] = 1520;
     // On the real board this stays off until stage 5.
     config.autopilot_allowed = true;
-    supervisor_init(&supervisor_, &config, now_ms_);
-    crsf_parser_init(&autopilot_parser_);
+    supervisor_.config = config;
     channels_.fill(0);
     channels_[THROTTLE] = channels_[ARM] = channels_[AUTOPILOT] = -1;
     reset();
@@ -68,7 +67,12 @@ void Flight::reset() {
     aircraft_init(&aircraft_, &config);
     aircraft_.state.position = hand_position();
     aircraft_.state.attitude = quat_from_euler(0, deg_to_rad(kThrowPitch), deg_to_rad(heading_));
-    // The glider is switched on again, so its flight computer starts by lying still.
+    controls_ = wanted_ = {};
+    // The glider is switched on again. The supervisor therefore wants to see the arm switch move, and
+    // the flight computer starts by lying still.
+    const SupervisorConfig supervisor = supervisor_.config;
+    supervisor_init(&supervisor_, &supervisor, now_ms_);
+    crsf_parser_init(&autopilot_parser_);
     const ControlConfig control = airframe_ == Airframe::Span50 ? control_50cm_config() : control_easystar_config();
     autopilot_init(&autopilot_, &control);
     if (has_mission_) autopilot_set_mission(&autopilot_, &mission_);
