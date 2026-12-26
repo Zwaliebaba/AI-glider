@@ -1,6 +1,6 @@
 # Simulator
 
-Fly a 50 cm glider on a Windows PC with your own transmitter. It stands in for the [Ranger 600](../Design/small-glider.md), which has nearly the same speed, until that one has been measured. The sticks go through the [supervisor software](../supervisor/README.md) that will run on board 1, so arming, radio loss and fallback behave as they will in the air. The auto switch hands control to the [flight software](../flight/README.md) of board 2, which flies on simulated sensors.
+Fly the [Ranger 600](../Design/small-glider.md) on a Windows PC with your own transmitter. **Only its looks are a Ranger so far:** it still flies like a 50 cm glider of our own design, which has nearly the same speed, until the real one has been measured. The sticks go through the [supervisor software](../supervisor/README.md) that will run on board 1, so arming, radio loss and fallback behave as they will in the air. The auto switch hands control to the [flight software](../flight/README.md) of board 2, which flies on simulated sensors.
 
 ![Chase view](picture.png)
 
@@ -16,7 +16,7 @@ Build as described in the [main README](../README.md), then run `build\simulator
 | Key | Action |
 | --- | --- |
 | Space, R | Throw the glider; take it back in the hand, with all sensors working |
-| P | Switch between the 50 cm glider and the EasyStar 3, the bought test aircraft |
+| P | Switch between the Ranger 600 and the EasyStar 3, the bought test aircraft |
 | V | From your position, or from behind the glider |
 | G | Wind: calm, 2, 4 or 6 m/s, always from the north |
 | U | Rising air: none, 1 or 2 m/s, over the whole field |
@@ -33,7 +33,7 @@ Build as described in the [main README](../README.md), then run `build\simulator
 
 ## Transmitter setup
 
-Channels: 1 roll, 2 pitch, 3 throttle, 4 yaw, 5 arm, 6 autopilot, 7 task for a switch with three positions. The 50 cm glider has no ailerons, so there the roll stick moves the rudder. On the EasyStar 3 it moves only the ailerons, as on the real aircraft. If a bar moves the wrong way, reverse that channel in the transmitter: roll right, pitch forward, throttle up and yaw right must all move a bar to the right.
+Channels: 1 roll, 2 pitch, 3 throttle, 4 yaw, 5 arm, 6 autopilot, 7 task for a switch with three positions. The flight model behind the Ranger 600 has no ailerons, so there the roll stick moves the rudder, and the ailerons you see stand still. On the EasyStar 3 it moves only the ailerons, as on the real aircraft. If a bar moves the wrong way, reverse that channel in the transmitter: roll right, pitch forward, throttle up and yaw right must all move a bar to the right.
 
 Full rudder ends in a spiral dive within seconds, as the flight model predicts. Start with small movements.
 
@@ -80,6 +80,7 @@ No glider is built quite straight. In the tests the wings are twisted by half a 
 - The propeller follows a simple law: thrust grows with the square of its speed. The battery follows a typical discharge curve.
 - What counts as a clean or rough landing, or as a crash, is a guess.
 - The sensors have typical noise and delays; the real chips are not chosen yet.
+- The Ranger 600 is drawn 60 cm wide and 52 cm long, but touches the ground as the 50 cm glider it flies like. After a steep or crooked landing its nose or a wing tip can stick into the grass. Its flight logs are still called `50 cm`.
 - Wind is the same over the whole glider, so a gust does not tip one wing.
 - Rising air covers the whole field. Real thermals are small, so a glider flies out of them.
 - If the computer cannot keep up, the flight runs in slow motion. The screen then says so.
@@ -92,6 +93,7 @@ No glider is built quite straight. In the tests the wings are twisted by half a 
 - `src/noise.h`: random numbers that are the same with every compiler, so a seed always means the same flight
 - `src/recorder.cpp`: writes the flight logs. Tested by `tests/recorder_test.cpp`
 - `src/scene.cpp`: shapes and cameras
+- `src/ranger.cpp`: the shape and paint of the Ranger 600, fitted to a photograph
 - `src/renderer.cpp`, `src/shaders.h`: Direct3D 12
 - `src/transmitter.cpp`: USB transmitter and keyboard
 - `src/main.cpp`: window, instruments and main loop
