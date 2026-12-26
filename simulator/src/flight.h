@@ -6,12 +6,15 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <utility>
+#include <vector>
 
 extern "C" {
 #include "sim/aircraft.h"
 #include "supervisor/supervisor.h"
 }
 
+#include "camera.h"
 #include "sensors.h"
 
 // Transmitter channels from -1 to 1, in the order the supervisor expects.
@@ -27,6 +30,9 @@ enum class Airframe { Span50, EasyStar };
 // A route of four waypoints inside an area of 260 by 240 m, all in sight of the pilot.
 Mission example_mission();
 
+// The same area, but the route goes low between the trees. Home stays high.
+Mission low_mission();
+
 // How the glider came down. A rough landing may leave a dent, a crash means repairs.
 struct Touchdown {
     double sink = 0;          // m/s
@@ -35,6 +41,7 @@ struct Touchdown {
     bool wing_tip_first = false;
     bool hard = false;  // sank too fast for a clean landing
     bool fast = false;
+    bool in_the_air = false;  // hit an obstacle, not the ground
     bool rough() const { return wing_tip_first || hard || fast; }
 };
 
@@ -62,6 +69,15 @@ public:
     void set_fallback(int servo, std::uint16_t us) { supervisor_.config.fallback_us[servo] = us; }
 
     void set_fault(Fault fault) { sensors_.set_fault(fault); }
+
+    // What stands in the field. The glider can hit it, and sees it with its camera.
+    void set_obstacles(std::vector<Obstacle> obstacles) { obstacles_ = std::move(obstacles); }
+    const std::vector<Obstacle> &obstacles() const { return obstacles_; }
+
+    // Without a camera the autopilot does not know about obstacles.
+    void set_camera(bool on) { camera_on_ = on; }
+    ForwardCamera &camera() { return camera_; }
+    const ForwardCamera &camera() const { return camera_; }
 
     // The software keeps this over a reset, as if it were stored on board. Returns whether it is valid.
     bool set_mission(const Mission &mission);
@@ -101,7 +117,9 @@ private:
     void step_throw();
     void step_slide();
     void step_wind();
+    std::array<Vec3, 5> outline() const;
     void check_ground();
+    void check_obstacles();
 
     Aircraft aircraft_{};
     Supervisor supervisor_{};
@@ -109,6 +127,9 @@ private:
     CrsfParser autopilot_parser_{};
     Autopilot autopilot_{};
     Sensors sensors_;
+    ForwardCamera camera_;
+    bool camera_on_ = false;
+    std::vector<Obstacle> obstacles_;
     Vec3 throw_velocity_{0, 0, 0};  // when it leaves the hand
     Controls wanted_{}, controls_{};  // what the servos are told, and where they are
     Channels channels_{};

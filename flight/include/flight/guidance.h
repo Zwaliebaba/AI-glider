@@ -49,8 +49,16 @@ float guide_distance(GroundPoint from, GroundPoint to);
 // The bank in rad, right wing down is positive. The caller limits it. The roll time is how long
 // this glider needs to reach a bank.
 float guide_to(const Estimator *e, GroundPoint to, float roll_time);
-float guide_along(const Estimator *e, GroundPoint from, GroundPoint to, float roll_time);
 float guide_circle(const Estimator *e, GroundPoint centre, float radius, float roll_time);  // clockwise
+
+// To follow a line, fly to this point. It moves along the line, ahead of the glider.
+GroundPoint guide_aim(const Estimator *e, GroundPoint from, GroundPoint to);
+
+// The direction in rad to a point, over the ground.
+float guide_course(const Estimator *e, GroundPoint to);
+
+// The heading in rad that makes the glider move along this course over the ground, in the present wind.
+float guide_heading(const Estimator *e, float course);
 
 // Whether the glider moves towards this point, give or take an angle in rad.
 bool guide_faces(const Estimator *e, GroundPoint to, float within);

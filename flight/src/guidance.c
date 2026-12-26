@@ -89,32 +89,39 @@ WayOut guide_way_out(const Mission *m, const Estimator *e, float bank, float rol
     return best;
 }
 
+float guide_heading(const Estimator *e, float course) {
+    const float side_wind = e->state.wind_east * cosf(course) - e->state.wind_north * sinf(course);
+    return course - asinf(limit(side_wind / safe_airspeed(e), -0.9f, 0.9f));
+}
+
 // Points the nose so far into the wind that the glider moves along the course.
 static float steer(const Estimator *e, float course, float turn_rate, float roll_time) {
     const float airspeed = safe_airspeed(e);
-    const float side_wind = e->state.wind_east * cosf(course) - e->state.wind_north * sinf(course);
-    const float heading = course - asinf(limit(side_wind / airspeed, -0.9f, 0.9f));
     // The present turn goes on until the glider has rolled, so aim from where that ends.
     const float turning = FLIGHT_GRAVITY * tanf(limit(e->roll, -1, 1)) / airspeed;
-    float error = wrap_angle(heading - e->yaw - (turning - turn_rate) * roll_time);
+    float error = wrap_angle(guide_heading(e, course) - e->yaw - (turning - turn_rate) * roll_time);
     // Halfway around, noise could change the shortest side again and again. Keep turning.
     if (fabsf(error) > radians(150) && fabsf(e->roll) > radians(5) && error * e->roll < 0) error = -error;
     return atanf(airspeed * (TURN_GAIN * error + turn_rate) / FLIGHT_GRAVITY);
 }
 
-float guide_to(const Estimator *e, GroundPoint to, float roll_time) {
+float guide_course(const Estimator *e, GroundPoint to) {
     const GroundPoint d = between(guide_position(e), to);
-    return steer(e, atan2f(d.east, d.north), 0, roll_time);
+    return atan2f(d.east, d.north);
 }
 
-float guide_along(const Estimator *e, GroundPoint from, GroundPoint to, float roll_time) {
+float guide_to(const Estimator *e, GroundPoint to, float roll_time) {
+    return steer(e, guide_course(e, to), 0, roll_time);
+}
+
+GroundPoint guide_aim(const Estimator *e, GroundPoint from, GroundPoint to) {
     const GroundPoint leg = between(from, to);
     const float size = length(leg);
-    if (size < 1) return guide_to(e, to, roll_time);
+    if (size < 1) return to;
     const float flown = dot(between(from, guide_position(e)), leg) / size;
     const float aim = (flown + LOOK_AHEAD_S * safe_airspeed(e)) / size;
     const GroundPoint ahead = {from.north + aim * leg.north, from.east + aim * leg.east};
-    return guide_to(e, ahead, roll_time);
+    return ahead;
 }
 
 float guide_circle(const Estimator *e, GroundPoint centre, float radius, float roll_time) {
@@ -128,8 +135,7 @@ float guide_circle(const Estimator *e, GroundPoint centre, float radius, float r
 }
 
 bool guide_faces(const Estimator *e, GroundPoint to, float within) {
-    const GroundPoint d = between(guide_position(e), to);
-    return fabsf(wrap_angle(atan2f(d.east, d.north) - atan2f(e->state.velocity.y, e->state.velocity.x))) < within;
+    return fabsf(wrap_angle(guide_course(e, to) - atan2f(e->state.velocity.y, e->state.velocity.x))) < within;
 }
 
 bool guide_leg_done(const Estimator *e, GroundPoint from, GroundPoint to) {

@@ -48,6 +48,10 @@ void flight_log(const Autopilot *a, LogField field, void *context) {
 
     field(context, "task", (float)a->task, 0);
     field(context, "next_point", (float)a->next_point, 0);
+    field(context, "camera_sees", obstacles_can_see(&a->obstacles, e->now_ms) ? 1.0f : 0.0f, 0);
+    field(context, "detour", a->detour.needed ? 1.0f : 0.0f, 0);
+    field(context, "free_time_s", a->detour.free_time, 2);
+    field(context, "obstacle_m", fminf(obstacles_room(&a->obstacles, guide_position(e)), 99), 1);
     field(context, "target_bank_deg", degrees(a->target.bank), 1);
     field(context, "target_height_m", a->target.height, 2);
     field(context, "target_speed_m_s", a->target.speed, 2);

@@ -8,6 +8,7 @@ enum { STATUS_MODE = 3, STATUS_ARMED = 4, STATUS_RADIO = 8, STATUS_MOTOR_LOCKED 
 
 enum { LANDED_AFTER_MS = 2000 };
 enum { STICK_REST = 220, STICK_REST_MS = 500 };  // raw units, a quarter of the travel
+enum { DETOUR_PERIOD_MS = 50 };
 enum { SWITCH_HIGH_US = 1700, SWITCH_LOW_US = 1300 };
 
 // Without a radio: how long the motor may run, and how long to wait at home for the pilot.
@@ -28,6 +29,7 @@ void autopilot_init(Autopilot *a, const ControlConfig *config) {
     memset(a, 0, sizeof *a);
     estimator_init(&a->estimator);
     control_init(&a->controller, config);
+    obstacles_init(&a->obstacles);
     crsf_parser_init(&a->parser);
     a->status = AUTOPILOT_ALIGNING;
 }
@@ -46,6 +48,12 @@ static float stick(const Autopilot *a, int channel) {
     return fabsf(value) < STICK_CENTRE ? 0 : limit(value, -1, 1);
 }
 
+// The steepest bank when there is no obstacle to avoid.
+static float gentle_bank(const Autopilot *a) {
+    const float max_bank = a->controller.config.max_bank;
+    return obstacles_camera(&a->obstacles) ? fminf(CAMERA_BANK, max_bank) : max_bank;
+}
+
 // Takes the present bank and height as target. A glider that is nearly level becomes level.
 static void take_control(Autopilot *a) {
     const Estimator *e = &a->estimator;
@@ -58,6 +66,8 @@ static void take_control(Autopilot *a) {
     a->moved_ms = e->now_ms;
     a->task = TASK_HOLD;
     a->sticks_took_over = a->lost = false;
+    a->detour.needed = a->blind = false;
+    a->detour.bank = 0;
 }
 
 // The pilot may have trimmed the sticks, or still hold one while switching over. They count only
@@ -118,6 +128,13 @@ static bool knows_position(const Autopilot *a) { return estimator_sensor_ok(&a->
 
 static float circle_bank(const Autopilot *a) { return a->target.bank < 0 ? -CIRCLE_BANK : CIRCLE_BANK; }
 
+// The same, but remembers the path, so that it can be tried for obstacles.
+static void fly_to(Autopilot *a, GroundPoint to) {
+    a->wanted.straight = true;
+    a->wanted.course = guide_course(&a->estimator, to);
+    a->target.bank = guide_to(&a->estimator, to, a->controller.config.roll_time);
+}
+
 static void start_leg(Autopilot *a, int point) {
     a->next_point = point % a->mission.route_count;
     a->leg_start = guide_position(&a->estimator);
@@ -139,7 +156,7 @@ static void fly_route(Autopilot *a) {
         a->retried_point = -1;
         to = &m->route[a->next_point];
     }
-    a->target.bank = guide_along(&a->estimator, a->leg_start, to->at, a->controller.config.roll_time);
+    fly_to(a, guide_aim(&a->estimator, a->leg_start, to->at));
     change_height(a, to->height);
 }
 
@@ -149,6 +166,8 @@ static bool near_home(const Autopilot *a) {
 
 static void fly_home(Autopilot *a) {
     const Waypoint *home = &a->mission.home;
+    fly_to(a, home->at);
+    a->wanted.straight = !near_home(a);  // then along the circle
     a->target.bank = guide_circle(&a->estimator, home->at, HOME_RADIUS, a->controller.config.roll_time);
     // It does not come down on the way, because it does not know what stands there.
     change_height(a, near_home(a) ? home->height : fmaxf(a->target.height, home->height));
@@ -209,7 +228,7 @@ static bool turning_back(Autopilot *a) {
     const Estimator *e = &a->estimator;
     const ControlConfig *k = &a->controller.config;
     const bool already = a->task == TASK_TURN_BACK;
-    const WayOut way_out = guide_way_out(&a->mission, e, k->max_bank, k->roll_time);
+    const WayOut way_out = guide_way_out(&a->mission, e, gentle_bank(a), k->roll_time);
     if (!already) a->turn_back_bank = way_out.bank;
     if (already && !guide_faces(e, a->mission.home.at, HOMEWARD)) return true;
     // Gusts grow with the wind and push further than predicted.
@@ -221,8 +240,42 @@ static void turn_back(Autopilot *a) {
     const GroundPoint home = a->mission.home.at;
     // The same way round until it faces home, or it could sway between two borders in a corner.
     if (guide_faces(&a->estimator, home, HOMEWARD)) a->turn_back_bank = 0;
-    a->target.bank = a->turn_back_bank != 0 ? a->turn_back_bank
-                                            : guide_to(&a->estimator, home, a->controller.config.roll_time);
+    fly_to(a, home);
+    if (a->turn_back_bank != 0) a->target.bank = a->turn_back_bank;
+}
+
+// Without a picture it must not fly low. It climbs in a circle, because it knows that place best.
+static void climb_blind(Autopilot *a, float height_before) {
+    if (a->target.height < AUTOPILOT_BLIND_HEIGHT) {
+        a->target.height = height_before;
+        change_height(a, AUTOPILOT_BLIND_HEIGHT);
+    }
+    const float enough = AUTOPILOT_BLIND_HEIGHT - (a->blind ? 2.0f : 5.0f);
+    a->blind = estimator_height(&a->estimator) < enough;
+    if (!a->blind) return;
+    a->target.bank = circle_bank(a);
+    a->wanted.straight = false;
+}
+
+static void avoid_obstacles(Autopilot *a) {
+    const Estimator *e = &a->estimator;
+    const ControlConfig *k = &a->controller.config;
+    a->target.bank = limit(a->target.bank, -gentle_bank(a), gentle_bank(a));
+    if (!obstacles_camera(&a->obstacles) || !knows_position(a)) {
+        a->detour.needed = false;
+        return;
+    }
+    if (e->now_ms - a->detour_ms >= DETOUR_PERIOD_MS) {
+        a->detour_ms = e->now_ms;
+        a->wanted.bank = a->target.bank;
+        a->wanted.now = a->task == TASK_TURN_BACK;
+        a->detour = obstacles_detour(&a->obstacles, a->has_mission ? &a->mission : NULL, e, k, &a->wanted, &a->detour);
+    }
+    a->target.bank = a->detour.bank;
+    if (!a->detour.needed) return;
+    // Once it turns to that side, the way back into the area also goes round there, or the two would
+    // never agree.
+    if (a->turn_back_bank * a->detour.bank < 0 && e->roll * a->detour.bank > 0 && fabsf(e->roll) > radians(10)) a->turn_back_bank = -a->turn_back_bank;
 }
 
 static void set_target(Autopilot *a) {
@@ -241,6 +294,10 @@ static void set_target(Autopilot *a) {
     if (before == TASK_DESCEND && task != TASK_DESCEND) {
         a->target.height = limit(estimator_height(&a->estimator), AUTOPILOT_MIN_HEIGHT, AUTOPILOT_MAX_HEIGHT);
     }
+    const float height_before = a->target.height;
+    a->wanted.straight = false;
+    // In hold mode it flies straight on after a detour, as after the border.
+    if (task == TASK_HOLD && a->detour.needed) a->target.bank = 0;
     switch (task) {
         case TASK_HOLD:
             if (before == TASK_TURN_BACK) a->target.bank = 0;
@@ -261,6 +318,10 @@ static void set_target(Autopilot *a) {
         case TASK_NO_POSITION: a->target.bank = circle_bank(a); break;
         case TASK_DESCEND: descend(a); break;
     }
+    const bool seeing = !obstacles_camera(&a->obstacles) || obstacles_can_see(&a->obstacles, a->estimator.now_ms);
+    if (seeing || task == TASK_DESCEND) a->blind = false;
+    else climb_blind(a, height_before);
+    avoid_obstacles(a);
     const float max_bank = a->controller.config.max_bank;
     a->target.bank = limit(a->target.bank, -max_bank, max_bank);
 }
@@ -278,6 +339,8 @@ void autopilot_imu(Autopilot *a, const ImuSample *sample, uint32_t now_ms) {
     const bool motor = a->motor_available && a->task != TASK_DESCEND;
     a->output = control_update(&a->controller, &a->estimator, &a->target, motor);
 }
+
+void autopilot_obstacles(Autopilot *a, const ObstacleScan *scan) { obstacles_scan(&a->obstacles, scan); }
 
 void autopilot_supervisor_byte(Autopilot *a, uint8_t byte) {
     CrsfFrame frame;

@@ -1,10 +1,10 @@
-add_library(glider_flight STATIC src/flight.cpp src/recorder.cpp src/sensors.cpp)
+add_library(glider_flight STATIC src/camera.cpp src/flight.cpp src/obstacle.cpp src/recorder.cpp src/sensors.cpp)
 target_include_directories(glider_flight PUBLIC src)
 if(MSVC)
   # Its replacements for functions such as localtime do not exist elsewhere.
   target_compile_definitions(glider_flight PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif()
-target_link_libraries(glider_flight PUBLIC glider_sim supervisor_logic flight_software PRIVATE glider_warnings)
+target_link_libraries(glider_flight PUBLIC glider_sim supervisor_logic flight_software vision_software PRIVATE glider_warnings)
 
 add_executable(flight_test tests/flight_test.cpp)
 target_link_libraries(flight_test PRIVATE glider_flight glider_warnings)
@@ -21,6 +21,15 @@ add_test(NAME recorder_test COMMAND recorder_test)
 add_executable(mission_test tests/mission_test.cpp)
 target_link_libraries(mission_test PRIVATE glider_flight glider_warnings)
 add_test(NAME mission_test COMMAND mission_test)
+
+add_executable(obstacle_test tests/obstacle_test.cpp)
+target_link_libraries(obstacle_test PRIVATE glider_flight glider_warnings)
+add_test(NAME obstacle_test COMMAND obstacle_test)
+
+# Takes minutes, so it is no test.
+find_package(Threads REQUIRED)
+add_executable(obstacle_study tests/obstacle_study.cpp)
+target_link_libraries(obstacle_study PRIVATE glider_flight glider_warnings Threads::Threads)
 
 if(WIN32)
   add_executable(simulator WIN32 src/main.cpp src/ranger.cpp src/renderer.cpp src/scene.cpp src/transmitter.cpp)
