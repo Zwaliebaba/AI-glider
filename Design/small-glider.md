@@ -56,7 +56,7 @@ Climbing takes about 3 A from one cell, which a small brushless motor can handle
 
 ## One board of 35 × 22 mm
 
-**All computers fit on one board of about 4 g, half the area of the two boards we planned before and slightly smaller than the all-in-one unit of a small bought aircraft.** Stefan chose this version on 25 December 2026. The sizes come from adding up part areas, not from a finished layout.
+**All computers fit on one board of about 4 g, half the area of the two boards we planned before and slightly smaller than the all-in-one unit of a small bought aircraft.** Stefan chose this version on 25 December 2026. The sizes in the table come from adding up part areas. For version C we also [placed the real parts](small-board/README.md) on 26 December: they fit, but it is not certain yet that all connections do.
 
 ![The boards at the same scale](electronics-size.png)
 
@@ -69,14 +69,14 @@ Climbing takes about 3 A from one cell, which a small brushless motor can handle
 | E. D with the finest chip packages | 28 × 22 | 616 | 3.2 g | As D; laser-drilled holes, which make the board more expensive |
 | F. C with radio receiver and motor controller | 42 × 22 | 924 | 4.8 g | Larger board, motor noise beside the sensors, saves only about 1 g elsewhere |
 
-The parts cover about half of both sides in versions B to F.
+By that estimate the parts cover about half of both sides in versions B to F. The trial placement of version C comes to 57% and 54%, because its plugs are larger than estimated.
 
 **Where the space goes.** The processors are not the problem. Cable plugs, resistors and capacitors, voltage converters and the GNSS receiver take most of it. Version C is smaller through these changes:
 
 - Resistors and capacitors of 0.6 × 0.3 mm (size 0201) instead of larger ones. JLCPCB [places them](https://jlcpcb.com/capabilities/pcb-assembly-capabilities).
-- Memory chips of 4 × 4 mm instead of 6 × 8 mm. Two chips of 16 MB hold about 90 minutes of flight log at 6 kB/s, so logging becomes coarser.
+- Smaller memory chips: 4 × 4 mm for the flight log and 6 × 5 mm for the vision program. The log chip of 16 MB holds 44 minutes at 6 kB/s, or 67 minutes at 4 kB/s.
 - Fewer plugs: one board needs no cable between computer and supervisor. Everything outside the board still plugs in, so nobody has to solder.
-- Smaller converters, and pads for a test clamp instead of separate test points.
+- Smaller converters, and one flat cable to program all three processors instead of separate plugs.
 
 **What stays.** The supervisor keeps its own processor and its own power supply on its own part of the board, so a software crash cannot take manual control away. A short circuit or broken board now can. The cable between the boards disappears as a weak point.
 
@@ -97,7 +97,7 @@ The parts cover about half of both sides in versions B to F.
 
 ## Order of work
 
-1. Buy a [Ranger 600](https://www.volantexrc.eu/volantexrc-ranger600-stunt-4ch-remote-control-plane-with-gyro-761-2swrb2-rtf-white-p-408.html), €92.85 with transmitter, weigh and measure it. This can happen now.
+1. Buy a [Ranger 600](https://www.volantexrc.eu/volantexrc-ranger600-stunt-4ch-remote-control-plane-with-gyro-761-2swrb2-rtf-white-p-408.html), €92.85 with transmitter. Stefan chose on 26 December to order it now. Then [weigh and measure it](measurements.md).
 2. Boards 1 and 2, tested in the EasyStar 3. [Board 2](board2-flight-vision/README.md) combines flight and vision and already uses the chips meant for this board, the vision chip in a larger package.
 3. The 35 × 22 mm board, in an outline that fits the measured shell.
 4. Strip the shell, fit motor, battery and board, and balance it.
