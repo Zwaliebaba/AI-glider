@@ -9,6 +9,13 @@ static const float MAX_PITCH_TARGET_RATE = 40 * FLIGHT_PI / 180;  // rad/s
 static const float MAX_PITCH_RATE = 60 * FLIGHT_PI / 180;
 static const float MAX_ROLL_RATE = 45 * FLIGHT_PI / 180;
 static const float WITHOUT_TUBE = 0.15f;  // extra speed, as a share of cruise speed
+// In air that rises too fast for a stopped motor it flies up to this much faster. That more than
+// doubles the sink. Circling steeply adds only a tenth of that, and stays in the rising air.
+static const float HURRY_SPEED = 0.6f;      // as a share of cruise speed
+static const float HURRY_HEIGHT = 5.0f;     // m above the target
+static const float HURRY_FULLY = 10.0f;     // m higher still
+static const float HURRY_SINK = 0.5f;       // m/s that it wants to come down at least
+static const float HURRY_CHANGE = 0.1f;     // per second at most
 static const float ROLL_SUM_LIMIT = 0.3f;  // rad/s
 // More would stall the wing tip whose aileron goes down, and that wing then drops.
 static const float MAX_AILERON = 0.4f;
@@ -55,6 +62,7 @@ void control_engage(Controller *c, const Estimator *e) {
     c->pitch_target = e->pitch;
     c->speed_filtered = estimator_airspeed_now(e);
     c->speed_rate = 0;
+    c->hurry = 0;
 }
 
 static float toward(float value, float goal, float step) {
@@ -72,7 +80,8 @@ ControlOutput control_update(Controller *c, const Estimator *e, const ControlTar
     const float wind = sqrtf(e->state.wind_north * e->state.wind_north + e->state.wind_east * e->state.wind_east);
     // Without the airspeed tube the speed is only known as well as the wind is.
     const float unsure = estimator_sensor_ok(e, SENSOR_AIRSPEED) ? 0 : WITHOUT_TUBE * k->cruise_speed;
-    const float speed_target = target->speed / sqrtf(cosf(limit(e->roll, -1.0f, 1.0f))) + 0.15f * limit(wind, 0, 8) + unsure;
+    const float speed_target = target->speed / sqrtf(cosf(limit(e->roll, -1.0f, 1.0f))) + 0.15f * limit(wind, 0, 8) + unsure +
+                               HURRY_SPEED * k->cruise_speed * c->hurry;
 
     // Smooths gusts out of the speed.
     c->speed_rate = (speed - c->speed_filtered) / 0.4f;
@@ -96,6 +105,11 @@ ControlOutput control_update(Controller *c, const Estimator *e, const ControlTar
     } else if ((throttle < 1 || missing_climb < 0) && (throttle > 0 || missing_climb > 0)) {
         c->throttle_sum = limit(c->throttle_sum + 0.3f * k->throttle_per_climb * missing_climb * STEP, -0.5f, 0.5f);
     }
+
+    const float hurry_change = throttle <= 0 ? 0.2f * (HURRY_SINK - e->state.velocity.z) : -HURRY_CHANGE;
+    // Close to the target, or to the ground, it is back at its normal speed.
+    const float most = limit((estimator_height(e) - target->height - HURRY_HEIGHT) / HURRY_FULLY, 0, 1);
+    c->hurry = limit(c->hurry + limit(hurry_change, -HURRY_CHANGE, HURRY_CHANGE) * STEP, 0, most);
 
     // The surfaces work better at speed, so they then move less.
     const float ratio = k->cruise_speed / safe_speed;

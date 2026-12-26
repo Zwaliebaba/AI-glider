@@ -45,6 +45,7 @@ typedef struct {
     double inner_dihedral;      // rad, root to half of each wing
     double outer_dihedral;      // rad, upturned tips
     double wing_incidence;      // rad
+    double wing_twist;          // rad, left wing minus right: a crooked glider rolls right
     double wing_ahead_of_cg;    // m, quarter chord to centre of gravity
     double max_lift;            // wing lift coefficient at the stall
     double wing_profile_drag;   // at Reynolds number 50k
@@ -55,6 +56,7 @@ typedef struct {
     double horizontal_tail_area;    // m^2
     double vertical_tail_area;      // m^2
     double tail_incidence;          // rad
+    double fin_angle;               // rad, front edge to the right: a crooked glider yaws right
     double control_effectiveness;   // angle-of-attack change per deflection
     double max_deflection;          // rad
 

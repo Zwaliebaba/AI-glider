@@ -1,7 +1,8 @@
 // Holds bank, height and airspeed with the control surfaces and the motor.
 //
 // Speed is held with the nose and height with the motor. A glider whose motor stops then sinks
-// at a safe speed by itself, instead of pulling the nose up until it stalls.
+// at a safe speed by itself, instead of pulling the nose up until it stalls. In rising air a stopped
+// motor is not enough to come down; then it flies faster, because a fast glider sinks more.
 #ifndef FLIGHT_CONTROL_H
 #define FLIGHT_CONTROL_H
 
@@ -44,6 +45,7 @@ typedef struct {
     float pitch_sum, elevator_sum, roll_sum, throttle_sum;  // what lasting errors have taught
     float pitch_target;                                      // rad
     float speed_filtered, speed_rate;
+    float hurry;  // 0..1, extra speed to come down through rising air
 } Controller;
 
 void control_init(Controller *c, const ControlConfig *config);

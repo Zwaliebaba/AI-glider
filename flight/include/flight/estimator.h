@@ -40,7 +40,8 @@ typedef struct {
     bool seen;
     bool failed;              // disagreed too long; ignored until the next start
     uint32_t used_ms;         // last reading that was believed
-    uint32_t received_ms;     // last reading at all
+    uint32_t received_ms;     // last new reading
+    uint32_t repeats;         // how often the latest reading came again, exactly the same
 } SensorHealth;
 
 typedef struct {
@@ -93,6 +94,7 @@ void estimator_airspeed(Estimator *e, float pressure);         // Pa, tube minus
 void estimator_compass(Estimator *e, Vec3f field);             // body axes, any unit
 
 // Whether the sensor delivered a believable reading during the last two seconds.
+// A sensor that keeps repeating exactly the same number counts as silent.
 bool estimator_sensor_ok(const Estimator *e, Sensor sensor);
 
 // Whether attitude, height and airspeed are good enough to fly on.

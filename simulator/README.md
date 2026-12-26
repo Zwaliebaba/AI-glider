@@ -19,19 +19,21 @@ Build as described in the [main README](../README.md), then run `build\simulator
 | P | Switch between the 50 cm glider and the EasyStar 3, the bought test aircraft |
 | V | From your position, or from behind the glider |
 | G | Wind: calm, 2, 4 or 6 m/s, always from the north |
+| U | Rising air: none, 1 or 2 m/s, over the whole field |
+| Q, E | Before the throw: turn yourself left or right, 45° at a time |
 | T | Switch the radio link off and on |
 | K | Keyboard instead of the transmitter |
 | Arrows, W, S | Keyboard: steer, more and less motor |
 | F1 | Keyboard: arm switch, channel 5 |
 | F | Keyboard: auto switch, channel 6 |
 | M, H | Keyboard: channel 7, fly the route or fly home; press again to stop |
-| B | Break one sensor after the other |
+| B | Break one sensor after the other: silent, blocked, or stuck at its last reading |
 | L | Show the log of the latest flight in its folder |
 | Shift + arrows, N | Keyboard: move the neutral position (trim); clear the trim |
 
 ## Transmitter setup
 
-Channels: 1 roll, 2 pitch, 3 throttle, 4 yaw, 5 arm, 6 autopilot, 7 task for a switch with three positions. The 50 cm glider has no ailerons, so the simulator adds the roll stick to the rudder. On the EasyStar 3 that stick moves ailerons and rudder together. If a bar moves the wrong way, reverse that channel in the transmitter: roll right, pitch forward, throttle up and yaw right must all move a bar to the right.
+Channels: 1 roll, 2 pitch, 3 throttle, 4 yaw, 5 arm, 6 autopilot, 7 task for a switch with three positions. The 50 cm glider has no ailerons, so there the roll stick moves the rudder. On the EasyStar 3 it moves only the ailerons, as on the real aircraft. If a bar moves the wrong way, reverse that channel in the transmitter: roll right, pitch forward, throttle up and yaw right must all move a bar to the right.
 
 Full rudder ends in a spiral dive within seconds, as the flight model predicts. Start with small movements.
 
@@ -59,18 +61,27 @@ With centred sticks a glider keeps its **speed**, not its height: more motor mak
 
 With a transmitter, use its own trim buttons. Changing glider clears the keyboard trim.
 
+## A crooked glider
+
+No glider is built quite straight. In the tests the wings are twisted by half a degree and the fin is turned by one degree. The test first trims that glider in flight, copies the trimmed servo pulse into the supervisor, and then takes the radio away. Both gliders come down in a gentle turn that way.
+
+**Without that trim the EasyStar 3 does not.** An aileron that is off by 5 µs already gives 23° of bank instead of 17°, 10 µs gives about 31° and a hard landing, 20 µs about 45°. The [supervisor's README](../supervisor/README.md) says how to set the pulses.
+
 ## Limits
 
 - The flight model has not been compared with a real flight. Stage 3, the flying logger, provides that data.
 - For the EasyStar 3, only mass, span, wing area and motor current come from the maker. The rest is estimated. Its high motor pushes the nose down when you add power; the model leaves that out.
 - The sensors have typical noise and delays; the real chips are not chosen yet.
 - Wind is the same over the whole glider, so a gust does not tip one wing.
-- The glider stops where it first touches the ground. Trees are scenery and cannot be hit.
+- Rising air covers the whole field. Real thermals are small, so a glider flies out of them.
+- If the computer cannot keep up, the flight runs in slow motion. The screen then says so.
+- The glider slides to a stop on its belly from where it first touches the ground, and does not bounce or tip over. Trees are scenery and cannot be hit.
 
 ## Code
 
 - `src/flight.cpp`: one flight without graphics: glider, both computers, wind and ground. Tested by `tests/flight_test.cpp`
 - `src/sensors.cpp`: imitates the sensors of board 2, with noise, delays and faults. Tested by `tests/autopilot_test.cpp` and `tests/mission_test.cpp`
+- `src/noise.h`: random numbers that are the same with every compiler, so a seed always means the same flight
 - `src/recorder.cpp`: writes the flight logs. Tested by `tests/recorder_test.cpp`
 - `src/scene.cpp`: shapes and cameras
 - `src/renderer.cpp`, `src/shaders.h`: Direct3D 12

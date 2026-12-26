@@ -40,12 +40,14 @@ Channel 7 chooses what auto does:
 
 | Failure | What happens |
 | --- | --- |
-| Satellite navigation, airspeed, barometer or compass | It flies on with the others. Without airspeed it flies 15% faster, because it then knows its speed less well |
+| Satellite navigation, airspeed, barometer or compass is silent, or keeps repeating one reading | It flies on with the others. Without airspeed it flies 15% faster, because it then knows its speed less well |
 | Satellite navigation and airspeed, or satellite navigation and barometer | It reports a fault. The supervisor stops the motor and holds a gentle turn until you move a stick |
 | Inertial sensor | The same, within 0.1 seconds |
 | Radio | It flies home, circles there for 20 seconds and then circles down with the motor off. The motor stops at the latest after 150 seconds |
 | Radio and satellite navigation | It circles down where it is, with the motor off |
 | Satellite navigation on a route | It circles at the same height and drifts with the wind until the position returns. **It cannot guard the border meanwhile** |
+
+**Rising air.** When the motor is off and the glider is still too high, it flies up to 60% faster, because a fast glider sinks more: about 2.3 m/s instead of 0.9. It slows down again near its target height or the ground. Air that rises faster than 2 m/s over a large area can still carry it up. In 1.5 m/s it stayed within about 11 m of the height it wanted.
 
 When the radio returns, the glider keeps flying home, or keeps coming down, until you move a stick or a switch. The motor therefore never starts by itself.
 
@@ -66,7 +68,8 @@ The glider must lie still for two seconds after switching on, with a working com
 - Tuned on estimated flight models, not on a real glider. Expect to adjust the values in `control_50cm_config()` and `control_easystar_config()` after the first flights.
 - Sensor noise and delays are typical values. The chips are chosen with board 2.
 - The step time on the real processor has not been measured.
-- In 200 simulated flights with 4 m/s of wind it stayed at least 3 m inside the border. Real gusts can be worse, so place the border with room to spare.
+- In 200 simulated flights with 4 m/s of wind it stayed at least 3 m inside the border, and at least 2 m in 48 flights with rising air of 1.5 m/s as well. Real gusts can be worse, so place the border with room to spare.
 - It does not flare before it lands. After a lost radio in 4 m/s of wind, 5 of 40 simulated landings were hard.
 - It does not know the battery level or the height of the ground, and does not see obstacles.
+- Flying into strongly rising air can drop a wing. In simulation it briefly rolled up to 67°, and recovered every time.
 - A flapping or half-blocked airspeed tube is only noticed when it disagrees strongly with the other sensors.

@@ -52,6 +52,7 @@ struct App {
     double time = 0;
     double propeller_angle = 0;
     double sink = 0;  // smoothed
+    double pace = 1;  // simulated time against real time
     bool minimized = false;
 };
 
@@ -143,6 +144,10 @@ const wchar_t *fault_text(Fault fault) {
         case Fault::Barometer: return L"barometer silent";
         case Fault::Compass: return L"compass silent";
         case Fault::Inertial: return L"inertial silent";
+        case Fault::GnssStuck: return L"GNSS stuck";
+        case Fault::AirspeedStuck: return L"airspeed stuck";
+        case Fault::BarometerStuck: return L"barometer stuck";
+        case Fault::CompassStuck: return L"compass stuck";
         default: return L"all work";
     }
 }
@@ -163,6 +168,7 @@ std::wstring auto_hint(const Flight &f, bool keyboard) {
     if (s.mode == MODE_FALLBACK) return L"autopilot stopped, motor off: move a stick to take over";
     if (s.mode == MODE_AUTOPILOT) {
         const Autopilot &a = f.autopilot();
+        if (a.controller.hurry > 0.1f) return L"rising air: flies faster to come down";
         if (a.task == TASK_TURN_BACK) return L"border of the flight area: turning back";
         if (a.lost && f.radio()) return keyboard ? L"radio is back: steer, or press M or H" : L"radio is back: move a stick or switch 7";
         if (a.task == TASK_NO_POSITION) return L"position unknown: circles until GNSS works, and drifts with the wind";
@@ -301,6 +307,7 @@ void draw_hud(App &app, const Channels &sticks) {
         {L"sensors", fault_text(f.fault()), f.fault() == Fault::None ? kText : kRed},
         {L"trim", trim, kText},
         {L"wind", f.mean_wind() > 0 ? format(L"%.0f m/s, north", f.mean_wind()) : L"calm", kText},
+        {L"rising air", f.rising_air() > 0 ? format(L"%.0f m/s", f.rising_air()) : L"none", kText},
     };
     r.rectangle(left - 8, 8, column + r.text_width(L"nose down 15% right 15%") + 16,
                 line * static_cast<float>(std::size(rows)) + 16, kPanel);
@@ -335,13 +342,17 @@ void draw_hud(App &app, const Channels &sticks) {
         r.text(x, at, text, text_color);
     };
     const float bottom = static_cast<float>(r.height()) - line - 16;
-    centred(bottom - line - 8, keyboard ? L"F auto  M route  H home  B break a sensor  Shift+arrows trim  N clear trim  L log" : L"B break a sensor  L log", kDim);
+    centred(bottom - 2 * (line + 8), L"G wind  U rising air  Q/E turn yourself before the throw", kDim);
+    centred(bottom - line - 8, keyboard ? L"F auto  M route  H home  B break a sensor  Shift+arrows trim  N clear trim" : L"B break a sensor", kDim);
     centred(bottom,
-            keyboard ? L"arrows steer  W/S motor  F1 arm  Space launch  R reset  P plane  V view  G wind  T radio  Esc quit"
-                     : L"Space launch  R reset  P plane  V view  G wind  T radio  K keyboard  Esc quit",
+            keyboard ? L"arrows steer  W/S motor  F1 arm  Space launch  R reset  P plane  V view  T radio  L log  Esc quit"
+                     : L"Space launch  R reset  P plane  V view  T radio  L log  K keyboard  Esc quit",
             kDim);
     const float message = static_cast<float>(r.height()) * 0.72f;
     const Touchdown &t = f.touchdown();
+    if (app.pace < 0.95) {
+        centred(message - line * 4, format(L"this computer is too slow: the flight runs at %.0f %% speed", 100 * app.pace), kRed);
+    }
     if (!f.radio()) centred(message - line * 2, L"transmitter switched off: press T to switch it on", kRed);
     switch (f.phase()) {
         case Phase::Ready:
@@ -432,6 +443,9 @@ void key(App &app, HWND window, WPARAM code) {
             app.rig.jump();
             break;
         case 'G': app.flight.set_wind(app.flight.mean_wind() >= 6 ? 0 : app.flight.mean_wind() + 2); break;
+        case 'U': app.flight.set_rising_air(app.flight.rising_air() >= 2 ? 0 : app.flight.rising_air() + 1); break;
+        case 'Q': app.flight.set_launch_heading(app.flight.launch_heading() - 45); break;
+        case 'E': app.flight.set_launch_heading(app.flight.launch_heading() + 45); break;
         case 'T': app.flight.set_radio(!app.flight.radio()); break;
         case 'L':
             // Opens the folder with the latest log selected, ready to send.
@@ -516,14 +530,18 @@ void run(App &app) {
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
         // After a hitch the simulation pauses instead of jumping ahead.
-        const double seconds = std::min(0.05, static_cast<double>(now.QuadPart - last.QuadPart) /
-                                                  static_cast<double>(frequency.QuadPart));
+        const double passed = std::max(1e-6, static_cast<double>(now.QuadPart - last.QuadPart) /
+                                                 static_cast<double>(frequency.QuadPart));
+        const double seconds = std::min(0.05, passed);
         last = now;
         if (app.minimized) {
             WaitMessage();
             continue;
         }
-        frame(app, seconds, app.transmitter->read(seconds));
+        // Averaged over about a second, so that one hitch does not count.
+        app.pace += (seconds / passed - app.pace) * std::min(1.0, passed);
+        const bool ailerons = app.flight.aircraft().config.aileron_effectiveness > 0;
+        frame(app, seconds, app.transmitter->read(seconds, ailerons));
     }
 }
 

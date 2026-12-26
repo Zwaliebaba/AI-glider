@@ -126,7 +126,7 @@ void aircraft_init(Aircraft *aircraft, const AircraftConfig *config) {
                 .up = vec3(0, -side * sin(dihedral), -cos(dihedral)),
                 .area = width * c->chord,
                 .chord = c->chord,
-                .incidence = c->wing_incidence,
+                .incidence = c->wing_incidence - side * c->wing_twist / 2,
                 .section = wing,
             };
             *next++ = panel;
@@ -137,7 +137,7 @@ void aircraft_init(Aircraft *aircraft, const AircraftConfig *config) {
     *next++ = tail_panel(PANEL_ELEVATOR, c->horizontal_tail_area, 4.0, vec3(-c->tail_arm, 0, 0),
                          vec3(0, 0, -1), c->tail_incidence);
     *next = tail_panel(PANEL_RUDDER, c->vertical_tail_area, 1.8, vec3(-c->tail_arm, 0, -0.05),
-                       vec3(0, 1, 0), 0);
+                       vec3(0, 1, 0), -c->fin_angle);
 }
 
 // Linear lift up to max_lift, blending into flat-plate behaviour past the stall.

@@ -5,14 +5,16 @@
 #include <array>
 #include <cstdint>
 #include <deque>
-#include <random>
 
 extern "C" {
 #include "flight/autopilot.h"
 #include "sim/aircraft.h"
 }
 
-enum class Fault { None, Gnss, Airspeed, Barometer, Compass, Inertial, Count };
+#include "noise.h"
+
+// Silent, a blocked tube that reads nothing, or a sensor that repeats its last reading forever.
+enum class Fault { None, Gnss, Airspeed, Barometer, Compass, Inertial, GnssStuck, AirspeedStuck, BarometerStuck, CompassStuck, Count };
 
 class Sensors {
 public:
@@ -26,11 +28,10 @@ public:
     Fault fault() const { return fault_; }
 
 private:
-    double noise(double size) { return size * normal_(random_); }
-    Vec3 noise3(double size) { return vec3(noise(size), noise(size), noise(size)); }
+    Vec3 noise3(double north, double east, double down);
+    Vec3 noise3(double size) { return noise3(size, size, size); }
 
-    std::mt19937 random_;
-    std::normal_distribution<double> normal_;
+    Noise noise;
     Fault fault_ = Fault::None;
 
     // Errors that stay the same during a flight, different for each seed.
@@ -42,6 +43,9 @@ private:
     int samples_ = 0;
     Vec3 gnss_wander_{0, 0, 0};
     double pressure_wander_ = 0;
+    float last_pressure_ = 0, last_airspeed_ = 0;
+    Vec3f last_field_{0, 0, 0};
+    GnssFix last_fix_{};
     struct Fix {
         std::uint32_t due_ms;
         GnssFix fix;

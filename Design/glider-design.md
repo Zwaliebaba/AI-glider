@@ -115,8 +115,10 @@ Vision has one first job: [avoiding obstacles](obstacle-avoidance.md) such as tr
 
 Failure behaviour:
 
-- Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 4° ends in a spiral dive.
+- Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 4° ends in a spiral dive. The servo positions for this must come from the trimmed aircraft: ailerons only half a degree off already make the EasyStar 3 land hard.
 - Pilot radio lost: the supervisor keeps the flight computer in control, which returns home, circles there for 20 seconds and circles down with the motor off. The motor runs at most 150 seconds without a radio. Without a satellite position it circles down on the spot. In stages 1 to 4, before it may steer, the supervisor instead cuts the motor and holds the 1° turn. When the radio returns, the pilot steers at once, but the motor stays off until the throttle has been lowered once.
+- Rising air: when the motor is off and the glider still climbs, it flies up to 60% faster, which more than doubles its sink.
+- A sensor that keeps repeating one reading counts as silent.
 - GNSS lost: hold a gentle circle and alert the pilot, because the circle now drifts with the wind.
 - Vision lost, or the camera cannot see: climb to a height without obstacles and continue the waypoint mission.
 
