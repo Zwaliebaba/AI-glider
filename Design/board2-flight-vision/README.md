@@ -4,7 +4,7 @@
 
 **One roomy board carries the flight computer and the vision computer, side by side but with separate power.** It flies in the EasyStar 3 behind board 1. Stefan chose this on 26 December 2026 instead of two separate boards, to save a production round. After it comes the 35 × 22 mm board for the Ranger 600.
 
-**The schematic of the flight half is ready for review: [schematic](flight-half.pdf) and [parts](parts.csv).** The vision half and the layout are not drawn yet. Sizes, masses and power are estimates.
+**The schematic is ready for review: [schematic](schematic.pdf), page 2 for the flight half and page 3 for the vision half, and [parts](parts.csv). The small camera board has its own [schematic](camera-board.pdf) and [parts](camera-parts.csv).** The layout is not drawn yet. Sizes, masses and power are estimates.
 
 ![The two halves and what connects to them](blocks.png)
 
@@ -48,7 +48,7 @@ If the vision half fails, we fly stages 3 to 6 with the jumper out and repair th
 | GNSS receiver | u-blox MAX-M10S, antenna on a cable | [1,562 at LCSC](https://www.lcsc.com/product-detail/C4153167.html) |
 | Airspeed sensor | Sensirion SDP31 | [85 at Mouser](https://www.findchips.com/search/SDP31), seen in October |
 | Program memory for vision | 64 MB with eight data lines, Macronix MX25UM51245G | [2,975 at Mouser](https://www.findchips.com/search/MX25UM51245G) in one version |
-| Camera | ST VD55G1 with a lens of 80° diagonal, 65° across, module CAM-5G1-081CLR | **Not found in stock yet** |
+| Camera | ST VD55G0, 644 × 604 pixels, 63° across, module CAM-5G0-079CLR | [16 at DigiKey](https://www.digikey.com/en/products/detail/stmicroelectronics/CAM-5G0-079CLR/24737792), [37 at Farnell](https://jp.farnell.com/en-JP/stmicroelectronics/cam-5g0-079clr/promodule-79deg-fov-lens-image/dp/4538917) |
 
 - **The usual inertial sensors for flight controllers are sold out.** The [ICM-45686](https://www.findchips.com/search/ICM-45686) and ICM-42688-P show no stock at Newark or Mouser.
 - **The usual small version of the flight processor is sold out too.** The [STM32H743VIT6](https://www.findchips.com/search/STM32H743VIT6) has none at Newark, Mouser and ST.
@@ -88,8 +88,9 @@ Board 1 passes on the 5 V of the motor controller through its plug J9. The limit
 | --- | --- | --- |
 | 3.3 V, flight | Flight processor, sensors, GNSS, card | 0.35 A |
 | 1.8 V, flight | Compass | A few mA |
-| 3.3 V, vision | Vision processor, card, camera board | 0.3 A |
-| 1.8 V, vision | Vision processor, program memory; also feeds the converter inside the chip that makes its 0.8 V | 1.2 A |
+| 3.3 V, vision | Picture card, camera board | 0.3 A |
+| 1.8 V, vision, first | Vision processor's signals and program memory | 0.15 A |
+| 1.8 V, vision, second | Camera interface and the converter inside the chip that makes its 0.8 V | 1.1 A |
 | **5 V input** | **Everything together** | **about 0.8 A** |
 
 The core of the vision chip takes about [1.5 W at worst](https://www.st.com/resource/en/application_note/an6000-how-to-build-the-discrete-power-supply-for-stm32n6-mcus-stmicroelectronics.pdf). That needs copper under the chip to spread the heat.
@@ -110,7 +111,7 @@ The motor controller of the EasyStar 3 gives 3 A, shared with receiver and servo
 | Plug | For |
 | --- | --- |
 | Board 1 | Serial and 5 V. Cannot be plugged in the wrong way, unlike J9 on board 1. The cable splits J9's 5 V and ground over two contacts each, and crosses the serial lines: J1 pin 3 to J9 pin 2, J1 pin 4 to J9 pin 1 |
-| Two programmer plugs | One for each processor, same type and cable as on board 1 |
+| Two programmer plugs | One for each processor, same type and cable as on board 1. The one of the vision half works at 1.8 V, which the [STLINK-V3MINIE](https://www.st.com/en/development-tools/stlink-v3minie.html) supports |
 | USB | Simulated sensor values from the PC (stage 4). It does not power the board |
 | **Test plug** | A second Nucleo imitates the sensors on separate pins, so the real ones stay connected |
 | Telemetry radio | Serial and supply |
@@ -119,32 +120,36 @@ The motor controller of the EasyStar 3 gives 3 A, shared with receiver and servo
 | Camera | 22-pin flat cable, wired like the camera plug of the [NUCLEO-N657X0-Q](https://st.com/resource/en/user_manual/um3417-stm32n6-nucleo144-board-mb1940-stmicroelectronics.pdf) |
 | Two memory cards | Flight log and pictures |
 
-**The camera needs a small board of its own.** The [camera module](https://st.com/resource/en/data_brief/cam-55g1.pdf) is under 15 mm long, plugs straight onto a board and must look out of the nose. A board of about 15 × 15 mm holds the module and its supplies, and a flat cable connects it. The design rules allow about 20 cm. We order it in the same panel, so it costs no extra round.
+**The camera needs a small board of its own.** The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is under 12 mm long, plugs straight onto a board and must look out of the nose. A board of about 15 × 15 mm holds the module and its supplies, and a flat cable connects it. The design rules allow about 20 cm. We order it in the same panel, so it costs no extra round.
 
 All plugs and parts follow the [board rules](../board-rules.md) for polarity and pin 1.
 
-## Schematic of the flight half
+## Schematic
 
 | File | Contents |
 | --- | --- |
-| [flight-half.pdf](flight-half.pdf) | The drawing, on one A2 sheet |
+| [schematic.pdf](schematic.pdf) | The drawing: page 2 flight half, page 3 vision half, both A2 |
 | [parts.csv](parts.csv) | Every part with its order number |
-| `flight-half.kicad_pro`, `flight-half.kicad_sch` | The same drawing for KiCad 10 |
+| [camera-board.pdf](camera-board.pdf), [camera-parts.csv](camera-parts.csv) | The same for the camera board |
+| `board2.kicad_pro`, `camera-board.kicad_pro`, `*.kicad_sch` | The same drawings for KiCad 10 |
 | `AI_Glider.kicad_sym`, `AI_Glider.pretty` | Parts that KiCad's own library lacks |
 
-**Checked:** KiCad's electrical check reports no errors or warnings. A script compared all 51 pins of the flight processor with [pins.csv](pins.csv), and all pins of 123 parts with their footprints. That does not prove that the circuit works: only the real board does.
+**Checked:** KiCad's electrical check reports no errors or warnings on either board. A script compared all 84 processor pins with [pins.csv](pins.csv), and the pins of 254 parts with their footprints. That does not prove that the circuit works: only the real board does.
 
 **Look at these first:**
 
-- **Block A, power.** It decides what still works after a fault.
-- **Block H, the border with the vision half.** Its four signals end at test points until the vision half is drawn.
-- **Block C, sensors.** We drew the symbols of these four parts ourselves, from the makers' documents.
+- **Flight half, block A, power.** It decides what still works after a fault.
+- **Flight half, block H, and vision half, block G.** This is the border between the halves. The flight half works at 3.3 V and the vision chip at 1.8 V, so two small chips translate the signals. They also keep an unpowered vision chip from loading the flight processor.
+- **Vision half, block A, supplies.** The vision chip is strict about the order. A small regulator first makes 1.8 V. Only when the chip asks for it do the main 1.8 V and the 3.3 V start. This follows [ST's guide](https://www.st.com/resource/en/application_note/an5967-getting-started-with-hardware-development-for-stm32n6-mcus-stmicroelectronics.pdf).
+- **Symbols we drew ourselves:** four sensors, the vision chip, its program memory, the current limiters and the translators. A mistake there passes every check above. The vision chip's symbol comes straight from [ST's pin data](https://github.com/STMicroelectronics/STM32_open_pin_data).
 
-**Still open in this half:**
+**Still open:**
 
-- Barometer, compass and airspeed sensor have no footprint yet. We draw them for the layout, from the makers' drawings.
+- Barometer, compass, airspeed sensor, vision chip and the plug for the camera module have no footprint yet. We draw them for the layout, from the makers' drawings.
 - How the two hoses attach to the airspeed sensor. It may need a holder over the chip.
 - The airspeed sensor may be soldered only once and must not be washed, so it goes on the side that is soldered last.
+- Flat cables exist with contacts on the same side or on opposite sides, and that reverses the order of the pins. We fix the type together with the layout of both boards.
+- The ball positions of the program memory come from a parts library, and match the common standard for this package. We compare them with Macronix's own drawing before the layout.
 
 ## Size and place in the aircraft
 
@@ -166,15 +171,16 @@ The GNSS receiver and compass go at the end away from the converters. The motor 
 ## Still to settle
 
 - **Fuselage size**, as above. It decides the outline.
-- **The camera module.** The 160° version is [in stock](https://www.findchips.com/search/CAM-5G1-081CLR), but its view is far too wide for us. The best alternative found is the [AppleEye AE-CCM-GS-VD55G1-M-65](https://appleye.co.il/product/ae-ccm-gs-vd55g1-m-65/): the same sensor, 82° diagonal and 66° across, which [is enough](../obstacle-avoidance.md#one-camera-is-enough), 5 × 5 × 3.3 mm. The maker publishes no price, stock or minimum order, so we need a quote before we draw the camera board.
-- **Maximum speed with the converter inside the vision chip.** ST's top speed needs 0.89 V. We confirm in the datasheet that the internal converter delivers it; otherwise an external one is added.
-- **Exact program memory.** The start-up code in the vision chip must support the version that is in stock.
+- **The driver for the camera.** ST has [no driver for the VD55G0](https://community.st.com/imaging-sensors-49/drivers-for-vd55g0-sensor-for-stm32n6-161733) on the vision chip, only for its successor VD55G1. We write it ourselves. The plug has the [same pins](https://www1.futureelectronics.com/doc/Chongqing%20Zhongshun%20Micro/CV1222-D-79%C2%B0-Clear(VD55G0)cameramodulespec220728.pdf) as the VD55G1 modules, so the board can take CAM-5G1-081CLR when that is back in stock.
+- **Maximum speed of the vision chip.** Its internal converter starts at 0.81 V, good for 600 MHz and 800 MHz in the neural processor. The top speed of 800 and 1,000 MHz needs 0.89 V, and we found no statement by ST that the internal converter delivers it. If ST measured its 41 ms per picture at top speed, we get about 51 ms, or just under 20 pictures per second. An external converter would solve that, but [ST advises the internal one](https://community.st.com/stm32-mcus-boards-and-hardware-tools-26/nucleo-n657-schematic-discrepancy-vs-an5967-regarding-vdda18pmu-vddsmps-165225).
+- **Trying the camera board on a Nucleo.** The plug has the same order of pins, but our signals are 1.8 V. The Nucleo must be set to 1.8 V too.
+- **Exact program memory.** The start-up code in the vision chip reads the first program with [simple one-line commands](https://www.st.com.cn/resource/en/user_manual/um3234-how-to-proceed-with-boot-rom-on-stm32n6-mcus-stmicroelectronics.pdf). The MX25UM51245GXDI00 should answer those after power-up. We confirm that in its datasheet.
 
 ## Next
 
-1. Confirm the open points on the vision chip in ST's documents.
-2. Stefan reviews the schematic of the flight half. Meanwhile we draw the vision half.
-3. Layout, once the fuselage is measured.
+1. Stefan reviews the schematic.
+2. Draw the five missing footprints from the makers' drawings.
+3. Layout of both boards, once the fuselage is measured.
 4. Write the script that checks the direction marks.
 
 **Optional and useful now:** a NUCLEO-N657X0-Q, [about $75](https://estore.st.com/en/nucleo-n657x0-q-cpn.html). It holds the same vision chip in its largest package, so we can try start-up, camera link and network speed before our board exists.
