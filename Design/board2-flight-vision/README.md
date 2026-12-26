@@ -36,6 +36,20 @@ A fault in the vision half must not delay flying. So:
 
 If the vision half fails, we fly stages 3 to 6 with the jumper out and repair the design meanwhile.
 
+## What it tests for the small board
+
+The [study of the 35 × 22 mm board](../small-board/README.md) shows what differs. This board takes over what it can, so that software and parts carry over:
+
+| On the small board | On this board |
+| --- | --- |
+| Fewer pins on the flight processor | Every signal that both boards have is on the same pin |
+| A log chip of 16 MB, no memory card | The same chip, beside the card. The card stays for long logs |
+| A camera cable with 14 contacts | The same cable, plug and camera board |
+| Program memory with four data lines | Eight lines here. We slow it down to the same speed to see whether the network still keeps up |
+| One crystal frequency for both processors | The same 24 MHz |
+| The small airspeed sensor with an adapter for hoses | The same sensor, and a plug for one with hose connections to compare it with |
+| No nickel on the board | The same finish |
+
 ## Chips
 
 | Function | Part | Stock seen in December 2026 |
@@ -46,6 +60,7 @@ If the vision half fails, we fly stages 3 to 6 with the jumper out and repair th
 | Barometer | Bosch BMP581 | [55,518 at Mouser](https://www.findchips.com/search/BMP581) |
 | Compass | Bosch BMM350, runs on 1.8 V | [2,624 at LCSC](https://www.lcsc.com/product-detail/C17225907.html) |
 | GNSS receiver | u-blox MAX-M10S, antenna on a cable | [1,562 at LCSC](https://www.lcsc.com/product-detail/C4153167.html) |
+| Log chip | 16 MB, GigaDevice GD25Q128EQIGR | [4,420 at Mouser](https://www.findchips.com/search/GD25Q128) |
 | Airspeed sensor | Sensirion SDP31 | [85 at Mouser](https://www.findchips.com/search/SDP31), seen in October |
 | Program memory for vision | 64 MB with eight data lines, Macronix MX25UM51245G | [2,975 at Mouser](https://www.findchips.com/search/MX25UM51245G) in one version |
 | Camera | ST VD55G0, 644 × 604 pixels, 63° across, module CAM-5G0-079CLR | [16 at DigiKey](https://www.digikey.com/en/products/detail/stmicroelectronics/CAM-5G0-079CLR/24737792), [37 at Farnell](https://jp.farnell.com/en-JP/stmicroelectronics/cam-5g0-079clr/promodule-79deg-fov-lens-image/dp/4538917) |
@@ -99,7 +114,7 @@ The motor controller of the EasyStar 3 gives 3 A, shared with receiver and servo
 
 ## Pins
 
-[pins.csv](pins.csv) lists all 84 signal pins of the two processors. [check_pins.py](check_pins.py) confirmed that each pin exists, is used once, supports its function and, except for the picture card, also exists on the small version of the vision chip.
+[pins.csv](pins.csv) lists all 90 signal pins of the two processors. [check_pins.py](check_pins.py) confirmed that each pin exists, is used once, supports its function and, except for the picture card, also exists on the small version of the vision chip.
 
 - **Inertial sensor:** its own fast connection, with a signal when a reading is ready.
 - **Barometer and compass** share a bus. **Airspeed** has another, so a stuck sensor cannot silence all three.
@@ -115,9 +130,10 @@ The motor controller of the EasyStar 3 gives 3 A, shared with receiver and servo
 | USB | Simulated sensor values from the PC (stage 4). It does not power the board |
 | **Test plug** | A second Nucleo imitates the sensors on separate pins, so the real ones stay connected |
 | Telemetry radio | Serial and supply |
+| Airspeed sensor with hoses | Optional second sensor, an SDP810 on a cable |
 | GNSS antenna | Small coaxial plug |
 | Flight battery | Measures its voltage |
-| Camera | 22-pin flat cable, wired like the camera plug of the [NUCLEO-N657X0-Q](https://st.com/resource/en/user_manual/um3417-stm32n6-nucleo144-board-mb1940-stmicroelectronics.pdf) |
+| Camera | 14-pin flat cable. The 22-pin one of the NUCLEO-N657X0-Q does not fit on the small board |
 | Two memory cards | Flight log and pictures |
 
 **The camera needs a small board of its own.** The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is under 12 mm long, plugs straight onto a board and must look out of the nose. A board of about 15 × 15 mm holds the module and its supplies, and a flat cable connects it. The design rules allow about 20 cm. We order it in the same panel, so it costs no extra round.
@@ -134,7 +150,7 @@ All plugs and parts follow the [board rules](../board-rules.md) for polarity and
 | `board2.kicad_pro`, `camera-board.kicad_pro`, `*.kicad_sch` | The same drawings for KiCad 10 |
 | `AI_Glider.kicad_sym`, `AI_Glider.pretty` | Parts that KiCad's own library lacks |
 
-**Checked:** KiCad's electrical check reports no errors or warnings on either board. A script compared all 84 processor pins with [pins.csv](pins.csv), and the pins of 259 parts with their footprints. That does not prove that the circuit works: only the real board does.
+**Checked:** KiCad's electrical check reports no errors or warnings on either board. A script compared all 90 processor pins with [pins.csv](pins.csv), and the pins of 263 parts with their footprints. That does not prove that the circuit works: only the real board does.
 
 **Look at these first:**
 
@@ -145,13 +161,13 @@ All plugs and parts follow the [board rules](../board-rules.md) for polarity and
 
 **Still open:**
 
-- **The airspeed sensor.** Sensirion says the SDP31 is [not made for hoses](https://www.mouser.lt/pdfdocs/Sensirion_Differential_Pressure_Sensors_SDP3x_Engineering-Guidelines.pdf) without an adapter. Its larger relative [SDP810](https://www.digikey.com/en/products/detail/sensirion-ag/SDP810-500PA/6605489) has hose connections, weighs 6 g and is much bigger. We choose once we know the space. The SDP31 may be soldered only once and must not be washed.
+- **The airspeed sensor.** Sensirion says the SDP31 is [not made for hoses](https://www.mouser.lt/pdfdocs/Sensirion_Differential_Pressure_Sensors_SDP3x_Engineering-Guidelines.pdf) without an adapter. Its larger relative [SDP810](https://www.digikey.com/en/products/detail/sensirion-ag/SDP810-500PA/6605489) has hose connections, but weighs 6 g, as much as the whole reserve of the small glider. So the SDP31 stays, with a small adapter that a printing service makes, and the SDP810 can be plugged in on a cable to compare the two. The adapter is not designed yet. The SDP31 may be soldered only once and must not be washed.
 - Flat cables exist with contacts on the same side or on opposite sides, and that reverses the order of the pins. We fix the type together with the layout of both boards.
 - The ball positions of the program memory come from a parts library, and match the common standard for this package. We compare them with Macronix's own drawing before the layout.
 
 ## Rules for the layout, from the makers
 
-- **No gold finish with nickel (ENIG).** Bosch [forbids it for the compass](https://www.bosch-sensortec.com/media/boschsensortec/downloads/handling_soldering_mounting_instructions/bst-bmm350-hs000.pdf), because nickel is magnetic. Board 1 has this finish. For board 2 we need another flat finish and ask JLCPCB which one it offers.
+- **No gold finish with nickel (ENIG).** Bosch [forbids it for the compass](https://www.bosch-sensortec.com/media/boschsensortec/downloads/handling_soldering_mounting_instructions/bst-bmm350-hs000.pdf), because nickel is magnetic. Board 1 has this finish. JLCPCB offers one other finish for six layers, [bare copper with a protective film (OSP)](https://jlcpcb.com/news/jlcpcb-6-layer-pcb-osp-finish). It must be soldered soon after production and stands only a few solder runs. For chips with solder balls, JLCPCB makes [contacts up to 0.25 mm only with gold](https://jlcpcb.com/capabilities/Capabilities), so those of the compass are 0.27 mm.
 - **The camera module fits both ways round.** Turned, it puts 2.8 V on ground. The print therefore shows on which side the camera head goes.
 - **Barometer:** no solder mask, copper or holes under it.
 - **Vision chip at top speed:** its internal converter delivers the 0.89 V for 800 MHz, and 1,000 MHz in the neural processor, at up to 2.2 A ([data sheet](https://www.st.com/resource/en/datasheet/stm32n657i0.pdf), table 29). No external converter is needed.
@@ -160,9 +176,11 @@ All plugs and parts follow the [board rules](../board-rules.md) for polarity and
 
 **Target: 75 × 40 mm with parts on both sides, about 20 g.** The parts cover roughly 45% of both sides.
 
-The maker of the EasyStar 3 publishes no inside dimensions, so we do not know yet whether this fits together with board 1. **Before the layout starts, the fuselage must be measured.** A cardboard piece of 75 × 40 × 20 mm for this board and one of 48 × 36 × 20 mm for board 1 show it best, with the battery in place. If it is too tight, we change the outline.
+The maker of the EasyStar 3 publishes no inside dimensions, so we do not know yet whether this fits together with board 1. **Before the layout starts, the fuselage must be measured.** See [what to measure](../measurements.md). A cardboard piece of 75 × 40 × 20 mm for this board and one of 48 × 36 × 20 mm for board 1 show it best, with the battery in place. If it is too tight, we change the outline.
 
 The GNSS receiver and compass go at the end away from the converters. The motor and its cables stay as far from the compass as the fuselage allows.
+
+**Chosen on 26 December:** Stefan orders four camera modules CAM-5G0-079CLR, one to fly, one for the desk and two spares.
 
 ## Order of testing
 
@@ -177,7 +195,7 @@ The GNSS receiver and compass go at the end away from the converters. The motor 
 
 - **Fuselage size**, as above. It decides the outline.
 - **The driver for the camera.** ST has [no driver for the VD55G0](https://community.st.com/imaging-sensors-49/drivers-for-vd55g0-sensor-for-stm32n6-161733) on the vision chip, only for its successor VD55G1. We write it ourselves. The plug has the [same pins](https://www1.futureelectronics.com/doc/Chongqing%20Zhongshun%20Micro/CV1222-D-79%C2%B0-Clear(VD55G0)cameramodulespec220728.pdf) as the VD55G1 modules, so the board can take CAM-5G1-081CLR when that is back in stock.
-- **Trying the camera board on a Nucleo.** The plug has the same order of pins, but our signals are 1.8 V. The Nucleo must be set to 1.8 V too.
+- **Trying the camera before this board exists.** ST's [P-Board, STEVAL-CAM-M0I1](https://www.st.com/en/evaluation-tools/steval-cam-m0i.html), holds the camera module and connects to the NUCLEO-N657X0-Q with the 22-pin cable in the box. The two wires of each signal pair are swapped between them; [ST says](https://community.st.com/t5/imaging-sensors/nucleo-n657x0-q-nucleo-board-with-steval-55g1mbi1/m-p/870066) that a setting in the sensor corrects that. We have not tried it, and nobody in that discussion had reported a picture yet.
 - **Exact program memory.** The start-up code in the vision chip reads the first program with [simple one-line commands](https://www.st.com.cn/resource/en/user_manual/um3234-how-to-proceed-with-boot-rom-on-stm32n6-mcus-stmicroelectronics.pdf). The MX25UM51245GXDI00 should answer those after power-up. We confirm that in its datasheet.
 
 ## Next
@@ -186,4 +204,4 @@ The GNSS receiver and compass go at the end away from the converters. The motor 
 2. Layout of both boards, once the fuselage is measured.
 3. Write the script that checks the direction marks.
 
-**Optional and useful now:** a NUCLEO-N657X0-Q, [about $75](https://estore.st.com/en/nucleo-n657x0-q-cpn.html). It holds the same vision chip in its largest package, so we can try start-up, camera link and network speed before our board exists.
+**On the bench now:** Stefan approved a NUCLEO-N657X0-Q, [about $75](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), on 26 December. It holds the same vision chip in its largest package, so we can try start-up, camera link and network speed before our board exists.

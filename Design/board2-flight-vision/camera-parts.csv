@@ -3,7 +3,7 @@
 "C202-C204,C206","1uF","Capacitor_SMD:C_0402_1005Metric","CL05A105KA5NQNC","4"
 "C207,C208","100nF","Capacitor_SMD:C_0402_1005Metric","CC0402KRX7R7BB104","2"
 "D41","RB521S30","Diode_SMD:D_SOD-523","RB521S30T1G","1"
-"J41","Cable to board 2","Connector_FFC-FPC:Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal","FH12-22S-0.5SH(55)","1"
+"J41","Cable to board 2","Connector_FFC-FPC:Hirose_FH12-14S-0.5SH_1x14-1MP_P0.50mm_Horizontal","FH12-14S-0.5SH(55)","1"
 "J42","Camera module","AI_Glider:Hirose_BM28B0.6-30DS_2x15_P0.35mm","BM28B0.6-30DS/2-0.35V(51)","1"
 "R201,R202","100k","Resistor_SMD:R_0402_1005Metric","RC0402FR-07100KL","2"
 "R203","22","Resistor_SMD:R_0402_1005Metric","RC0402FR-0722RL","1"

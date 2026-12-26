@@ -83,7 +83,8 @@ These stay on the desk and never fly. A known-good board shows whether a fault i
 | --- | --- | --- |
 | [STLINK-V3MINIE](https://www.st.com/en/development-tools/stlink-v3minie.html) | Loads and debugs software on our boards; its cable fits the plug on board 1 | Board 1 |
 | [NUCLEO-G0B1RE](https://estore.st.com/en/nucleo-g0b1re-cpn.html), optional | Same processor family as the supervisor | Board 1 |
-| [NUCLEO-N657X0-Q](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), optional, not decided | Vision software before board 2 exists | Board 2 |
+| [NUCLEO-N657X0-Q](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), approved 26 December | Vision software before board 2 exists | Now |
+| [STEVAL-CAM-M0I1](https://estore.st.com/en/steval-cam-m0i1-cpn.html), $39, with flat cable | Connects the camera module to that Nucleo | Now |
 | [NUCLEO-H753ZI](https://www.digikey.com/en/products/detail/stmicroelectronics/NUCLEO-H743ZI2/10130892) | Reference for the flight computer; replaces the discontinued NUCLEO-H743ZI2. Its STM32H753 is an STM32H743 with added encryption | Board 2 |
 
 ### Simulated sensors on the bench
