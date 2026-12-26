@@ -599,7 +599,7 @@ Proposed acceptance for a validated model: for manoeuvres not used in the fit, s
 
 ### F. Probes and sources
 
-**Probes.** No number in this report comes from reading alone where it could be run. The programs are not in the repository. They were written in a temporary folder during the review and are kept as an archive, `realism-review-probes.tar.gz`, handed over with this report: about 700 files, one folder per specialist (`A` to `F`) and per verifier (`V1` to `V3`), each with a `report.md` that lists every command and the output relied on. The third-party files that were opened are not in it.
+**Probes.** No number in this report comes from reading alone where it could be run. The programs are in [simulator/realism-review-probes](../simulator/realism-review-probes/README.md): one folder per specialist (`A` to `F`) and per verifier (`V1` to `V3`), each with a `report.md` that lists every command and the output relied on. Raw outputs and the third-party files that were opened are left out. The README there says how to run one; one probe from each verifier's folder was re-run from that copy and gave the reported numbers.
 
 The tests were built once, outside the repository, and all four passed (`aircraft_test`, the supervisor test, `flight_test`, `autopilot_test`). A probe links against those libraries:
 
