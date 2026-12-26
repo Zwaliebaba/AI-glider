@@ -62,6 +62,8 @@ Three separate boards come first and fly in the bought EasyStar 3. They are too 
 | 3. Vision computer | Camera interface, external memory, fast signals | High: designed last, after boards 1 and 2 work; expect more than one revision |
 | 4. Small board | Supervisor, flight and vision on 35 × 22 mm, running from one lithium cell | High: six layers, parts on both sides, contacts hidden under the chips; needed for the Ranger 600 |
 
+Every board follows our [board rules](board-rules.md). The first one: the print and the order files show the direction of every part that can be turned the wrong way.
+
 ### What we build and what we buy
 
 | Build | Buy |
