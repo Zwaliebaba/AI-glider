@@ -33,7 +33,7 @@ Channel 7 chooses what auto does:
 | Down | Flies home and circles there with a radius of 30 m |
 
 - **A stick always wins.** Moving roll or pitch stops the route. Move the switch to continue.
-- **The border counts in every auto mode.** The software predicts a left and a right turn with the present wind, and turns back when only 12 m would remain, plus 1.5 m for every m/s of wind. It then skips the waypoint it was flying to. It does not limit you when you fly by hand.
+- **The border counts in every auto mode.** The software predicts a left and a right turn with the present wind, and turns back when only 12 m would remain, plus 1.5 m for every m/s of wind. It then tries the same waypoint once more, and skips it if the border turns it back again. It does not limit you when you fly by hand.
 - **Home is a point in the field, not the pilot.** The glider also comes down there without a radio, up to about 85 m from it. Keep people away from that circle.
 
 ## When something fails

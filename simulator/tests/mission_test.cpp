@@ -71,12 +71,9 @@ void route(Airframe airframe, double wind, unsigned seed, Fault fault = Fault::N
     const Log log = fly(f, 240);
     check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
     between("waypoints reached", log.reached, wind > 3 ? 5 : 7, 100);
-    // Without the tube it flies faster and turns wider. In 3 of 24 flights the border then turned it
-    // back near a waypoint, which it skips.
-    const bool blocked = fault == Fault::Airspeed;
-    if (!blocked || log.turned_back == 0) between("largest miss, m", log.worst_miss, 0, 13 + wind);
+    between("largest miss, m", log.worst_miss, 0, 13 + wind);
     between("least room to the border, m", log.least_room, 15, 200);
-    between("times turned back", log.turned_back, 0, blocked ? 1 : 0);
+    between("times turned back", log.turned_back, 0, 0);
     between("lowest, m", log.lowest, 22, 40);
     between("highest, m", log.highest, 40, 52);
     between("slowest, share of cruise", log.slowest / cruise(f), 0.8 - 0.05 * wind, 1.1);
