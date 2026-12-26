@@ -50,6 +50,7 @@ typedef struct {
     AutopilotTask chosen;   // by the switch on channel 7
     bool sticks_took_over;  // from the route or the way home, until that switch moves
     int next_point;
+    int retried_point;  // it turned back on the way there once, -1 if not
     GroundPoint leg_start;
     float turn_back_bank;  // rad
 

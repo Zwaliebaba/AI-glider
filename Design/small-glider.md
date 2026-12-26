@@ -85,7 +85,7 @@ The parts cover about half of both sides in versions B to F.
 **Parts that do not work out**
 
 - The [u-blox MIA-M10Q](https://www.u-blox.com/en/product/mia-m10-series) would save about 75 mm², but u-blox lists it as no longer available. The MAX-M10S stays.
-- The STM32N6 in its [6 × 6 mm package](https://www.st.com/en/microcontrollers-microprocessors/stm32n657a0.html) needs laser-drilled holes. The 8 × 8 mm one avoids them for 2 mm of extra board length. In October 2026 DigiKey had [none in stock](https://www.digikey.com/en/products/detail/stmicroelectronics/STM32N657Z0H3Q/25935643) and expected new ones in January 2027.
+- The STM32N6 in its [6 × 6 mm package](https://www.st.com/en/microcontrollers-microprocessors/stm32n657a0.html) needs laser-drilled holes. The 8 × 8 mm one avoids them for 2 mm of extra board length. In December 2026 Mouser had [1,058 in stock](https://www.findchips.com/search/STM32N657Z0H3Q).
 
 ### What changes from board 1
 
@@ -98,15 +98,15 @@ The parts cover about half of both sides in versions B to F.
 ## Order of work
 
 1. Buy a [Ranger 600](https://www.volantexrc.eu/volantexrc-ranger600-stunt-4ch-remote-control-plane-with-gyro-761-2swrb2-rtf-white-p-408.html), €92.85 with transmitter, weigh and measure it. This can happen now.
-2. Boards 1, 2 and 3, tested in the EasyStar 3. Boards 2 and 3 already use the chips meant for this board.
+2. Boards 1 and 2, tested in the EasyStar 3. [Board 2](board2-flight-vision/README.md) combines flight and vision and already uses the chips meant for this board, the vision chip in a larger package.
 3. The 35 × 22 mm board, in an outline that fits the measured shell.
 4. Strip the shell, fit motor, battery and board, and balance it.
 
-Going straight to the small board would save a round, but six layers with hidden contacts leave no room to measure or repair. A mistake then costs a complete new order. The Ranger cannot replace the EasyStar 3 either: board 1 is 36 mm wide, and boards 2 and 3 have to fit as well.
+Going straight to the small board would save at least one more round, but six layers with hidden contacts leave no room to measure or repair. A mistake then costs a complete new order. The Ranger cannot replace the EasyStar 3 either: board 1 is 36 mm wide, and board 2 has to fit as well.
 
 ## Not settled
 
-- **Motor.** It needs about 0.75 N of static thrust from a single cell with a 65 mm propeller, and has not been chosen.
+- **Motor.** It needs about 0.75 N of static thrust from a single cell with a 65 mm propeller, and has not been chosen. That takes about 15 W at rest and 9 W in a climb, so the motor and its controller must handle 5 A for a moment. The climb falls from 2 m/s with a full battery to 0.9 m/s with 10% left.
 - **Servos.** The original ones may use a plug or signal of their own. Otherwise three standard servos of about 1.5 g replace them.
 - **GNSS antenna.** Small antennas receive worse without a few centimetres of metal below them. It may have to go in the wing, away from the board.
 - **Heat.** Three processors in a closed shell need a small air inlet.

@@ -26,7 +26,9 @@ This counts 0.4 s to be sure of what it sees, about 1 s to roll into the turn, a
 - **One camera uses the motion.** The aircraft knows its own speed. An obstacle 40 m ahead grows by about 16% per second in the picture, and faster as it comes closer. That gives the time left before impact.
 - **The horizon helps.** The flight computer knows where the horizon should be in the picture. Whatever sticks out above it is taller than the height we fly at.
 
-The camera needs a view of about 70°, a global shutter and no colour. A candidate is the [VD55G1](https://www.st.com/resource/en/data_brief/vd55g1.pdf): 804 × 704 pixels, about 35 mW at 60 pictures per second, on a chip of 2.7 × 2.2 mm.
+The camera needs a view of about 65° across the width of the picture, a global shutter and no colour. Makers often state the diagonal instead, which is about 80° for this view. We use the [VD55G0](https://www.st.com/resource/en/datasheet/vd55g0.pdf): 644 × 604 pixels, 63° across, up to 185 pictures per second. Its successor VD55G1 (804 × 704 pixels) fits the same plug, but the module with the right lens is not in stock.
+
+**Why 63° is enough, but no less.** With 3 m/s of wind from the side, the Ranger 600 flies 28° away from where its nose points, and the EasyStar 3 21°. The picture shows 31.5° to each side, so the place we fly to just stays in view. At more than 3.3 m/s from the side, the Ranger drifts out of its own picture. The network must get the full width: cutting the picture square leaves only 30° to each side. A wider lens shows more to the side, but makes every obstacle smaller.
 
 ## What it does with the picture
 
@@ -42,8 +44,8 @@ ST publishes a ready-made network of this kind that handles [320 × 320 pixels i
 
 | At 30 m | Width given to the network | Seen? |
 | --- | --- | --- |
-| Tree, 8 m wide | 61 pixels | Yes |
-| Bare trunk, 30 cm | 2 pixels | Unreliable |
+| Tree, 8 m wide | 70 pixels | Yes |
+| Bare trunk, 30 cm | 2.6 pixels | Unreliable |
 | Branch, 5 cm | 0.4 pixels | No |
 | Power line, 2 cm | 0.2 pixels | No |
 
@@ -57,7 +59,7 @@ Known power lines and masts therefore go on the map as forbidden zones.
 
 ## Which chip
 
-**We stay with the STM32N6. The Alif Ensemble E3 is the one serious alternative, and we compare the two before we draw board 3.**
+**We stay with the STM32N6.** The Alif Ensemble E3 was the one serious alternative. On 26 December 2026 it lost the [comparison for board 2](board2-flight-vision/README.md#stm32n6-or-alif-ensemble-e3): it is probably too slow for our network and hard to buy.
 
 | | STM32N6 | Alif Ensemble E3 or E7 | Renesas RA8P1 | Himax HX6538 |
 | --- | --- | --- | --- | --- |
@@ -68,7 +70,7 @@ Known power lines and masts therefore go on the map as forbidden zones.
 | Power, complete camera board | [below 0.75 W](https://www.cnx-software.com/2025/03/17/micropython-openmv-n6-and-ae3-ai-cameras-run-on-battery-for-years/) | [0.25 W (E3)](https://www.cnx-software.com/2025/03/17/micropython-openmv-n6-and-ae3-ai-cameras-run-on-battery-for-years/) | Not found | Not found |
 | Supply | In stock | Sold by Arrow and Mouser, stock not confirmed | Not checked | None in stock |
 
-- **For the STM32N6:** more computing power, published networks with measured speeds, the same tools as our other two processors, and thousands in stock at [Mouser](https://www.mouser.com/en/ProductDetail/STMicroelectronics/STM32N657A0H3Q?qs=a2MtRaTmNOS%2B67%2F1bhnvkQ%3D%3D) in the 6 × 6 mm version. The 8 × 8 mm version we planned has no stock at DigiKey, but [294 at Newark](https://www.findchips.com/search/-2n6-).
+- **For the STM32N6:** more computing power, published networks with measured speeds, the same tools as our other two processors, and thousands in stock at [Mouser](https://www.mouser.com/en/ProductDetail/STMicroelectronics/STM32N657A0H3Q?qs=a2MtRaTmNOS%2B67%2F1bhnvkQ%3D%3D) in the 6 × 6 mm version. The 8 × 8 mm version for the small board is [in stock at Mouser and Newark](https://www.findchips.com/search/STM32N657Z0H3Q) as well.
 - **For the Alif:** it uses less energy. In an [independent test](https://arxiv.org/pdf/2611.03392) the E7 needed two to three times less per picture. At 0.25 W instead of 0.75 W, the Ranger would fly an estimated 46 to 78 minutes instead of 41 to 64. It also needs no separate program memory.
 - **Against the Alif:** we would learn a second set of tools, and the maker was [taken over by Analog Devices](https://www.vlsi.kr/en/adi-alif-acquisition-flash-en/) in November 2026.
 - **The others drop out.** The RA8P1 and HX6538 are larger and have less memory.

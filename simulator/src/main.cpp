@@ -359,10 +359,16 @@ void draw_hud(App &app, const Channels &sticks) {
             centred(message, start_hint(f, sticks, keyboard), kText);
             break;
         case Phase::Landed:
-            centred(message, format(L"landed %.0f m from you at %.1f m/s sink. R to fly again", t.distance, t.sink), kGreen);
+            if (t.rough()) {
+                centred(message, format(L"rough landing: %ls. R to fly again", t.wing_tip_first ? L"a wing tip touched first, level the wings"
+                                                                               : t.hard         ? L"it sank too fast, pull the nose up gently"
+                                                                                                : L"too fast, land into the wind"), kText);
+            } else {
+                centred(message, format(L"clean landing %.0f m from you at %.1f m/s sink. R to fly again", t.distance, t.sink), kGreen);
+            }
             break;
         case Phase::Crashed:
-            centred(message, format(L"crashed at %.1f m/s sink. R to fly again", t.sink), kRed);
+            centred(message, format(L"crashed: %.1f m/s sink, %.0f m/s over the ground. R to fly again", t.sink, t.ground_speed), kRed);
             break;
         case Phase::Flying:
             // Someone who gives power without an armed motor wonders why nothing happens.
@@ -389,7 +395,7 @@ Channels demo_sticks(const Flight &flight, double time) {
     c[AUTOPILOT] = flight.height() > 13 || flight.supervisor().mode == MODE_AUTOPILOT ? 1 : -1;
     c[TASK] = 1;
     c[ARM] = time > 0.5 ? 1 : -1;
-    c[THROTTLE] = time > 1 ? 0.3 : -1;
+    c[THROTTLE] = time > 1 ? (flight.airframe() == Airframe::Span50 ? 0.9 : 0.5) : -1;
     c[YAW] = clamp(-0.5 * (quat_roll(s.attitude) + 0.35), -0.35, 0.35);
     c[PITCH] = clamp(quat_pitch(s.attitude) - 0.12 + 0.1 * s.rates.y, -0.5, 0.5);
     return c;

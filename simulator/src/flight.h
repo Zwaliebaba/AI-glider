@@ -27,9 +27,15 @@ enum class Airframe { Span50, EasyStar };
 // A route of four waypoints inside an area of 260 by 240 m, all in sight of the pilot.
 Mission example_mission();
 
+// How the glider came down. A rough landing may leave a dent, a crash means repairs.
 struct Touchdown {
-    double sink = 0;      // m/s
-    double distance = 0;  // m from the pilot
+    double sink = 0;          // m/s
+    double ground_speed = 0;  // m/s
+    double distance = 0;      // m from the pilot
+    bool wing_tip_first = false;
+    bool hard = false;  // sank too fast for a clean landing
+    bool fast = false;
+    bool rough() const { return wing_tip_first || hard || fast; }
 };
 
 class Flight {

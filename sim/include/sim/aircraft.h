@@ -60,11 +60,13 @@ typedef struct {
     double control_effectiveness;   // angle-of-attack change per deflection
     double max_deflection;          // rad
 
-    double static_thrust;        // N at full throttle
-    double zero_thrust_speed;    // m/s
+    double static_thrust;        // N at full throttle with a full battery
+    double zero_thrust_speed;    // m/s, also at full throttle with a full battery
     double propeller_diameter;   // m
+    double thrust_height;        // m, of the propeller shaft above the centre of gravity
     double drive_efficiency;     // battery to propeller wake
     double avionics_power;       // W, flight and vision computers
+    double battery_energy;       // J, when full
 } AircraftConfig;
 
 typedef struct {
@@ -100,7 +102,7 @@ AircraftConfig aircraft_50cm_config(void);
 
 // The Multiplex EasyStar 3 that carries the first boards. Mass, span and wing area are the
 // maker's; the rest is estimated. Its high-mounted motor also pitches the nose down with
-// throttle, which this model leaves out.
+// throttle.
 AircraftConfig aircraft_easystar_config(void);
 
 // Builds the panels from the configuration. The state starts level and at rest.
@@ -109,7 +111,14 @@ void aircraft_init(Aircraft *aircraft, const AircraftConfig *config);
 // Advances by dt seconds with fixed controls and a uniform wind (earth frame).
 void aircraft_step(Aircraft *aircraft, const Controls *controls, Vec3 wind, double dt);
 
-// Electrical power drawn from the battery, W.
-double aircraft_power(const AircraftConfig *config, double throttle, double airspeed);
+// Share of the energy that is left in the battery, 0..1. The motor stops when it is empty.
+double aircraft_battery_left(const Aircraft *aircraft);
+
+// Propeller speed at this throttle, as a share of its speed with a full battery.
+double aircraft_propeller_speed(double throttle, double battery_left);
+
+// Thrust in N and electrical power in W, for a propeller speed from 0 to 1.
+double aircraft_thrust(const AircraftConfig *config, double propeller_speed, double airspeed);
+double aircraft_power(const AircraftConfig *config, double propeller_speed, double airspeed);
 
 #endif
