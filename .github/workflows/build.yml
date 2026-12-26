@@ -5,46 +5,96 @@ on:
     branches: [main]
 permissions:
   contents: read
+# A new push to a pull request stops the checks of the push before it.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+# Two jobs, because each job waits for a machine of its own.
+# A job skips its checks when they passed before on exactly the same code, for example after a change in Design only.
 jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  linux:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cmake -B build
-      - run: cmake --build build --config Release
-      - run: ctest --test-dir build -C Release --output-on-failure
-      - if: runner.os == 'Windows'
+      - id: code
+        run: echo "key=passed-$ImageOS-$ImageVersion-$(git ls-files -s -- . ':!Design' ':!sizing' ':!*.md' ':!*.png' | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+      - id: passed
+        uses: actions/cache/restore@v4
+        with:
+          path: passed.txt
+          key: ${{ steps.code.outputs.key }}
+          lookup-only: true
+      - if: steps.passed.outputs.cache-hit != 'true'
+        name: Build and test
+        run: |
+          cmake -B build
+          cmake --build build --parallel 4
+          ctest --test-dir build --parallel 4 --output-on-failure
+      - if: ${{ !cancelled() && steps.passed.outputs.cache-hit != 'true' }}
+        name: Analyze
+        run: clang --analyze -std=c17 -Xclang -analyzer-werror -Isim/include -Isupervisor/include -Iflight/include flight/src/*.c sim/src/*.c sim/tests/*.c supervisor/src/*.c supervisor/tests/*.c
+      - if: ${{ !cancelled() && steps.passed.outputs.cache-hit != 'true' }}
+        name: Build the firmware of the supervisor
+        run: |
+          sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
+          cmake -B build-supervisor --toolchain cmake/cortex-m0plus.cmake
+          cmake --build build-supervisor
+      - if: ${{ !cancelled() && steps.passed.outputs.cache-hit != 'true' }}
+        name: Compile the flight software for the processor of board 2
+        run: arm-none-eabi-gcc -std=c17 -O2 -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -Wall -Wextra -Wconversion -Wdouble-promotion -Werror -Isupervisor/include -Iflight/include -c flight/src/*.c
+      - if: steps.passed.outputs.cache-hit != 'true'
+        run: date > passed.txt
+      - if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: passed.txt
+          key: ${{ steps.code.outputs.key }}
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: code
+        shell: bash
+        run: echo "key=passed-$ImageOS-$ImageVersion-$(git ls-files -s -- . ':!Design' ':!sizing' ':!*.md' ':!*.png' | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+      - id: passed
+        uses: actions/cache/restore@v4
+        with:
+          path: passed.txt
+          key: ${{ steps.code.outputs.key }}
+          lookup-only: true
+      - if: steps.passed.outputs.cache-hit != 'true'
+        name: Build
+        shell: bash
+        run: cmake -B build && cmake --build build --config Release --parallel 4
+      - if: steps.passed.outputs.cache-hit != 'true'
+        name: Test
+        run: ctest --test-dir build -C Release --parallel 4 --output-on-failure
+      - if: steps.passed.outputs.cache-hit != 'true'
         name: Fly the demo with the software renderer
         shell: pwsh
         run: |
-          foreach ($view in 'pilot', 'chase') {
-            $p = Start-Process build/simulator/Release/simulator.exe "--demo $view.bmp $view" -Wait -PassThru -NoNewWindow
-            if ($p.ExitCode -ne 0 -or -not (Test-Path "$view.bmp")) { throw "demo ($view) failed" }
+          $flights = foreach ($view in 'pilot', 'chase') {
+            $p = Start-Process build/simulator/Release/simulator.exe "--demo $view.bmp $view" -PassThru -NoNewWindow
+            $null = $p.Handle  # without this, the exit code is lost
+            @{ view = $view; process = $p }
           }
-      - if: runner.os == 'Windows'
+          foreach ($f in $flights) {
+            $f.process.WaitForExit()
+            if ($f.process.ExitCode -ne 0 -or -not (Test-Path "$($f.view).bmp")) { throw "demo ($($f.view)) failed" }
+          }
+      - if: steps.passed.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: simulator
           path: |
             build/simulator/Release/simulator.exe
             *.bmp
-
-  analyze:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: clang --analyze -std=c17 -Xclang -analyzer-werror -Isim/include -Isupervisor/include -Iflight/include flight/src/*.c sim/src/*.c sim/tests/*.c supervisor/src/*.c supervisor/tests/*.c
-
-  firmware:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi
-      - run: cmake -B build-supervisor --toolchain cmake/cortex-m0plus.cmake
-      - run: cmake --build build-supervisor
-      - name: Compile the flight software for the processor of board 2
-        run: arm-none-eabi-gcc -std=c17 -O2 -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -Wall -Wextra -Wconversion -Wdouble-promotion -Werror -Isupervisor/include -Iflight/include -c flight/src/*.c
+      - if: steps.passed.outputs.cache-hit != 'true'
+        shell: bash
+        run: date > passed.txt
+      - if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: passed.txt
+          key: ${{ steps.code.outputs.key }}
