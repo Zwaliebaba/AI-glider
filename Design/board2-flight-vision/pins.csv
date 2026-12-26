@@ -1,0 +1,82 @@
+Processor,Pin,Function,Connected to
+STM32H743ZI,PA5,SPI1 SCK,Inertial sensor
+STM32H743ZI,PA6,SPI1 MISO,Inertial sensor
+STM32H743ZI,PB5,SPI1 MOSI,Inertial sensor
+STM32H743ZI,PD14,GPIO,Inertial sensor: select
+STM32H743ZI,PD15,GPIO,Inertial sensor: data ready
+STM32H743ZI,PB8,I2C1 SCL,Barometer and compass
+STM32H743ZI,PB9,I2C1 SDA,Barometer and compass
+STM32H743ZI,PF14,I2C4 SCL,Airspeed sensor
+STM32H743ZI,PF15,I2C4 SDA,Airspeed sensor
+STM32H743ZI,PC6,USART6 TX,GNSS receiver
+STM32H743ZI,PC7,USART6 RX,GNSS receiver
+STM32H743ZI,PD11,GPIO,GNSS receiver: pulse each second
+STM32H743ZI,PD5,USART2 TX,Board 1
+STM32H743ZI,PD6,USART2 RX,Board 1
+STM32H743ZI,PE8,UART7 TX,Telemetry radio
+STM32H743ZI,PE7,UART7 RX,Telemetry radio
+STM32H743ZI,PD1,UART4 TX,Vision processor
+STM32H743ZI,PD0,UART4 RX,Vision processor
+STM32H743ZI,PF12,GPIO,Vision processor: common time pulse
+STM32H743ZI,PF13,GPIO,Vision half: power on
+STM32H743ZI,PF11,GPIO,Vision processor: reset
+STM32H743ZI,PC8,SDMMC1 D0,Memory card for flight logs
+STM32H743ZI,PC9,SDMMC1 D1,Memory card for flight logs
+STM32H743ZI,PC10,SDMMC1 D2,Memory card for flight logs
+STM32H743ZI,PC11,SDMMC1 D3,Memory card for flight logs
+STM32H743ZI,PC12,SDMMC1 CK,Memory card for flight logs
+STM32H743ZI,PD2,SDMMC1 CMD,Memory card for flight logs
+STM32H743ZI,PA11,USB_OTG_FS DM,USB plug
+STM32H743ZI,PA12,USB_OTG_FS DP,USB plug
+STM32H743ZI,PE2,SPI4 SCK,Test plug
+STM32H743ZI,PE5,SPI4 MISO,Test plug
+STM32H743ZI,PE6,SPI4 MOSI,Test plug
+STM32H743ZI,PE4,GPIO,Test plug: select
+STM32H743ZI,PE3,GPIO,Test plug: data ready
+STM32H743ZI,PF1,I2C2 SCL,Test plug
+STM32H743ZI,PF0,I2C2 SDA,Test plug
+STM32H743ZI,PE1,UART8 TX,Test plug
+STM32H743ZI,PE0,UART8 RX,Test plug
+STM32H743ZI,PD8,USART3 TX,Programmer plug: text console
+STM32H743ZI,PD9,USART3 RX,Programmer plug: text console
+STM32H743ZI,PA13,GPIO,Programmer plug: data
+STM32H743ZI,PA14,GPIO,Programmer plug: clock
+STM32H743ZI,PH0,RCC OSC_IN,Crystal
+STM32H743ZI,PH1,RCC OSC_OUT,Crystal
+STM32H743ZI,PA3,ADC1 INP15,Flight battery voltage
+STM32H743ZI,PC0,ADC1 INP10,5 V supply voltage
+STM32H743ZI,PB0,GPIO,Green light
+STM32H743ZI,PB14,GPIO,Red light
+STM32N657I0,PN0,XSPIM P2_DQS0,Program memory
+STM32N657I0,PN1,XSPIM P2_NCS1,Program memory
+STM32N657I0,PN2,XSPIM P2_IO0,Program memory
+STM32N657I0,PN3,XSPIM P2_IO1,Program memory
+STM32N657I0,PN4,XSPIM P2_IO2,Program memory
+STM32N657I0,PN5,XSPIM P2_IO3,Program memory
+STM32N657I0,PN6,XSPIM P2_CLK,Program memory
+STM32N657I0,PN8,XSPIM P2_IO4,Program memory
+STM32N657I0,PN9,XSPIM P2_IO5,Program memory
+STM32N657I0,PN10,XSPIM P2_IO6,Program memory
+STM32N657I0,PN11,XSPIM P2_IO7,Program memory
+STM32N657I0,PB10,I2C2 SCL,Camera
+STM32N657I0,PB11,I2C2 SDA,Camera
+STM32N657I0,PF2,GPIO,Camera: reset
+STM32N657I0,PF3,GPIO,Camera: power on
+STM32N657I0,PA9,USART1 TX,Flight processor
+STM32N657I0,PA10,USART1 RX,Flight processor
+STM32N657I0,PB0,GPIO,Flight processor: common time pulse
+STM32N657I0,PE8,UART7 TX,Programmer plug: text console
+STM32N657I0,PE7,UART7 RX,Programmer plug: text console
+STM32N657I0,PA13,GPIO,Programmer plug: data
+STM32N657I0,PA14,GPIO,Programmer plug: clock
+STM32N657I0,PA6,GPIO,Start mode (BOOT1)
+STM32N657I0,PH0,RCC OSC_IN,Crystal
+STM32N657I0,PH1,RCC OSC_OUT,Crystal
+STM32N657I0,PE12,GPIO,Green light
+STM32N657I0,PE13,GPIO,Red light
+STM32N657I0,PC8,SDMMC1 D0,Memory card for pictures (test board only)
+STM32N657I0,PC9,SDMMC1 D1,Memory card for pictures (test board only)
+STM32N657I0,PC10,SDMMC1 D2,Memory card for pictures (test board only)
+STM32N657I0,PC11,SDMMC1 D3,Memory card for pictures (test board only)
+STM32N657I0,PC12,SDMMC1 CK,Memory card for pictures (test board only)
+STM32N657I0,PH2,SDMMC1 CMD,Memory card for pictures (test board only)

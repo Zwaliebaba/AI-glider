@@ -57,7 +57,7 @@ Known power lines and masts therefore go on the map as forbidden zones.
 
 ## Which chip
 
-**We stay with the STM32N6. The Alif Ensemble E3 is the one serious alternative, and we compare the two before we draw board 3.**
+**We stay with the STM32N6.** The Alif Ensemble E3 was the one serious alternative. On 26 December 2026 it lost the [comparison for board 2](board2-flight-vision/README.md#stm32n6-or-alif-ensemble-e3): it is probably too slow for our network and hard to buy.
 
 | | STM32N6 | Alif Ensemble E3 or E7 | Renesas RA8P1 | Himax HX6538 |
 | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ Known power lines and masts therefore go on the map as forbidden zones.
 | Power, complete camera board | [below 0.75 W](https://www.cnx-software.com/2025/03/17/micropython-openmv-n6-and-ae3-ai-cameras-run-on-battery-for-years/) | [0.25 W (E3)](https://www.cnx-software.com/2025/03/17/micropython-openmv-n6-and-ae3-ai-cameras-run-on-battery-for-years/) | Not found | Not found |
 | Supply | In stock | Sold by Arrow and Mouser, stock not confirmed | Not checked | None in stock |
 
-- **For the STM32N6:** more computing power, published networks with measured speeds, the same tools as our other two processors, and thousands in stock at [Mouser](https://www.mouser.com/en/ProductDetail/STMicroelectronics/STM32N657A0H3Q?qs=a2MtRaTmNOS%2B67%2F1bhnvkQ%3D%3D) in the 6 × 6 mm version. The 8 × 8 mm version we planned has no stock at DigiKey, but [294 at Newark](https://www.findchips.com/search/-2n6-).
+- **For the STM32N6:** more computing power, published networks with measured speeds, the same tools as our other two processors, and thousands in stock at [Mouser](https://www.mouser.com/en/ProductDetail/STMicroelectronics/STM32N657A0H3Q?qs=a2MtRaTmNOS%2B67%2F1bhnvkQ%3D%3D) in the 6 × 6 mm version. The 8 × 8 mm version for the small board is [in stock at Mouser and Newark](https://www.findchips.com/search/STM32N657Z0H3Q) as well.
 - **For the Alif:** it uses less energy. In an [independent test](https://arxiv.org/pdf/2611.03392) the E7 needed two to three times less per picture. At 0.25 W instead of 0.75 W, the Ranger would fly an estimated 46 to 78 minutes instead of 41 to 64. It also needs no separate program memory.
 - **Against the Alif:** we would learn a second set of tools, and the maker was [taken over by Analog Devices](https://www.vlsi.kr/en/adi-alif-acquisition-flash-en/) in November 2026.
 - **The others drop out.** The RA8P1 and HX6538 are larger and have less memory.

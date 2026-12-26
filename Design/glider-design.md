@@ -49,18 +49,17 @@ Three processors split the work so that a crash in the flight or vision software
 | Battery | 1100 mAh lithium polymer, one high-voltage cell | About 3.7 Wh, 22 g |
 | Supervisor | Small STM32, own regulator | Little code, tested exhaustively, rarely changed |
 
-The inertial sensor, compass and barometer are chosen during the design of board 2. The small board then uses the same chips, so that only its layout is new.
+The inertial sensor, compass and barometer are chosen in the [design of board 2](board2-flight-vision/README.md). The small board then uses the same chips, only the vision chip in a smaller package.
 
 ### Our circuit boards
 
-Three separate boards come first and fly in the bought EasyStar 3. They are too large and heavy for the Ranger 600, which gets one small board with all three processors. Each of the first three is small enough to finish, test and redo without holding up the others. Board 1 was ordered at JLCPCB on 25 December 2026.
+Two roomy boards come first and fly in the bought EasyStar 3. They are too large and heavy for the Ranger 600, which gets one small board with all three processors. Board 1 was ordered at JLCPCB on 25 December 2026. On 26 December Stefan combined the flight and vision computers on board 2, which saves a production round. Its two halves have separate power, so that a fault in the vision half does not delay flying.
 
 | Board | What it teaches | Difficulty |
 | --- | --- | --- |
 | 1. Supervisor | Power supply, radio input, servo and motor output | Low: two layers, delivered fully assembled |
-| 2. Flight computer | Sensor buses, clean power, logging, GNSS placement | Medium: four layers, delivered fully assembled |
-| 3. Vision computer | Camera interface, external memory, fast signals | High: designed last, after boards 1 and 2 work; expect more than one revision |
-| 4. Small board | Supervisor, flight and vision on 35 × 22 mm, running from one lithium cell | High: six layers, parts on both sides, contacts hidden under the chips; needed for the Ranger 600 |
+| 2. [Flight and vision](board2-flight-vision/README.md) | Sensors, logging and GNSS; camera link, external memory and fast signals | High: six layers, parts on both sides, delivered fully assembled; expect a second version |
+| 3. Small board | Supervisor, flight and vision on 35 × 22 mm, running from one lithium cell | High: six layers, parts on both sides, contacts hidden under the chips; needed for the Ranger 600 |
 
 Every board follows our [board rules](board-rules.md). The first one: the print and the order files show the direction of every part that can be turned the wrong way.
 
@@ -84,6 +83,7 @@ These stay on the desk and never fly. A known-good board shows whether a fault i
 | --- | --- | --- |
 | [STLINK-V3MINIE](https://www.st.com/en/development-tools/stlink-v3minie.html) | Loads and debugs software on our boards; its cable fits the plug on board 1 | Board 1 |
 | [NUCLEO-G0B1RE](https://estore.st.com/en/nucleo-g0b1re-cpn.html), optional | Same processor family as the supervisor | Board 1 |
+| [NUCLEO-N657X0-Q](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), optional, not decided | Vision software before board 2 exists | Board 2 |
 | [NUCLEO-H753ZI](https://www.digikey.com/en/products/detail/stmicroelectronics/NUCLEO-H743ZI2/10130892) | Reference for the flight computer; replaces the discontinued NUCLEO-H743ZI2. Its STM32H753 is an STM32H743 with added encryption | Board 2 |
 
 ### Simulated sensors on the bench
@@ -139,18 +139,18 @@ Sight, not battery, limits range. A 60 cm aircraft is probably hard to judge bey
 
 ## Build and test stages
 
-Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 7 use a bought Multiplex EasyStar 3: 1.37 m span, 700 g, with ailerons and the motor behind the wing. Foam gliders under 250 g were rejected, because they have little room for three boards and owners report that wind bothers them.
+Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 7 use a bought Multiplex EasyStar 3: 1.37 m span, 700 g, with ailerons and the motor behind the wing. Foam gliders under 250 g were rejected, because they have little room for our boards and owners report that wind bothers them.
 
 **Before stage 1: learn to fly.** Stefan has never flown radio control. Practise on a simulator with the real transmitter, then fly the EasyStar 3 with only the bought receiver and none of our electronics. A fault in our board and a beginner's mistake then never look the same. Done when: ten launches, circuits and landings by hand without damage.
 
 1. **First flight on our own board.** Build the supervisor and fly the glider manually through it. Done when: ten flights without a control fault.
 2. **Simulator.** Write the flight model and a 3D view on the PC. Done when: the simulated glider can be flown by hand with the real transmitter.
-3. **Flying logger.** Add the flight computer as a passenger that only records. Done when: our state estimate matches the logged flight, replayed on the PC.
+3. **Flying logger.** Add board 2 as a passenger that only records, with its vision half switched off. Done when: our state estimate matches the logged flight, replayed on the PC.
 4. **Simulated sensors.** Run the flight software on the bench board while the PC supplies simulated sensor values. Done when: 100 simulated flights, including sensor failures and radio loss, run in real time without a missed control step.
 5. **Stabilised flight.** Let the flight computer hold bank, height and airspeed. Done when: it holds a circle hands-off, and manual control works with the flight computer halted.
 6. **Waypoints.** Add guidance, geofence and return home. Done when: ten flights in a row need no pilot correction, after 100 clean simulated missions with wind and faults.
 7. **Vision.** Record images, then detect obstacles on the ground, then on board as a passenger, then turn away from virtual trees at 60 m height, and last from a real row of trees. Done when: it turns away in 20 out of 20 approaches, with at most one false alarm in 30 minutes.
-8. **Small board.** Put the proven circuits on one board of 35 × 22 mm. Done when: it passes the same bench tests as boards 1 to 3 and weighs at most 5 g.
+8. **Small board.** Put the proven circuits on one board of 35 × 22 mm. Done when: it passes the same bench tests as boards 1 and 2 and weighs at most 5 g.
 9. **Ranger 600.** Strip it, fit our board, motor and battery, fly it by hand first and then repeat stages 5 and 6 with its own control settings. Done when: it flies a waypoint mission with vision on, and the measured glide ratio is at least 7.
 
 Stage 2 can run while the first board is being made. The [software](../flight/README.md) for stages 3, 5 and 6 already flies in the simulator: state estimation, holding bank, height and speed, and flying waypoints inside an area. All three stages still need their real flights.
@@ -169,8 +169,9 @@ Assembly is the package most likely to be forgotten. Converting, balancing and t
 
 - **Losing momentum is the largest risk.** Long stretches without a flight end hobby projects, so the first flight comes before the difficult boards.
 - **Our own code will crash an aircraft.** The simulator, the bought glider and the separate override keep that cheap.
+- **Board 2 holds two computers.** The first flight with our flight computer now waits until the vision half is drawn too, and every new version renews both halves.
 - **Contracting makes iteration slow.** Order at least five boards per round and keep a spare shell.
-- **The Ranger 600 needs everything to fit.** The space inside is unknown, the small board cannot be measured or repaired by hand, only 6 g is spare, and no suitable motor has been found yet. If it does not work out, the software and the first three boards still fly in the bought aircraft.
+- **The Ranger 600 needs everything to fit.** The space inside is unknown, the small board cannot be measured or repaired by hand, only 6 g is spare, and no suitable motor has been found yet. If it does not work out, the software and the first two boards still fly in the bought aircraft.
 - **Thin obstacles stay invisible.** At 30 m a tree is 61 pixels wide for the network, but a branch or a power line is less than half a pixel. Flying above obstacles, forbidden zones on the map and the pilot remain the real protection.
 - **Endurance is an estimate.** It covers level flight in calm air, without climbs. Drag and propeller efficiency are unmeasured.
 

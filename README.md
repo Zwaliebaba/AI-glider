@@ -4,7 +4,7 @@ A 60 cm powered glider that follows waypoints and uses onboard vision, with our 
 
 | Folder | Contents |
 | --- | --- |
-| `Design/` | [Project plan](Design/glider-design.md), [aircraft design](Design/small-glider.md) and circuit board drawings |
+| `Design/` | [Project plan](Design/glider-design.md), [aircraft design](Design/small-glider.md), [design of board 2](Design/board2-flight-vision/README.md) and circuit board drawings |
 | `sizing/` | First-order mass, speed and endurance estimates (`python3 sizing/sizing.py`) |
 | `sizing/obstacle.py` | How far ahead the camera must see an obstacle, and what it can recognise there |
 | `sim/` | Flight model of a 50 cm glider, which stands in for the Ranger 600, and of the EasyStar 3 test aircraft, in C17 without dependencies |
