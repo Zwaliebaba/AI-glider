@@ -24,7 +24,7 @@ typedef enum {
 } SupervisorMode;
 
 typedef struct {
-    bool autopilot_allowed;  // false until the flight computer may steer (stage 5)
+    bool autopilot_allowed;  // false until the flight computer may steer (stage 9)
     uint32_t radio_timeout_ms;
     uint32_t autopilot_timeout_ms;
     uint32_t confirm_ms;  // uninterrupted frames needed before a link counts as up

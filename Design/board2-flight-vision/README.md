@@ -2,11 +2,34 @@
 
 26 December 2026 · Stefan
 
-**One roomy board carries the flight computer and the vision computer, side by side but with separate power.** It flies in the EasyStar 3 behind board 1. Stefan chose this on 26 December 2026 instead of two separate boards, to save a production round. After it comes the 35 × 22 mm board for the Ranger 600.
+**One roomy board carries the flight computer and the vision computer, side by side but with separate power.** Stefan chose this on 26 December 2026 instead of two separate boards, to save a production round. After it comes the 35 × 22 mm board for the Ranger 600.
+
+**It stays on the bench and does not fly.** Later that day Stefan dropped the test aircraft, and the Ranger 600 cannot carry this board. So it needs no small outline and no low mass, and whatever it does not try is first tried on the board that must fly.
 
 **The schematic is ready for review: [schematic](schematic.pdf), page 2 for the flight half and page 3 for the vision half, and [parts](parts.csv). The small camera board has its own [schematic](camera-board.pdf) and [parts](camera-parts.csv).** The layout is not drawn yet. Sizes, masses and power are estimates.
 
 ![The two halves and what connects to them](blocks.png)
+
+## Proposal: a large copy of the small board
+
+**Not decided yet.** The rest of this document describes the board as drawn now. We would redraw it with the circuit of the [small board](../small-board/README.md), spread over about 100 × 80 mm.
+
+| | As drawn now | Large copy of the small board |
+| --- | --- | --- |
+| Supply | 5 V | One lithium cell, or a bench supply set to 3.3 to 4.35 V |
+| Dips when the motor runs | Not tested | **Tested with the real motor and battery** |
+| Supervisor | On board 1 | On this board too, as in the Ranger 600 |
+| Vision processor | 12 × 12 mm, contacts 0.8 mm apart | 8 × 8 mm, 0.5 mm apart, as on the small board |
+| Flight processor | 144 contacts at the edge | 100 contacts underneath |
+| Program memory | 64 MB, eight data lines | 16 MB, four data lines |
+| Pictures for training | On a memory card | No card connection on this version of the chip. Recorded with the NUCLEO-N657X0-Q and a laptop |
+| What the small board then is | A new circuit, with the finest contacts for the first time | The same circuit, only smaller |
+
+- **For it:** the small board then changes only its size and layout. The largest unknown, the voltage dip of a single cell, is found on the bench.
+- **Against it:** more is new at once, so a fault is harder to find. Three things help: test points on every supply and data line, a jumper in the supply of each processor, and board 1 as a supervisor that already works. A second version stays likely.
+- **Extra on this board only:** USB for simulated sensors, the test plug, a memory card for the flight log, separate programmer plugs and lights.
+- **The work so far is kept.** The circuit of the small board is drawn and checked, 179 parts, and all shared signals are on the same pins.
+- **It still cannot show** whether everything fits on 35 × 22 mm, how warm three processors get in a closed shell, or whether GNSS and compass work so close to the converters.
 
 ## Does it save a round?
 
@@ -21,12 +44,12 @@
 | **Total** | **5** | **4** |
 
 - **Layers do not change that.** The flight computer alone needed four layers, the combined board gets six. ST asks for [at least four, and sees four or six as the minimum](https://www.st.com/resource/en/application_note/an5967-getting-started-with-hardware-development-for-stm32n6-mcus-stmicroelectronics.pdf) for the vision chip.
-- **The price is time at the start.** The first flight with our flight computer waits until the vision half is drawn too.
+- **The price is time at the start.** The first test of our flight computer waits until the vision half is drawn too.
 - **Every new version also renews the flight half.** A second version therefore costs more than a second vision board would.
 
 ## The flight half works alone
 
-A fault in the vision half must not delay flying. So:
+A fault in the vision half must not hold up the flight half. So:
 
 1. Each half has its own voltage converters. The flight half needs nothing from the vision half.
 2. **A plug-in jumper cuts all power to the vision half.** Behind it sits a switch that the flight processor controls, and that stays off until the software turns it on.
@@ -34,7 +57,7 @@ A fault in the vision half must not delay flying. So:
 4. The halves share only a serial link and three signals. Each has a resistor in series, so an unpowered vision chip cannot pull the flight processor down.
 5. Each half has its own programmer plug, memory card and lights, and is tested on its own.
 
-If the vision half fails, we fly stages 3 to 6 with the jumper out and repair the design meanwhile.
+If the vision half fails, stages 3 and 4 of the [plan](../glider-design.md#build-and-test-stages) continue with the jumper out while we repair the design.
 
 ## What it tests for the small board
 
@@ -74,7 +97,7 @@ The [study of the 35 × 22 mm board](../small-board/README.md) shows what differ
 The small board needs the STM32N6 in its 8 × 8 mm package. This board uses the same chip in 12 × 12 mm:
 
 - Its contacts are 0.8 mm apart instead of 0.5 mm, so normal holes fit between them. That makes a mistake in the first vision layout less likely.
-- It can connect a memory card. The 8 × 8 mm version has no pins for one, according to the pin data below, and we need a card to record pictures for training in stage 7.
+- It can connect a memory card. The 8 × 8 mm version has no pins for one, according to the pin data below, and we need a card to record pictures for training in stage 6.
 - Both connect their program memory to the same pins. Except for the card, every pin on this board also exists on the small version, so circuit and software carry over.
 
 **What this leaves open:** the layout with contacts 0.5 mm apart is new on the small board. The 8 × 8 mm version is available again, with [1,058 at Mouser](https://www.findchips.com/search/STM32N657Z0H3Q).
@@ -97,7 +120,7 @@ The E3 would give the Ranger longer flights. But it is probably too slow for our
 
 ## Power
 
-Board 1 passes on the 5 V of the motor controller through its plug J9. The limiters allow 0.79 to 0.95 A for the flight half and 0.91 to 1.08 A for the vision half. The flight half needs that room for a telemetry radio, which takes short peaks while sending.
+Board 1 passes on 5 V through its plug J9. The limiters allow 0.79 to 0.95 A for the flight half and 0.91 to 1.08 A for the vision half. The flight half needs that room for a telemetry radio, which takes short peaks while sending.
 
 | Supply | Feeds | Peak, estimated |
 | --- | --- | --- |
@@ -110,7 +133,7 @@ Board 1 passes on the 5 V of the motor controller through its plug J9. The limit
 
 The core of the vision chip takes about [1.5 W at worst](https://www.st.com/resource/en/application_note/an6000-how-to-build-the-discrete-power-supply-for-stm32n6-mcus-stmicroelectronics.pdf). That needs copper under the chip to spread the heat.
 
-The motor controller of the EasyStar 3 gives 3 A, shared with receiver and servos. Before the first flight we measure that supply with everything moving and vision on. If it dips too far, this board gets a supply of its own.
+On the bench that 5 V comes from the bench supply. It shows nothing about the single cell of the Ranger 600.
 
 ## Pins
 
@@ -172,13 +195,11 @@ All plugs and parts follow the [board rules](../board-rules.md) for polarity and
 - **Barometer:** no solder mask, copper or holes under it.
 - **Vision chip at top speed:** its internal converter delivers the 0.89 V for 800 MHz, and 1,000 MHz in the neural processor, at up to 2.2 A ([data sheet](https://www.st.com/resource/en/datasheet/stm32n657i0.pdf), table 29). No external converter is needed.
 
-## Size and place in the aircraft
+## Size
 
-**Target: 75 × 40 mm with parts on both sides, about 20 g.** The parts cover roughly 45% of both sides.
+**The outline is free now.** The 75 × 40 mm we planned was meant for a fuselage. On the bench a larger board, about 100 × 80 mm, leaves room for test points and lets all parts sit on one side, which is easier to measure and repair. Holes in the corners hold it on the bench and on the bicycle. The final size follows from the layout.
 
-The maker of the EasyStar 3 publishes no inside dimensions, so we do not know yet whether this fits together with board 1. **Before the layout starts, the fuselage must be measured.** See [what to measure](../measurements.md). A cardboard piece of 75 × 40 × 20 mm for this board and one of 48 × 36 × 20 mm for board 1 show it best, with the battery in place. If it is too tight, we change the outline.
-
-The GNSS receiver and compass go at the end away from the converters. The motor and its cables stay as far from the compass as the fuselage allows.
+The GNSS receiver and compass go at the end away from the converters.
 
 **Chosen on 26 December:** Stefan orders four camera modules CAM-5G0-079CLR, one to fly, one for the desk and two spares.
 
@@ -186,22 +207,23 @@ The GNSS receiver and compass go at the end away from the converters. The motor 
 
 1. Jumper out. Check the direction of all parts, then the supplies, with the current limited.
 2. Flight half: load the software, read each sensor, write the log, and connect board 1.
-3. Stage 3 can fly now, with the jumper still out.
+3. Stage 3, the logger on foot and bicycle, can start now with the jumper still out.
 4. Jumper in, on the desk. Check the vision supplies and the order in which they start, then the program memory, card and camera.
 5. Let vision run at full load for 30 minutes. Measure temperature, the 5 V supply and whether GNSS reception suffers.
-6. Fly with vision as a passenger.
+6. Record trees and buildings on foot and by bicycle, stage 6.
 
 ## Still to settle
 
-- **Fuselage size**, as above. It decides the outline.
+- **What this board becomes**, see the proposal above.
 - **The driver for the camera.** ST has [no driver for the VD55G0](https://community.st.com/imaging-sensors-49/drivers-for-vd55g0-sensor-for-stm32n6-161733) on the vision chip, only for its successor VD55G1. We write it ourselves. The plug has the [same pins](https://www1.futureelectronics.com/doc/Chongqing%20Zhongshun%20Micro/CV1222-D-79%C2%B0-Clear(VD55G0)cameramodulespec220728.pdf) as the VD55G1 modules, so the board can take CAM-5G1-081CLR when that is back in stock.
 - **Trying the camera before this board exists.** ST's [P-Board, STEVAL-CAM-M0I1](https://www.st.com/en/evaluation-tools/steval-cam-m0i.html), holds the camera module and connects to the NUCLEO-N657X0-Q with the 22-pin cable in the box. The two wires of each signal pair are swapped between them; [ST says](https://community.st.com/t5/imaging-sensors/nucleo-n657x0-q-nucleo-board-with-steval-55g1mbi1/m-p/870066) that a setting in the sensor corrects that. We have not tried it, and nobody in that discussion had reported a picture yet.
 - **Exact program memory.** The start-up code in the vision chip reads the first program with [simple one-line commands](https://www.st.com.cn/resource/en/user_manual/um3234-how-to-proceed-with-boot-rom-on-stm32n6-mcus-stmicroelectronics.pdf). The MX25UM51245GXDI00 should answer those after power-up. We confirm that in its datasheet.
 
 ## Next
 
-1. Stefan reviews the schematic.
-2. Layout of both boards, once the fuselage is measured.
-3. Write the script that checks the direction marks.
+1. Stefan chooses between the two versions above.
+2. Redraw the schematic if needed, and review it.
+3. Layout of both boards. On hold until Stefan asks for it: the work on obstacle avoidance in the simulator may still change the vision half.
+4. Write the script that checks the direction marks.
 
 **On the bench now:** Stefan approved a NUCLEO-N657X0-Q, [about $75](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), on 26 December. It holds the same vision chip in its largest package, so we can try start-up, camera link and network speed before our board exists.

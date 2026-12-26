@@ -20,7 +20,7 @@ All masses and flight times are estimates. The empty shell and the wing area are
 | Flight time with vision off | | 50 to 88 min |
 | Power for a 2 m/s climb | | 7 to 12 W |
 
-Span, mass, motor, propeller and battery as sold come from a [specification list](https://www.skyraccoon.com/aircraft/Volantex-RC_Ranger-600-Stunt_761-2). It is the Stunt version, with ailerons, elevator and rudder. The test aircraft has the same controls, so the control software carries over with other settings.
+Span, mass, motor, propeller and battery as sold come from a [specification list](https://www.skyraccoon.com/aircraft/Volantex-RC_Ranger-600-Stunt_761-2). It is the Stunt version, with ailerons, elevator and rudder.
 
 | Part | Mass (g) |
 | --- | --- |
@@ -52,7 +52,7 @@ So first buy one, weigh it and measure it. If the battery does not fit, a smalle
 | Total mass | 85 g | 90 g |
 | Flight time with vision | 41 to 64 min | 35 to 55 min |
 
-Climbing takes about 3 A from one cell, which a small brushless motor can handle. Two small cells store less energy per gram and need an extra converter. They would only help to power board 1, which needs 5 V and does not fly in this aircraft.
+Climbing takes about 3 A from one cell, which a small brushless motor can handle. Two small cells store less energy per gram and need an extra converter. They would only help to power board 1, which needs 5 V and stays on the bench.
 
 ## One board of 35 × 22 mm
 
@@ -98,11 +98,13 @@ By that estimate the parts cover about half of both sides in versions B to F. Th
 ## Order of work
 
 1. Buy a [Ranger 600](https://www.volantexrc.eu/volantexrc-ranger600-stunt-4ch-remote-control-plane-with-gyro-761-2swrb2-rtf-white-p-408.html), €92.85 with transmitter. Stefan chose on 26 December to order it now. Then [weigh and measure it](measurements.md).
-2. Boards 1 and 2, tested in the EasyStar 3. [Board 2](board2-flight-vision/README.md) combines flight and vision and already uses the chips meant for this board, the vision chip in a larger package.
+2. Boards 1 and 2, tested on the bench, on foot and by bicycle. [Board 2](board2-flight-vision/README.md) combines flight and vision.
 3. The 35 × 22 mm board, in an outline that fits the measured shell.
-4. Strip the shell, fit motor, battery and board, and balance it.
+4. Strip the shell, fit motor, battery and board, and balance it. Keep a second, complete Ranger 600: one to practise with, one to convert. Buy it when the small board is ordered, once the first one has been measured.
 
-Going straight to the small board would save at least one more round, but six layers with hidden contacts leave no room to measure or repair. A mistake then costs a complete new order. The Ranger cannot replace the EasyStar 3 either: board 1 is 36 mm wide, and board 2 has to fit as well.
+Going straight to the small board would save at least one more round, but six layers with hidden contacts leave no room to measure or repair. A mistake then costs a complete new order.
+
+**Our electronics make their first flight in this aircraft.** Stefan dropped the larger test aircraft on 26 December 2026. Boards 1 and 2 cannot fly here: only 6 g is spare, and board 1 alone is 36 mm wide. The plan lists [what only a flight can show](glider-design.md#what-only-a-flight-can-show) and how we limit those risks.
 
 ## Not settled
 

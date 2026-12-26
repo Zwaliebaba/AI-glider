@@ -1,20 +1,20 @@
-# What to measure on the two aircraft
+# What to measure on the Ranger 600
 
-26 December 2026 · Stefan orders the EasyStar 3 and the Ranger 600 now
+26 December 2026 · Stefan
 
-**Before the first flight, take these measurements and a photo of each with a ruler in view.** They decide the outline of board 2 and the small board and replace the guesses in the simulator. A kitchen scale that shows 0.1 g, a ruler, a caliper and cardboard are enough. Allow about an hour per aircraft.
+**Before the first flight, take these measurements and a photo of each with a ruler in view.** They decide the outline of the small board and replace the guesses in the simulator. A scale that shows 0.1 g, a ruler, a caliper, a multimeter and cardboard are enough. Allow about an hour. Board 2 does not wait for this: it stays on the bench.
 
-## For the boards
+## For the small board
 
-| | EasyStar 3 | Ranger 600 |
-| --- | --- | --- |
-| Cardboard boxes to fit, closed hatch, cables in place | 75 × 40 × 20 mm and 48 × 36 × 20 mm, with the battery where the manual puts it | 35 × 22 × 12 mm and the battery, 56 × 26 × 8 mm |
-| Space inside | Length, width and height, at the narrowest point too | The same |
-| Hatch opening | Length and width | The same |
-| Nose | Width and height at 10 mm behind the tip, for the camera | The same |
-| If a box does not fit | The largest one that does | The same |
-| Plugs | | Photo of the servo plugs and the original board, both sides |
-| Electrical, with a multimeter | Voltage of the 5 V supply, at rest and with all sticks moving | Battery voltage at rest and at full throttle |
+| | What to measure |
+| --- | --- |
+| Cardboard boxes to fit, closed hatch, cables in place | 35 × 22 × 12 mm for the board and 56 × 26 × 8 mm for the battery |
+| If a box does not fit | The largest one that does |
+| Space inside | Length, width and height, at the narrowest point too |
+| Hatch opening | Length and width |
+| Nose | Width and height at 10 mm behind the tip, for the camera |
+| Plugs | Photo of the servo plugs and the original board, both sides |
+| Electrical, with a multimeter | Battery voltage at rest and at full throttle |
 
 ## For the simulator
 
@@ -32,5 +32,5 @@
 
 ## Later, not now
 
-- **Leave the Ranger 600 complete for now.** Fly it or measure it first. We strip it when the small board is designed, and weigh each part then.
+- **Leave the Ranger 600 complete.** It is also the aircraft to learn with. Stripping starts when the small board is ready, preferably with a second one, and then we weigh each part.
 - How the aircraft swings on two threads shows how its mass is spread. That improves the simulator, and I will describe it when we get there.

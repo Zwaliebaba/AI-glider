@@ -10,7 +10,7 @@ It protects low flights only. The best protection against obstacles stays flying
 
 The Ranger 600 needs 21 m in calm air and 30 m with 3 m/s of wind from behind:
 
-| | Ranger 600 | EasyStar 3 |
+| | Ranger 600 | Larger glider, 1.4 m, for comparison |
 | --- | --- | --- |
 | Cruise speed (estimate) | 6.4 m/s | 8.4 m/s |
 | Turn radius at 30° of bank | 7 m | 13 m |
@@ -28,7 +28,7 @@ This counts 0.4 s to be sure of what it sees, about 1 s to roll into the turn, a
 
 The camera needs a view of about 65° across the width of the picture, a global shutter and no colour. Makers often state the diagonal instead, which is about 80° for this view. We use the [VD55G0](https://www.st.com/resource/en/datasheet/vd55g0.pdf): 644 × 604 pixels, 63° across, up to 185 pictures per second. Its successor VD55G1 (804 × 704 pixels) fits the same plug, but the module with the right lens is not in stock.
 
-**Why 63° is enough, but no less.** With 3 m/s of wind from the side, the Ranger 600 flies 28° away from where its nose points, and the EasyStar 3 21°. The picture shows 31.5° to each side, so the place we fly to just stays in view. At more than 3.3 m/s from the side, the Ranger drifts out of its own picture. The network must get the full width: cutting the picture square leaves only 30° to each side. A wider lens shows more to the side, but makes every obstacle smaller.
+**Why 63° is enough, but no less.** With 3 m/s of wind from the side, the Ranger 600 flies 28° away from where its nose points. The picture shows 31.5° to each side, so the place we fly to just stays in view. At more than 3.3 m/s from the side, the Ranger drifts out of its own picture. The network must get the full width: cutting the picture square leaves only 30° to each side. A wider lens shows more to the side, but makes every obstacle smaller.
 
 ## What it does with the picture
 
@@ -79,8 +79,8 @@ JLCPCB does not keep these chips itself, but can [order them from other distribu
 
 ## How we test it without crashing
 
-1. **On the ground.** Film trees and buildings, train the network and measure from what distance it recognises them.
-2. **As a passenger.** The EasyStar 3 flies by hand and the vision system only records what it would have done.
+1. **On the ground.** Film trees and buildings on foot and by bicycle, train the network and measure from what distance it recognises them. The camera then sits lower than in flight, so false alarms in the air can still differ.
+2. **As a passenger.** The Ranger 600 flies by hand with the small board, and the vision system only records what it would have done.
 3. **Against virtual trees.** At 60 m height the flight computer gets invented obstacles and has to turn away from them. This tests the whole turn with nothing to hit.
 4. **Against a real row of trees.** The pilot flies towards it and takes over at 30 m if the aircraft has not turned.
 

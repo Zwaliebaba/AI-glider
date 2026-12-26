@@ -52,7 +52,7 @@ Flight::Flight(unsigned seed) : sensors_(seed + 1), noise_(seed) {
     SupervisorConfig config = supervisor_default_config();
     // Both gliders reach 25 degrees of rudder at full travel, so 1 degree is 20 microseconds.
     config.fallback_us[kRudderServo] = 1520;
-    // On the real board this stays off until stage 5.
+    // On the real board this stays off until stage 9.
     config.autopilot_allowed = true;
     supervisor_.config = config;
     channels_.fill(0);

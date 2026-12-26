@@ -16,7 +16,7 @@ Build as described in the [main README](../README.md), then run `build\simulator
 | Key | Action |
 | --- | --- |
 | Space, R | Throw the glider; take it back in the hand, with all sensors working and the motor not armed |
-| P | Switch between the Ranger 600 and the EasyStar 3, the bought test aircraft |
+| P | Switch between the Ranger 600 and the EasyStar 3, a larger glider of 1.4 m for comparison |
 | V | From your position, or from behind the glider |
 | G | Wind: calm, 2, 4 or 6 m/s, always from the north |
 | U | Rising air: none, 1 or 2 m/s, over the whole field |
@@ -47,7 +47,7 @@ Full rudder ends in a spiral dive within seconds, as the flight model predicts. 
 
 The map on the right shows the red border of the flight area, the waypoints and the green circle at home; the grey dot is you. The same border, circle and waypoints stand in the field. The [flight software](../flight/README.md) explains what happens at the border.
 
-Switch the radio off with T, or break a sensor with B, to see what the software does. On the real board 1 the autopilot stays disabled until stage 5, so there a lost radio always means fallback.
+Switch the radio off with T, or break a sensor with B, to see what the software does. On the real aircraft the autopilot stays disabled until stage 9, so there a lost radio always means fallback.
 
 ## Flight log
 
@@ -77,7 +77,7 @@ No glider is built quite straight. In the tests the wings are twisted by half a 
 
 ## Limits
 
-- The flight model has not been compared with a real flight. Stage 3, the flying logger, provides that data.
+- The flight model has not been compared with a real flight. The first flights by hand, stage 8, provide that data.
 - For the EasyStar 3, only mass, span, wing area and motor current come from the maker. The rest is estimated. That includes how strongly the motor pushes the nose down. Its elevator moves up to 25° here; the [manual of its predecessor](https://www.multiplex-rc.de/userdata/filegallery/original/2718_13261-bedienungsanleitung-easystar-2-1--de-en-fr-it-es.pdf) sets only 5 mm, so the real one reacts less sharply.
 - The propeller follows a simple law: thrust grows with the square of its speed. The battery follows a typical discharge curve.
 - What counts as a clean or rough landing, or as a crash, is a guess.
