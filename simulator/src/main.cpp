@@ -76,7 +76,7 @@ void load_meshes(App &app) {
         Flight flight;
         flight.set_airframe(airframe);
         Glider &g = m.gliders[static_cast<std::size_t>(airframe)];
-        g.shape = make_glider(flight.aircraft(), airframe == Airframe::EasyStar);
+        g.shape = airframe == Airframe::EasyStar ? make_easystar(flight.aircraft()) : make_ranger();
         g.body = r.add(g.shape.body);
         g.elevator = r.add(g.shape.elevator);
         g.rudder = r.add(g.shape.rudder);
@@ -107,7 +107,7 @@ std::vector<Renderer::Draw> scene(const App &app) {
     draws.push_back({g.body, body, Material::Lit});
     // Up elevator and right rudder: the rear edge moves up, or to the right.
     part(g.elevator, rotation_x(static_cast<float>(c.elevator)), g.shape.elevator_hinge);
-    part(g.rudder, rotation_y(static_cast<float>(-c.rudder)), g.shape.rudder_hinge);
+    part(g.rudder, multiply(rotation_y(static_cast<float>(-c.rudder)), rotation_x(-g.shape.rudder_rake)), g.shape.rudder_hinge);
     part(g.propeller, rotation_z(static_cast<float>(app.propeller_angle)), g.shape.propeller_hub);
     for (std::size_t i = first_part; i < first_part + 4; ++i) {
         Renderer::Draw shadow = draws[i];
@@ -294,7 +294,7 @@ void draw_hud(App &app, const Channels &sticks) {
         std::wstring value;
         std::uint32_t color;
     } rows[] = {
-        {L"glider", span50 ? L"50 cm" : L"EasyStar 3", kText},
+        {L"glider", span50 ? L"Ranger 600" : L"EasyStar 3", kText},
         {L"airspeed", format(L"%.1f m/s", f.airspeed()), f.phase() == Phase::Flying && f.airspeed() < (span50 ? 5.3 : 6.8) ? kRed : kText},
         {L"height", format(L"%.0f m", f.height()), kText},
         {L"climb", format(L"%+.1f m/s", -app.sink), kText},

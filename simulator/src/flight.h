@@ -20,8 +20,8 @@ using Channels = std::array<double, CHANNEL_COUNT>;
 
 enum class Phase { Ready, Flying, Landed, Crashed };
 
-// The 50 cm glider that stands in for the Ranger 600, or the EasyStar 3 that carries the first
-// boards.
+// The 50 cm glider that stands in for the Ranger 600 and is drawn as one, or the EasyStar 3 that
+// carries the first boards.
 enum class Airframe { Span50, EasyStar };
 
 // A route of four waypoints inside an area of 260 by 240 m, all in sight of the pilot.

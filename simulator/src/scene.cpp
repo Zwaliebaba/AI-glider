@@ -152,7 +152,7 @@ Mesh make_windsock() {
     return mesh;
 }
 
-GliderMeshes make_glider(const Aircraft &aircraft, bool pusher) {
+GliderMeshes make_easystar(const Aircraft &aircraft) {
     GliderMeshes g;
     const AircraftConfig &c = aircraft.config;
 
@@ -203,16 +203,13 @@ GliderMeshes make_glider(const Aircraft &aircraft, bool pusher) {
     beam(g.rudder, fin, Float3{0, 0, -fin_chord * 0.55f} + fin, slim, fin, slim, fin * 0.9f, kOrange);
 
     const float radius = static_cast<float>(c.propeller_diameter / 2);
-    g.propeller_hub = {0, -0.018f, 0.11f * length + 0.006f};
-    if (pusher) {
-        // The motor sits on top, behind the wing, so that the propeller clears the boom.
-        const float top = radius + 0.02f, rear = -static_cast<float>(c.chord) * 0.8f;
-        beam(g.body, {0, top, rear + 0.05f}, {0, top, rear}, {0.014f, 0, 0}, {0, 0.014f, 0},
-             {0.014f, 0, 0}, {0, 0.014f, 0}, kDark);
-        beam(g.body, {0, 0, rear + 0.03f}, {0, top, rear + 0.03f}, {0.006f, 0, 0}, {0, 0, 0.02f},
-             {0.006f, 0, 0}, {0, 0, 0.02f}, kDark);
-        g.propeller_hub = {0, top, rear - 0.006f};
-    }
+    // The motor sits on top, behind the wing, so that the propeller clears the boom.
+    const float top = radius + 0.02f, rear = -static_cast<float>(c.chord) * 0.8f;
+    beam(g.body, {0, top, rear + 0.05f}, {0, top, rear}, {0.014f, 0, 0}, {0, 0.014f, 0},
+         {0.014f, 0, 0}, {0, 0.014f, 0}, kDark);
+    beam(g.body, {0, 0, rear + 0.03f}, {0, top, rear + 0.03f}, {0.006f, 0, 0}, {0, 0, 0.02f},
+         {0.006f, 0, 0}, {0, 0, 0.02f}, kDark);
+    g.propeller_hub = {0, top, rear - 0.006f};
     beam(g.propeller, {-radius, 0, 0}, {radius, 0, 0}, {0, 0.004f, 0.002f}, {0, 0, 0.001f},
          {0, 0.004f, -0.002f}, {0, 0, 0.001f}, kGrey);
     return g;

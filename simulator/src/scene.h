@@ -37,6 +37,7 @@ struct Camera {
 struct GliderMeshes {
     Mesh body, elevator, rudder, propeller;
     Float3 elevator_hinge, rudder_hinge, propeller_hub;
+    float rudder_rake = 0;  // rad, how far the rudder hinge leans back
 };
 
 Float3 to_world(Vec3 north_east_down);
@@ -45,7 +46,8 @@ Mesh make_ground();
 Mesh make_scenery();
 Mesh make_windsock();
 Mesh make_mission(const Mission &mission);  // border, waypoints and the circle at home
-GliderMeshes make_glider(const Aircraft &aircraft, bool pusher);
+GliderMeshes make_easystar(const Aircraft &aircraft);
+GliderMeshes make_ranger();  // its own shape: the flight model still flies a stand-in
 
 Matrix rotation_x(float angle);
 Matrix rotation_y(float angle);

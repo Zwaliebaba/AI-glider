@@ -23,7 +23,7 @@ target_link_libraries(mission_test PRIVATE glider_flight glider_warnings)
 add_test(NAME mission_test COMMAND mission_test)
 
 if(WIN32)
-  add_executable(simulator WIN32 src/main.cpp src/renderer.cpp src/scene.cpp src/transmitter.cpp)
+  add_executable(simulator WIN32 src/main.cpp src/ranger.cpp src/renderer.cpp src/scene.cpp src/transmitter.cpp)
   target_compile_definitions(simulator PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN
     _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   target_link_libraries(simulator PRIVATE glider_flight glider_warnings
