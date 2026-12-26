@@ -211,7 +211,7 @@ void radio_loss(Airframe airframe) {
     check("autopilot keeps control", f.supervisor().mode == MODE_AUTOPILOT);
     check("motor off", f.controls().throttle == 0);
     f.advance(120);
-    check("lands softly", f.phase() == Phase::Landed);
+    check("lands softly", landed_softly(f));
     f.set_radio(true);
     f.advance(3);
     check("motor stays off on the ground", f.controls().throttle == 0);

@@ -158,7 +158,10 @@ void Recorder::notice_changes(const Flight &f) {
     if (now.phase != seen_.phase) {
         const Touchdown &t = f.touchdown();
         if (now.phase == Phase::Flying) note("launched");
-        if (now.phase == Phase::Landed) note(format("landed at %.1f m/s sink", t.sink));
+        if (now.phase == Phase::Landed) {
+            note(format("landed at %.1f m/s sink and %.1f m/s over the ground%s%s%s", t.sink, t.ground_speed,
+                        t.wing_tip_first ? " (wing tip first)" : "", t.hard ? " (hard)" : "", t.fast ? " (fast)" : ""));
+        }
         if (now.phase == Phase::Crashed) note(format("crashed at %.1f m/s sink", t.sink));
     }
     if (now.status != seen_.status) note(format("autopilot: %s", status_name(status)));

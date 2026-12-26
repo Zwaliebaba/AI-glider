@@ -57,9 +57,15 @@ It has 20 lines per second: sticks and switches, sensor readings, what the softw
 
 ## Trim
 
-With centred sticks a glider keeps its **speed**, not its height: more motor makes it climb, no motor makes it sink. The EasyStar 3 model flies level at about 15% motor. To fly level with more power, trim the nose down: hold Shift + up in short taps. It then flies faster, and 10% of trim is already a lot: from 8 to 13 m/s.
+With centred sticks a glider keeps its **speed**, not its height: more motor makes it climb, no motor makes it sink. The EasyStar 3 flies level at about 60% motor, and at 65% when the battery is nearly empty. To fly level with more power, trim the nose down: hold Shift + up in short taps. It then flies faster, and 10% of trim is already a lot.
+
+**The EasyStar's motor sits above the wing, so power pushes its nose down.** Give power slowly and pull the nose up a little; when you take power away, the nose rises. The propeller also rolls the glider slowly to the left. Throw it with 60% motor or more, and hold it level.
 
 With a transmitter, use its own trim buttons. Changing glider clears the keyboard trim.
+
+## Landing
+
+The screen judges every landing. **Clean:** at most 1.4 m/s of sink, not too fast over the ground, and no wing tip first. **Rough** names the first thing to do better. **Crash** means more than 3 m/s of sink, a very fast or steep touchdown, or more than 45° of bank.
 
 ## A crooked glider
 
@@ -70,7 +76,9 @@ No glider is built quite straight. In the tests the wings are twisted by half a 
 ## Limits
 
 - The flight model has not been compared with a real flight. Stage 3, the flying logger, provides that data.
-- For the EasyStar 3, only mass, span, wing area and motor current come from the maker. The rest is estimated. Its high motor pushes the nose down when you add power; the model leaves that out.
+- For the EasyStar 3, only mass, span, wing area and motor current come from the maker. The rest is estimated. That includes how strongly the motor pushes the nose down. Its elevator moves up to 25° here; the [manual of its predecessor](https://www.multiplex-rc.de/userdata/filegallery/original/2718_13261-bedienungsanleitung-easystar-2-1--de-en-fr-it-es.pdf) sets only 5 mm, so the real one reacts less sharply.
+- The propeller follows a simple law: thrust grows with the square of its speed. The battery follows a typical discharge curve.
+- What counts as a clean or rough landing, or as a crash, is a guess.
 - The sensors have typical noise and delays; the real chips are not chosen yet.
 - Wind is the same over the whole glider, so a gust does not tip one wing.
 - Rising air covers the whole field. Real thermals are small, so a glider flies out of them.

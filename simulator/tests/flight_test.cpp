@@ -40,7 +40,7 @@ void hands_off_throw_lands(Airframe airframe) {
     check("waits in the hand", flight.phase() == Phase::Ready);
     flight.launch();
     flight.advance(20);
-    check("hands-off throw lands softly", flight.phase() == Phase::Landed);
+    check("hands-off throw lands softly", landed_softly(flight));
     between("  distance, m", flight.touchdown().distance, 8, 30);
 }
 

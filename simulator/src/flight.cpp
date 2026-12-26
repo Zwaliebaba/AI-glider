@@ -22,10 +22,12 @@ AircraftConfig config_of(Airframe airframe) {
     return airframe == Airframe::Span50 ? aircraft_50cm_config() : aircraft_easystar_config();
 }
 
-// An 1100 mAh lithium-polymer cell, or three cells of 2200 mAh.
-double battery_joules(Airframe airframe) {
-    return (airframe == Airframe::Span50 ? 3.7 : 24.4) * 3600;
-}
+// A clean landing sinks less than from a drop of 10 cm. A drop of half a metre breaks foam.
+// These limits are guesses until real landings have been logged.
+constexpr double kCleanSink = 1.4, kCrashSink = 3.0;           // m/s
+constexpr double kCleanSpeed = 1.3, kCrashSpeed = 1.9;         // times the glide speed, over the ground
+constexpr double kCrashBank = 45, kCrashPitch = -25;           // degrees
+double glide_speed(Airframe airframe) { return airframe == Airframe::Span50 ? 5.9 : 8.2; }  // m/s
 
 // Full servo travel of 500 microseconds moves a surface to its mechanical limit.
 double deflection(std::uint16_t us, double limit) { return (us - 1500) / 500.0 * limit; }
@@ -130,7 +132,7 @@ double Flight::airspeed() const {
 }
 
 double Flight::battery_left() const {
-    return std::max(0.0, 1 - aircraft_.state.energy_used / battery_joules(airframe_));
+    return aircraft_battery_left(&aircraft_);
 }
 
 // Wind grows with height, as over open grassland.
@@ -217,17 +219,24 @@ void Flight::check_ground() {
                            vec3(0, tip.position.y, tip.position.z),
                            vec3(0, -tip.position.y, tip.position.z)};
     double lowest = -1e9;
-    for (const Vec3 &p : points) {
-        lowest = std::max(lowest, s.position.z + quat_rotate(s.attitude, p).z);
+    std::size_t first = 0;
+    for (std::size_t i = 0; i < std::size(points); ++i) {
+        const double z = s.position.z + quat_rotate(s.attitude, points[i]).z;
+        if (z > lowest) lowest = z, first = i;
     }
     if (lowest < 0) return;
 
+    const double ground_speed = std::hypot(s.velocity.x, s.velocity.y);
     touchdown_.sink = s.velocity.z;
+    touchdown_.ground_speed = ground_speed;
+    touchdown_.wing_tip_first = first >= 3;
+    touchdown_.hard = s.velocity.z > kCleanSink;
+    touchdown_.fast = ground_speed > kCleanSpeed * glide_speed(airframe_);
     touchdown_.distance = std::hypot(s.position.x, s.position.y);
-    const bool gentle = s.velocity.z < 2.0 && airspeed() < 10 &&
-                        std::fabs(rad_to_deg(quat_roll(s.attitude))) < 35 &&
-                        rad_to_deg(quat_pitch(s.attitude)) > -25;
-    phase_ = gentle ? Phase::Landed : Phase::Crashed;
+    const bool whole = s.velocity.z < kCrashSink && ground_speed < kCrashSpeed * glide_speed(airframe_) &&
+                       std::fabs(rad_to_deg(quat_roll(s.attitude))) < kCrashBank &&
+                       rad_to_deg(quat_pitch(s.attitude)) > kCrashPitch;
+    phase_ = whole ? Phase::Landed : Phase::Crashed;
     aircraft_.state.rates = vec3(0, 0, 0);
     aircraft_.state.position.z -= lowest;
 }

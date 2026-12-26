@@ -9,8 +9,9 @@ static const float MAX_PITCH_TARGET_RATE = 40 * FLIGHT_PI / 180;  // rad/s
 static const float MAX_PITCH_RATE = 60 * FLIGHT_PI / 180;
 static const float MAX_ROLL_RATE = 45 * FLIGHT_PI / 180;
 static const float WITHOUT_TUBE = 0.15f;  // extra speed, as a share of cruise speed
-// In air that rises too fast for a stopped motor it flies up to this much faster. That more than
+// In air that rises too fast for an idle motor it flies up to this much faster. That more than
 // doubles the sink. Circling steeply adds only a tenth of that, and stays in the rising air.
+static const float NO_THRUST = 0.65f;       // of cruise throttle: the propeller then no longer pulls
 static const float HURRY_SPEED = 0.6f;      // as a share of cruise speed
 static const float HURRY_HEIGHT = 5.0f;     // m above the target
 static const float HURRY_FULLY = 10.0f;     // m higher still
@@ -26,8 +27,8 @@ ControlConfig control_50cm_config(void) {
         .max_bank = radians(30),
         .max_climb = 1.2f,
         .roll_time = 1.5f,
-        .cruise_throttle = 0.33f,
-        .throttle_per_climb = 0.33f,
+        .cruise_throttle = 0.74f,
+        .throttle_per_climb = 0.13f,
         .elevator_per_rate = 0.06f,
         .rudder_per_roll = 0.25f,
     };
@@ -40,8 +41,8 @@ ControlConfig control_easystar_config(void) {
         .max_bank = radians(30),
         .max_climb = 2.0f,
         .roll_time = 0.8f,
-        .cruise_throttle = 0.16f,
-        .throttle_per_climb = 0.18f,
+        .cruise_throttle = 0.58f,
+        .throttle_per_climb = 0.11f,
         .elevator_per_rate = 0.25f,
         .aileron_per_rate = 0.30f,
         .rudder_per_roll = 0.15f,
@@ -106,7 +107,7 @@ ControlOutput control_update(Controller *c, const Estimator *e, const ControlTar
         c->throttle_sum = limit(c->throttle_sum + 0.3f * k->throttle_per_climb * missing_climb * STEP, -0.5f, 0.5f);
     }
 
-    const float hurry_change = throttle <= 0 ? 0.2f * (HURRY_SINK - e->state.velocity.z) : -HURRY_CHANGE;
+    const float hurry_change = throttle < NO_THRUST * k->cruise_throttle ? 0.2f * (HURRY_SINK - e->state.velocity.z) : -HURRY_CHANGE;
     // Close to the target, or to the ground, it is back at its normal speed.
     const float most = limit((estimator_height(e) - target->height - HURRY_HEIGHT) / HURRY_FULLY, 0, 1);
     c->hurry = limit(c->hurry + limit(hurry_change, -HURRY_CHANGE, HURRY_CHANGE) * STEP, 0, most);

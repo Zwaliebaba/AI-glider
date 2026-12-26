@@ -106,7 +106,7 @@ Going straight to the small board would save a round, but six layers with hidden
 
 ## Not settled
 
-- **Motor.** It needs about 0.75 N of static thrust from a single cell with a 65 mm propeller, and has not been chosen.
+- **Motor.** It needs about 0.75 N of static thrust from a single cell with a 65 mm propeller, and has not been chosen. That takes about 15 W at rest and 9 W in a climb, so the motor and its controller must handle 5 A for a moment. The climb falls from 2 m/s with a full battery to 0.9 m/s with 10% left.
 - **Servos.** The original ones may use a plug or signal of their own. Otherwise three standard servos of about 1.5 g replace them.
 - **GNSS antenna.** Small antennas receive worse without a few centimetres of metal below them. It may have to go in the wing, away from the board.
 - **Heat.** Three processors in a closed shell need a small air inlet.
