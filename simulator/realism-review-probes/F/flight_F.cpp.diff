@@ -1,0 +1,56 @@
+--- simulator/src/flight.cpp
++++ flight_F.cpp
+@@ -1,6 +1,17 @@
+ #include "flight.h"
+ 
+ #include <algorithm>
++
++#include "extras_F.h"
++
++WorldExtras world_extras_default(void) {
++    WorldExtras w{};
++    w.servo_lag = 0.04, w.launch_speed = 7.5, w.gust_scale = 1, w.gust_tau = 2.0;
++    w.imu_noise_scale = 1, w.imu_offset_scale = 1, w.gnss_delay_ms = 120, w.gnss_scale = 1;
++    w.baro_scale = 1, w.airspeed_scale = 1, w.compass_scale = 1;
++    return w;
++}
++WorldExtras g_world = world_extras_default();
+ 
+ namespace {
+ 
+@@ -15,6 +26,8 @@
+ constexpr int kAileronServo = 0, kElevatorServo = 1, kRudderServo = 2;
+ 
+ AircraftConfig config_of(Airframe airframe) {
++    const int index = airframe == Airframe::Span50 ? 0 : 1;
++    if (g_world.use_config[index]) return g_world.config[index];
+     return airframe == Airframe::Span50 ? aircraft_50cm_config() : aircraft_easystar_config();
+ }
+ 
+@@ -64,7 +77,7 @@
+ 
+ void Flight::launch() {
+     if (phase_ != Phase::Ready) return;
+-    throw_velocity_ = vec3_add(wind(), quat_rotate(aircraft_.state.attitude, vec3(kLaunchSpeed, 0, 0)));
++    throw_velocity_ = vec3_add(wind(), quat_rotate(aircraft_.state.attitude, vec3(g_world.launch_speed, 0, 0)));
+     phase_ = Phase::Flying;
+ }
+ 
+@@ -94,7 +107,7 @@
+ // Gusts wander randomly and fade over about two seconds.
+ void Flight::step_wind() {
+     std::normal_distribution<double> normal;
+-    const double fade = kStep / 2.0, kick = std::sqrt(2 * fade) * mean_wind_;
++    const double fade = kStep / g_world.gust_tau, kick = std::sqrt(2 * fade) * mean_wind_ * g_world.gust_scale;
+     gust_.x += -gust_.x * fade + 0.20 * kick * normal(random_);
+     gust_.y += -gust_.y * fade + 0.20 * kick * normal(random_);
+     gust_.z += -gust_.z * fade + 0.08 * kick * normal(random_);
+@@ -151,7 +164,7 @@
+ 
+ // A small servo needs about a tenth of a second for a movement.
+ void Flight::step_servos() {
+-    const double share = kStep / kServoLag;
++    const double share = kStep / g_world.servo_lag;
+     controls_.elevator += (wanted_.elevator - controls_.elevator) * share;
+     controls_.aileron += (wanted_.aileron - controls_.aileron) * share;
+     controls_.rudder += (wanted_.rudder - controls_.rudder) * share;

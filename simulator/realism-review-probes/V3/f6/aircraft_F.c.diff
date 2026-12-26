@@ -1,0 +1,117 @@
+--- sim/src/aircraft.c
++++ aircraft_F.c
+@@ -1,6 +1,22 @@
+ #include "sim/aircraft.h"
+ 
+ #include <string.h>
++
++#include "extras_F.h"
++
++ModelExtras model_extras_default(void) {
++    const ModelExtras x = {.wing_zero_lift = -4 * SIM_PI / 180, .oswald = 0.85, .wing_cm = -0.08,
++                           .wing_slope_factor = 1, .htail_slope_factor = 1, .vtail_slope_factor = 1,
++                           .downwash_factor = 1, .tail_max_lift = 0.8, .tail_cd0 = 0.025,
++                           .re_exponent = 0.5, .stall_blend = 3 * SIM_PI / 180, .plate_cap = 0.8,
++                           .plate_gain = 1.1};
++    return x;
++}
++ModelExtras g_extras = {.wing_zero_lift = -4 * SIM_PI / 180, .oswald = 0.85, .wing_cm = -0.08,
++                        .wing_slope_factor = 1, .htail_slope_factor = 1, .vtail_slope_factor = 1,
++                        .downwash_factor = 1, .tail_max_lift = 0.8, .tail_cd0 = 0.025,
++                        .re_exponent = 0.5, .stall_blend = 3 * SIM_PI / 180, .plate_cap = 0.8,
++                           .plate_gain = 1.1};
+ 
+ typedef struct {
+     double lift, drag;
+@@ -81,7 +97,7 @@
+ }
+ 
+ static Panel tail_panel(PanelKind kind, double area, double aspect_ratio, Vec3 position, Vec3 up,
+-                        double incidence) {
++                        double incidence, double slope_factor) {
+     const Panel panel = {
+         .kind = kind,
+         .position = position,
+@@ -89,9 +105,9 @@
+         .area = area,
+         .chord = sqrt(area / aspect_ratio),
+         .incidence = incidence,
+-        .section = {.lift_slope = finite_lift_slope(aspect_ratio),
+-                    .max_lift = 0.8,
+-                    .profile_drag = 0.025,
++        .section = {.lift_slope = finite_lift_slope(aspect_ratio) * slope_factor,
++                    .max_lift = g_extras.tail_max_lift,
++                    .profile_drag = g_extras.tail_cd0,
+                     .induced_factor = 1 / (SIM_PI * aspect_ratio * 0.8)},
+     };
+     return panel;
+@@ -105,12 +121,12 @@
+ 
+     const double aspect_ratio = c->span / c->chord;
+     const Section wing = {
+-        .lift_slope = finite_lift_slope(aspect_ratio),
+-        .zero_lift_angle = deg_to_rad(-4),
++        .lift_slope = finite_lift_slope(aspect_ratio) * g_extras.wing_slope_factor,
++        .zero_lift_angle = g_extras.wing_zero_lift,
+         .max_lift = c->max_lift,
+         .profile_drag = c->wing_profile_drag,
+-        .induced_factor = 1 / (SIM_PI * aspect_ratio * 0.85),
+-        .pitching_moment = -0.08,
++        .induced_factor = 1 / (SIM_PI * aspect_ratio * g_extras.oswald),
++        .pitching_moment = g_extras.wing_cm,
+     };
+     const double width = c->span / 2 / WING_PANELS_PER_HALF;
+     Panel *next = aircraft->panels;
+@@ -135,23 +151,24 @@
+         }
+     }
+     *next++ = tail_panel(PANEL_ELEVATOR, c->horizontal_tail_area, 4.0, vec3(-c->tail_arm, 0, 0),
+-                         vec3(0, 0, -1), c->tail_incidence);
++                         vec3(0, 0, -1), c->tail_incidence, g_extras.htail_slope_factor);
+     *next = tail_panel(PANEL_RUDDER, c->vertical_tail_area, 1.8, vec3(-c->tail_arm, 0, -0.05),
+-                       vec3(0, 1, 0), 0);
++                       vec3(0, 1, 0), 0, g_extras.vtail_slope_factor);
+ }
+ 
+ // Linear lift up to max_lift, blending into flat-plate behaviour past the stall.
+ static Coefficients coefficients(const Section *s, double alpha, double reynolds) {
+     const double linear = s->lift_slope * (alpha - s->zero_lift_angle);
+-    const double plate = clamp(1.1 * sin(2 * alpha), -0.8, 0.8);
+-    const double excess = (fabs(linear) - s->max_lift) / (s->lift_slope * deg_to_rad(3));
++    const double plate = clamp(g_extras.plate_gain * sin(2 * alpha), -g_extras.plate_cap, g_extras.plate_cap);
++    const double excess = (fabs(linear) - s->max_lift) / (s->lift_slope * g_extras.stall_blend);
+     const double stalled = clamp(excess, 0.0, 1.0);
+     const double attached = clamp(linear, -s->max_lift, s->max_lift);
+     const double sine = sin(alpha);
+ 
+     Coefficients k;
+     k.lift = (1 - stalled) * attached + stalled * plate;
+-    k.drag = s->profile_drag * sqrt(50e3 / fmax(reynolds, 10e3)) +
++    const double re_ratio = 50e3 / fmax(reynolds, 10e3);
++    k.drag = s->profile_drag * (g_extras.re_exponent == 0.5 ? sqrt(re_ratio) : pow(re_ratio, g_extras.re_exponent)) +
+              s->induced_factor * k.lift * k.lift + stalled * 1.8 * sine * sine;
+     return k;
+ }
+@@ -199,7 +216,7 @@
+             alpha += (p->position.y < 0 ? 1 : -1) * c->aileron_effectiveness * aileron;
+         }
+         if (p->kind == PANEL_ELEVATOR) {
+-            const double downwash = 2 * wing_lift / (SIM_PI * c->span / c->chord);
++            const double downwash = g_extras.downwash_factor * (2 * wing_lift / (SIM_PI * c->span / c->chord));
+             alpha -= downwash + c->control_effectiveness * elevator;
+         } else if (p->kind == PANEL_RUDDER) {
+             // Right rudder pushes the tail left, against the panel's "up" direction.
+@@ -242,6 +259,13 @@
+     return d;
+ }
+ 
++void aircraft_derivative_F(const Aircraft *aircraft, const AircraftState *s, const Controls *controls,
++                           Vec3 wind, double out[6]) {
++    const Derivative d = derivative(aircraft, s, controls, wind);
++    out[0] = d.acceleration.x, out[1] = d.acceleration.y, out[2] = d.acceleration.z;
++    out[3] = d.angular_acceleration.x, out[4] = d.angular_acceleration.y, out[5] = d.angular_acceleration.z;
++}
++
+ static AircraftState advance(AircraftState s, const Derivative *d, double h) {
+     s.position = vec3_add(s.position, vec3_scale(d->velocity, h));
+     s.velocity = vec3_add(s.velocity, vec3_scale(d->acceleration, h));
