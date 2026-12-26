@@ -134,22 +134,27 @@ All plugs and parts follow the [board rules](../board-rules.md) for polarity and
 | `board2.kicad_pro`, `camera-board.kicad_pro`, `*.kicad_sch` | The same drawings for KiCad 10 |
 | `AI_Glider.kicad_sym`, `AI_Glider.pretty` | Parts that KiCad's own library lacks |
 
-**Checked:** KiCad's electrical check reports no errors or warnings on either board. A script compared all 84 processor pins with [pins.csv](pins.csv), and the pins of 254 parts with their footprints. That does not prove that the circuit works: only the real board does.
+**Checked:** KiCad's electrical check reports no errors or warnings on either board. A script compared all 84 processor pins with [pins.csv](pins.csv), and the pins of 259 parts with their footprints. That does not prove that the circuit works: only the real board does.
 
 **Look at these first:**
 
 - **Flight half, block A, power.** It decides what still works after a fault.
 - **Flight half, block H, and vision half, block G.** This is the border between the halves. The flight half works at 3.3 V and the vision chip at 1.8 V, so two small chips translate the signals. They also keep an unpowered vision chip from loading the flight processor.
 - **Vision half, block A, supplies.** The vision chip is strict about the order. A small regulator first makes 1.8 V. Only when the chip asks for it do the main 1.8 V and the 3.3 V start. This follows [ST's guide](https://www.st.com/resource/en/application_note/an5967-getting-started-with-hardware-development-for-stm32n6-mcus-stmicroelectronics.pdf).
-- **Symbols we drew ourselves:** four sensors, the vision chip, its program memory, the current limiters and the translators. A mistake there passes every check above. The vision chip's symbol comes straight from [ST's pin data](https://github.com/STMicroelectronics/STM32_open_pin_data).
+- **Symbols and footprints we drew ourselves:** four sensors, the vision chip, its program memory, the current limiters, the translators and the camera plug. We compared the sensors, the vision chip and the camera plug with the makers' drawings. The other symbols rest on the text of the data sheets.
 
 **Still open:**
 
-- Barometer, compass, airspeed sensor, vision chip and the plug for the camera module have no footprint yet. We draw them for the layout, from the makers' drawings.
-- How the two hoses attach to the airspeed sensor. It may need a holder over the chip.
-- The airspeed sensor may be soldered only once and must not be washed, so it goes on the side that is soldered last.
+- **The airspeed sensor.** Sensirion says the SDP31 is [not made for hoses](https://www.mouser.lt/pdfdocs/Sensirion_Differential_Pressure_Sensors_SDP3x_Engineering-Guidelines.pdf) without an adapter. Its larger relative [SDP810](https://www.digikey.com/en/products/detail/sensirion-ag/SDP810-500PA/6605489) has hose connections, weighs 6 g and is much bigger. We choose once we know the space. The SDP31 may be soldered only once and must not be washed.
 - Flat cables exist with contacts on the same side or on opposite sides, and that reverses the order of the pins. We fix the type together with the layout of both boards.
 - The ball positions of the program memory come from a parts library, and match the common standard for this package. We compare them with Macronix's own drawing before the layout.
+
+## Rules for the layout, from the makers
+
+- **No gold finish with nickel (ENIG).** Bosch [forbids it for the compass](https://www.bosch-sensortec.com/media/boschsensortec/downloads/handling_soldering_mounting_instructions/bst-bmm350-hs000.pdf), because nickel is magnetic. Board 1 has this finish. For board 2 we need another flat finish and ask JLCPCB which one it offers.
+- **The camera module fits both ways round.** Turned, it puts 2.8 V on ground. The print therefore shows on which side the camera head goes.
+- **Barometer:** no solder mask, copper or holes under it.
+- **Vision chip at top speed:** its internal converter delivers the 0.89 V for 800 MHz, and 1,000 MHz in the neural processor, at up to 2.2 A ([data sheet](https://www.st.com/resource/en/datasheet/stm32n657i0.pdf), table 29). No external converter is needed.
 
 ## Size and place in the aircraft
 
@@ -172,15 +177,13 @@ The GNSS receiver and compass go at the end away from the converters. The motor 
 
 - **Fuselage size**, as above. It decides the outline.
 - **The driver for the camera.** ST has [no driver for the VD55G0](https://community.st.com/imaging-sensors-49/drivers-for-vd55g0-sensor-for-stm32n6-161733) on the vision chip, only for its successor VD55G1. We write it ourselves. The plug has the [same pins](https://www1.futureelectronics.com/doc/Chongqing%20Zhongshun%20Micro/CV1222-D-79%C2%B0-Clear(VD55G0)cameramodulespec220728.pdf) as the VD55G1 modules, so the board can take CAM-5G1-081CLR when that is back in stock.
-- **Maximum speed of the vision chip.** Its internal converter starts at 0.81 V, good for 600 MHz and 800 MHz in the neural processor. The top speed of 800 and 1,000 MHz needs 0.89 V, and we found no statement by ST that the internal converter delivers it. If ST measured its 41 ms per picture at top speed, we get about 51 ms, or just under 20 pictures per second. An external converter would solve that, but [ST advises the internal one](https://community.st.com/stm32-mcus-boards-and-hardware-tools-26/nucleo-n657-schematic-discrepancy-vs-an5967-regarding-vdda18pmu-vddsmps-165225).
 - **Trying the camera board on a Nucleo.** The plug has the same order of pins, but our signals are 1.8 V. The Nucleo must be set to 1.8 V too.
 - **Exact program memory.** The start-up code in the vision chip reads the first program with [simple one-line commands](https://www.st.com.cn/resource/en/user_manual/um3234-how-to-proceed-with-boot-rom-on-stm32n6-mcus-stmicroelectronics.pdf). The MX25UM51245GXDI00 should answer those after power-up. We confirm that in its datasheet.
 
 ## Next
 
 1. Stefan reviews the schematic.
-2. Draw the five missing footprints from the makers' drawings.
-3. Layout of both boards, once the fuselage is measured.
-4. Write the script that checks the direction marks.
+2. Layout of both boards, once the fuselage is measured.
+3. Write the script that checks the direction marks.
 
 **Optional and useful now:** a NUCLEO-N657X0-Q, [about $75](https://estore.st.com/en/nucleo-n657x0-q-cpn.html). It holds the same vision chip in its largest package, so we can try start-up, camera link and network speed before our board exists.
