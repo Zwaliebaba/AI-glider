@@ -4,7 +4,7 @@
 
 **One roomy board carries the flight computer and the vision computer, side by side but with separate power.** It flies in the EasyStar 3 behind board 1. Stefan chose this on 26 December 2026 instead of two separate boards, to save a production round. After it comes the 35 × 22 mm board for the Ranger 600.
 
-This is the first step of the design: blocks, chips, power, pins and plugs. The schematic and layout are not drawn yet. Sizes, masses and power are estimates.
+**The schematic of the flight half is ready for review: [schematic](flight-half.pdf) and [parts](parts.csv).** The vision half and the layout are not drawn yet. Sizes, masses and power are estimates.
 
 ![The two halves and what connects to them](blocks.png)
 
@@ -30,7 +30,7 @@ A fault in the vision half must not delay flying. So:
 
 1. Each half has its own voltage converters. The flight half needs nothing from the vision half.
 2. **A plug-in jumper cuts all power to the vision half.** Behind it sits a switch that the flight processor controls, and that stays off until the software turns it on.
-3. A current limiter at the 5 V input of the board switches off when something shorts. Board 1, the servos and the receiver then keep their supply. The vision half has a second, lower limit of its own.
+3. Each half has its own current limiter, connected straight to the 5 V input. A short in the vision half therefore does not take the supply of the flight half, and board 1, the servos and the receiver keep theirs in both cases. The vision limiter stays off after a short until the flight processor switches it on again. The flight limiter tries again by itself.
 4. The halves share only a serial link and three signals. Each has a resistor in series, so an unpowered vision chip cannot pull the flight processor down.
 5. Each half has its own programmer plug, memory card and lights, and is tested on its own.
 
@@ -82,7 +82,7 @@ The E3 would give the Ranger longer flights. But it is probably too slow for our
 
 ## Power
 
-Board 1 passes on the 5 V of the motor controller through its plug J9.
+Board 1 passes on the 5 V of the motor controller through its plug J9. The limiters allow 0.79 to 0.95 A for the flight half and 0.91 to 1.08 A for the vision half. The flight half needs that room for a telemetry radio, which takes short peaks while sending.
 
 | Supply | Feeds | Peak, estimated |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ The motor controller of the EasyStar 3 gives 3 A, shared with receiver and servo
 
 ## Pins
 
-[pins.csv](pins.csv) lists all 81 signal pins of the two processors. [check_pins.py](check_pins.py) confirmed that each pin exists, is used once, supports its function and, except for the picture card, also exists on the small version of the vision chip.
+[pins.csv](pins.csv) lists all 84 signal pins of the two processors. [check_pins.py](check_pins.py) confirmed that each pin exists, is used once, supports its function and, except for the picture card, also exists on the small version of the vision chip.
 
 - **Inertial sensor:** its own fast connection, with a signal when a reading is ready.
 - **Barometer and compass** share a bus. **Airspeed** has another, so a stuck sensor cannot silence all three.
@@ -109,9 +109,9 @@ The motor controller of the EasyStar 3 gives 3 A, shared with receiver and servo
 
 | Plug | For |
 | --- | --- |
-| Board 1 | Serial and 5 V. Cannot be plugged in the wrong way, unlike J9 on board 1 |
+| Board 1 | Serial and 5 V. Cannot be plugged in the wrong way, unlike J9 on board 1. The cable splits J9's 5 V and ground over two contacts each, and crosses the serial lines: J1 pin 3 to J9 pin 2, J1 pin 4 to J9 pin 1 |
 | Two programmer plugs | One for each processor, same type and cable as on board 1 |
-| USB | Simulated sensor values from the PC (stage 4) |
+| USB | Simulated sensor values from the PC (stage 4). It does not power the board |
 | **Test plug** | A second Nucleo imitates the sensors on separate pins, so the real ones stay connected |
 | Telemetry radio | Serial and supply |
 | GNSS antenna | Small coaxial plug |
@@ -122,6 +122,29 @@ The motor controller of the EasyStar 3 gives 3 A, shared with receiver and servo
 **The camera needs a small board of its own.** The [camera module](https://st.com/resource/en/data_brief/cam-55g1.pdf) is under 15 mm long, plugs straight onto a board and must look out of the nose. A board of about 15 × 15 mm holds the module and its supplies, and a flat cable connects it. The design rules allow about 20 cm. We order it in the same panel, so it costs no extra round.
 
 All plugs and parts follow the [board rules](../board-rules.md) for polarity and pin 1.
+
+## Schematic of the flight half
+
+| File | Contents |
+| --- | --- |
+| [flight-half.pdf](flight-half.pdf) | The drawing, on one A2 sheet |
+| [parts.csv](parts.csv) | Every part with its order number |
+| `flight-half.kicad_pro`, `flight-half.kicad_sch` | The same drawing for KiCad 10 |
+| `AI_Glider.kicad_sym`, `AI_Glider.pretty` | Parts that KiCad's own library lacks |
+
+**Checked:** KiCad's electrical check reports no errors or warnings. A script compared all 51 pins of the flight processor with [pins.csv](pins.csv), and all pins of 123 parts with their footprints. That does not prove that the circuit works: only the real board does.
+
+**Look at these first:**
+
+- **Block A, power.** It decides what still works after a fault.
+- **Block H, the border with the vision half.** Its four signals end at test points until the vision half is drawn.
+- **Block C, sensors.** We drew the symbols of these four parts ourselves, from the makers' documents.
+
+**Still open in this half:**
+
+- Barometer, compass and airspeed sensor have no footprint yet. We draw them for the layout, from the makers' drawings.
+- How the two hoses attach to the airspeed sensor. It may need a holder over the chip.
+- The airspeed sensor may be soldered only once and must not be washed, so it goes on the side that is soldered last.
 
 ## Size and place in the aircraft
 
@@ -143,14 +166,14 @@ The GNSS receiver and compass go at the end away from the converters. The motor 
 ## Still to settle
 
 - **Fuselage size**, as above. It decides the outline.
-- **The camera module.** The 160° version is [in stock](https://www.findchips.com/search/CAM-5G1-081CLR), but its view is far too wide for us. If the 80° version cannot be bought, we choose another lens or sensor.
+- **The camera module.** The 160° version is [in stock](https://www.findchips.com/search/CAM-5G1-081CLR), but its view is far too wide for us. The best alternative found is the [AppleEye AE-CCM-GS-VD55G1-M-65](https://appleye.co.il/product/ae-ccm-gs-vd55g1-m-65/): the same sensor, 82° diagonal and 66° wide, 5 × 5 × 3.3 mm. The maker publishes no price, stock or minimum order, so we need a quote before we draw the camera board.
 - **Maximum speed with the converter inside the vision chip.** ST's top speed needs 0.89 V. We confirm in the datasheet that the internal converter delivers it; otherwise an external one is added.
 - **Exact program memory.** The start-up code in the vision chip must support the version that is in stock.
 
 ## Next
 
 1. Confirm the open points on the vision chip in ST's documents.
-2. Draw the schematic, flight half first, for Stefan to review.
+2. Stefan reviews the schematic of the flight half. Meanwhile we draw the vision half.
 3. Layout, once the fuselage is measured.
 4. Write the script that checks the direction marks.
 

@@ -20,6 +20,8 @@ STM32H743ZI,PD0,UART4 RX,Vision processor
 STM32H743ZI,PF12,GPIO,Vision processor: common time pulse
 STM32H743ZI,PF13,GPIO,Vision half: power on
 STM32H743ZI,PF11,GPIO,Vision processor: reset
+STM32H743ZI,PG1,GPIO,Vision half: overload
+STM32H743ZI,PG0,GPIO,Flight half: overload
 STM32H743ZI,PC8,SDMMC1 D0,Memory card for flight logs
 STM32H743ZI,PC9,SDMMC1 D1,Memory card for flight logs
 STM32H743ZI,PC10,SDMMC1 D2,Memory card for flight logs
@@ -28,6 +30,7 @@ STM32H743ZI,PC12,SDMMC1 CK,Memory card for flight logs
 STM32H743ZI,PD2,SDMMC1 CMD,Memory card for flight logs
 STM32H743ZI,PA11,USB_OTG_FS DM,USB plug
 STM32H743ZI,PA12,USB_OTG_FS DP,USB plug
+STM32H743ZI,PA9,GPIO,USB plug: cable connected
 STM32H743ZI,PE2,SPI4 SCK,Test plug
 STM32H743ZI,PE5,SPI4 MISO,Test plug
 STM32H743ZI,PE6,SPI4 MOSI,Test plug
