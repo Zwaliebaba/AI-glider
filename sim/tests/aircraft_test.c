@@ -1,5 +1,6 @@
 // Checks the flight model against physics and against sizing/sizing.py.
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 
 #include "sim/aircraft.h"
@@ -81,13 +82,51 @@ static void small_elevator_is_no_dive(void) {
     between("2 deg down elevator: airspeed, m/s", airspeed(&a), 6.5, 9);
 }
 
+// Climbs like a pilot who keeps the wings level and the speed constant. Hands off, the torque of the
+// propeller banks the glider. Returns the climb rate.
+static double climb_at_full_throttle(Aircraft *a, double speed) {
+    double lasting_speed = 0, lasting_pitch = 0, lasting_bank = 0, climb = 0;
+    for (int i = 0; i < 20000; ++i) {
+        const AircraftState *s = &a->state;
+        const double too_fast = airspeed(a) - speed, bank = quat_roll(s->attitude);
+        lasting_speed += 0.03 * too_fast * 0.002;
+        const double pitch = clamp(0.07 * too_fast + lasting_speed, -0.5, 0.6) - quat_pitch(s->attitude);
+        lasting_pitch = clamp(lasting_pitch + pitch * 0.002, -0.4, 0.4);
+        lasting_bank -= 0.3 * bank * 0.002;
+        const double steer = clamp(lasting_bank - 0.5 * bank, -0.4, 0.4);
+        const bool ailerons = a->config.aileron_effectiveness > 0;
+        const Controls c = {.elevator = clamp(pitch + lasting_pitch - 0.1 * s->rates.y, -0.4, 0.4),
+                            .aileron = ailerons ? steer : 0,
+                            .rudder = ailerons ? 0 : steer,
+                            .throttle = 1};
+        aircraft_step(a, &c, calm, 0.002);
+        if (i >= 15000) climb -= s->velocity.z / 5000;
+    }
+    return climb;
+}
+
 static void full_throttle_climbs(void) {
+    Aircraft a = launch(6, 0), tired = a;
+    between("full-throttle climb rate, m/s", climb_at_full_throttle(&a, 6.4), 1.8, 3.0);
+    between("full-throttle power (sizing: 7 to 12), W", aircraft_power(&a.config, 1, airspeed(&a)), 7, 12);
+    tired.state.energy_used = 0.9 * tired.config.battery_energy;
+    between("the same with 10% battery left, m/s", climb_at_full_throttle(&tired, 6.4), 0.4, 1.2);
+}
+
+static void thrust_follows_the_propeller(void) {
+    const AircraftConfig c = aircraft_easystar_config();
+    between("half speed gives a quarter of the thrust", aircraft_thrust(&c, 0.5, 0) / aircraft_thrust(&c, 1, 0), 0.249, 0.251);
+    between("too slow for the airspeed it brakes, N", aircraft_thrust(&c, 0.2, 10), -1, -0.01);
+    between("stopped it folds, N", aircraft_thrust(&c, 0, 10), 0, 0);
+    between("an empty battery stops it", aircraft_propeller_speed(1, 0), 0, 0);
+}
+
+static void motor_moves_the_nose(void) {
     const Controls full = {.throttle = 1};
-    Aircraft a = launch(6, 0);
-    fly(&a, full, 40, calm, 0.002);
-    between("full-throttle climb rate, m/s", -a.state.velocity.z, 2.0, 4.0);
-    between("full-throttle power (sizing: 7 to 10), W", aircraft_power(&a.config, 1, airspeed(&a)),
-            6.8, 10.2);
+    Aircraft high = launch_as(aircraft_easystar_config(), 8, 0);
+    fly(&high, full, 0.3, calm, 0.001);
+    between("EasyStar, 0.3 s of full throttle: pitch, deg", rad_to_deg(quat_pitch(high.state.attitude)), -20, -1);
+    between("  and bank from the torque, deg", bank_deg(&high), -10, -0.1);
 }
 
 static double energy(const Aircraft *a) {
@@ -133,12 +172,11 @@ static void step_size_is_small_enough(void) {
 }
 
 static void easystar_flies(void) {
-    const Controls full = {.throttle = 1}, right = {.aileron = deg_to_rad(5)};
+    const Controls right = {.aileron = deg_to_rad(5)};
     const AircraftConfig config = aircraft_easystar_config();
     Aircraft glide = launch_as(config, 8, 45);
     Aircraft climb = launch_as(config, 8, 0), roll = climb, turn = climb;
     fly(&glide, neutral, 60, calm, 0.002);
-    fly(&climb, full, 40, calm, 0.002);
     fly(&roll, right, 1, calm, 0.002);
     fly(&turn, rudder(1), 60, calm, 0.002);
     const Vec3 v = glide.state.velocity;
@@ -147,7 +185,7 @@ static void easystar_flies(void) {
     between("bank 60 s after a 45 deg upset, deg", fabs(bank_deg(&glide)), 0, 3);
     between("1 deg rudder: bank, deg", bank_deg(&turn), 3, 20);
     between("5 deg right aileron: bank after 1 s, deg", bank_deg(&roll), 5, 30);
-    between("full-throttle climb rate, m/s", -climb.state.velocity.z, 2.5, 6);
+    between("full-throttle climb rate, m/s", climb_at_full_throttle(&climb, 8.4), 2.5, 6);
     between("power at rest (maker: 14 A from 11 V), W", aircraft_power(&config, 1, 0), 130, 175);
 }
 
@@ -162,6 +200,8 @@ int main(void) {
         {"fixed rudder failsafe", fixed_rudder_failsafe},
         {"small elevator is no dive", small_elevator_is_no_dive},
         {"full throttle climbs", full_throttle_climbs},
+        {"thrust follows the propeller", thrust_follows_the_propeller},
+        {"motor moves the nose", motor_moves_the_nose},
         {"gliding never gains energy", gliding_never_gains_energy},
         {"wind only shifts the track", wind_only_shifts_the_track},
         {"step size is small enough", step_size_is_small_enough},

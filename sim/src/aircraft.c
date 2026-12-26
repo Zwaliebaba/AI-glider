@@ -2,6 +2,9 @@
 
 #include <string.h>
 
+// Typical for small propellers, as a share of the diameter. Measure it with the real motor.
+static const double TORQUE_PER_THRUST = 0.07;
+
 typedef struct {
     double lift, drag;
 } Coefficients;
@@ -37,9 +40,10 @@ AircraftConfig aircraft_50cm_config(void) {
 
         .static_thrust = 0.75,
         .zero_thrust_speed = 13.0,
-        .propeller_diameter = 0.10,
+        .propeller_diameter = 0.065,  // as on the Ranger 600
         .drive_efficiency = 0.48,
         .avionics_power = 1.35,
+        .battery_energy = 3.7 * 3600,  // one cell of 1100 mAh, with some reserve
     };
     return config;
 }
@@ -70,8 +74,11 @@ AircraftConfig aircraft_easystar_config(void) {
         .static_thrust = 8.0,  // 150 W, 14 A from three cells
         .zero_thrust_speed = 22.0,
         .propeller_diameter = 0.178,
+        // Full power then needs 4 degrees of elevator. The maker allows about 8 on the EasyStar II.
+        .thrust_height = 0.04,
         .drive_efficiency = 0.60,
         .avionics_power = 1.35,
+        .battery_energy = 24.4 * 3600,  // three cells of 2200 mAh
     };
     return config;
 }
@@ -140,12 +147,14 @@ void aircraft_init(Aircraft *aircraft, const AircraftConfig *config) {
                        vec3(0, 1, 0), -c->fin_angle);
 }
 
-// Linear lift up to max_lift, blending into flat-plate behaviour past the stall.
+// Linear lift up to max_lift, then a gentle fall into flat-plate behaviour, as thin foam wings of
+// this size show. The width of that fall is a guess until a real stall has been logged.
 static Coefficients coefficients(const Section *s, double alpha, double reynolds) {
     const double linear = s->lift_slope * (alpha - s->zero_lift_angle);
     const double plate = clamp(1.1 * sin(2 * alpha), -0.8, 0.8);
-    const double excess = (fabs(linear) - s->max_lift) / (s->lift_slope * deg_to_rad(3));
-    const double stalled = clamp(excess, 0.0, 1.0);
+    const double excess = (fabs(linear) - s->max_lift) / (s->lift_slope * deg_to_rad(12));
+    const double past = clamp(excess, 0.0, 1.0);
+    const double stalled = past * past * (3 - 2 * past);
     const double attached = clamp(linear, -s->max_lift, s->max_lift);
     const double sine = sin(alpha);
 
@@ -156,21 +165,41 @@ static Coefficients coefficients(const Section *s, double alpha, double reynolds
     return k;
 }
 
-static double thrust(const AircraftConfig *c, double throttle, double airspeed) {
-    const double fade = fmax(0.0, 1 - airspeed / c->zero_thrust_speed);
-    return c->static_thrust * clamp(throttle, 0.0, 1.0) * fade;
+double aircraft_battery_left(const Aircraft *aircraft) {
+    return fmax(0, 1 - aircraft->state.energy_used / aircraft->config.battery_energy);
 }
 
-double aircraft_power(const AircraftConfig *config, double throttle, double airspeed) {
-    const double force = thrust(config, throttle, airspeed);
-    const double disc = SIM_PI / 4 * config->propeller_diameter * config->propeller_diameter;
+// The motor turns in proportion to the voltage. This is the typical discharge curve of a lithium
+// polymer cell: 4.2 V full, 3.8 V half full, 3.3 V empty.
+static double voltage(double left) {
+    static const double curve[][2] = {{0, 3.3}, {0.1, 3.6}, {0.2, 3.7}, {0.5, 3.8}, {0.8, 4.0}, {1, 4.2}};
+    int i = 1;
+    while (i < 5 && left > curve[i][0]) ++i;
+    const double share = (left - curve[i - 1][0]) / (curve[i][0] - curve[i - 1][0]);
+    return curve[i - 1][1] + share * (curve[i][1] - curve[i - 1][1]);
+}
+
+double aircraft_propeller_speed(double throttle, double battery_left) {
+    if (battery_left <= 0) return 0;
+    return clamp(throttle, 0, 1) * voltage(battery_left) / voltage(1);
+}
+
+// Thrust grows with the square of the propeller speed and falls as the blades run out of bite.
+// Turning too slowly for the airspeed, the propeller brakes. Stopped, it folds.
+double aircraft_thrust(const AircraftConfig *c, double propeller_speed, double airspeed) {
+    return c->static_thrust * propeller_speed * (propeller_speed - airspeed / c->zero_thrust_speed);
+}
+
+double aircraft_power(const AircraftConfig *c, double propeller_speed, double airspeed) {
+    const double force = fmax(0, aircraft_thrust(c, propeller_speed, airspeed));
+    const double disc = SIM_PI / 4 * c->propeller_diameter * c->propeller_diameter;
     const double half = airspeed / 2;
     const double wake = half + sqrt(half * half + force / (2 * SIM_AIR_DENSITY * disc));
-    return force * wake / config->drive_efficiency + config->avionics_power;
+    return force * wake / c->drive_efficiency + c->avionics_power;
 }
 
 static Derivative derivative(const Aircraft *aircraft, const AircraftState *s,
-                             const Controls *controls, Vec3 wind) {
+                             const Controls *controls, double propeller_speed, Vec3 wind) {
     const AircraftConfig *c = &aircraft->config;
     const Vec3 forward_axis = vec3(1, 0, 0);
     const Vec3 air = quat_unrotate(s->attitude, vec3_sub(s->velocity, wind));
@@ -179,9 +208,13 @@ static Derivative derivative(const Aircraft *aircraft, const AircraftState *s,
     const double aileron = clamp(controls->aileron, -c->max_deflection, c->max_deflection);
     const double rudder = clamp(controls->rudder, -c->max_deflection, c->max_deflection);
 
-    Vec3 force = vec3(thrust(c, controls->throttle, airspeed), 0, 0);
+    const double thrust = aircraft_thrust(c, propeller_speed, air.x);
+    Vec3 force = vec3(thrust, 0, 0);
     force = vec3_add(force, vec3_scale(air, -0.5 * SIM_AIR_DENSITY * airspeed * c->body_drag_area));
-    Vec3 moment = vec3(0, 0, 0);
+    // A shaft above the centre of gravity pushes the nose down. The propeller turns clockwise seen
+    // from behind, so the glider wants to roll left.
+    const double torque = TORQUE_PER_THRUST * c->propeller_diameter * fmax(0, thrust);
+    Vec3 moment = vec3(-torque, -c->thrust_height * thrust, 0);
 
     // Wing panels come first, so their mean lift gives the downwash at the tail.
     double wing_lift = 0;
@@ -256,13 +289,14 @@ static AircraftState advance(AircraftState s, const Derivative *d, double h) {
 void aircraft_step(Aircraft *aircraft, const Controls *controls, Vec3 wind, double dt) {
     // Classic fourth-order Runge-Kutta.
     const AircraftState start = aircraft->state;
-    const Derivative k1 = derivative(aircraft, &start, controls, wind);
+    const double propeller_speed = aircraft_propeller_speed(controls->throttle, aircraft_battery_left(aircraft));
+    const Derivative k1 = derivative(aircraft, &start, controls, propeller_speed, wind);
     const AircraftState s2 = advance(start, &k1, dt / 2);
-    const Derivative k2 = derivative(aircraft, &s2, controls, wind);
+    const Derivative k2 = derivative(aircraft, &s2, controls, propeller_speed, wind);
     const AircraftState s3 = advance(start, &k2, dt / 2);
-    const Derivative k3 = derivative(aircraft, &s3, controls, wind);
+    const Derivative k3 = derivative(aircraft, &s3, controls, propeller_speed, wind);
     const AircraftState s4 = advance(start, &k3, dt);
-    const Derivative k4 = derivative(aircraft, &s4, controls, wind);
+    const Derivative k4 = derivative(aircraft, &s4, controls, propeller_speed, wind);
 
     AircraftState next = advance(start, &k1, dt / 6);
     next = advance(next, &k2, dt / 3);
@@ -271,6 +305,6 @@ void aircraft_step(Aircraft *aircraft, const Controls *controls, Vec3 wind, doub
     next.attitude = quat_normalize(next.attitude);
 
     const double airspeed = vec3_norm(vec3_sub(start.velocity, wind));
-    next.energy_used += aircraft_power(&aircraft->config, controls->throttle, airspeed) * dt;
+    next.energy_used += aircraft_power(&aircraft->config, propeller_speed, airspeed) * dt;
     aircraft->state = next;
 }

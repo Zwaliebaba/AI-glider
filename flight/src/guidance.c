@@ -65,7 +65,9 @@ static float safe_airspeed(const Estimator *e) { return fmaxf(estimator_airspeed
 // brought the glider in the opposite direction. Returns the least room on the way.
 static float room_ahead(const Mission *m, const Estimator *e, float bank, float roll_time) {
     const float dt = 0.25f;
-    const float airspeed = FASTER_IN_TURN * safe_airspeed(e);
+    // Part of that is already there when it banks now.
+    const float faster = fmaxf(FASTER_IN_TURN * sqrtf(cosf(limit(e->roll, -1, 1))), 1);
+    const float airspeed = faster * safe_airspeed(e);
     const float roll_step = radians(20) / roll_time * dt;
     GroundPoint at = guide_position(e);
     float roll = limit(e->roll, -1, 1), heading = e->yaw, room = area_room(m, at);

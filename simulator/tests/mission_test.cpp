@@ -175,7 +175,7 @@ void radio_lost(Airframe airframe, double wind, unsigned seed) {
     f.set_radio(false);
     const Log log = fly(f, 500);
     // It does not flare, so in strong wind a gust can make the landing hard.
-    if (wind < 3) check("lands softly", f.phase() == Phase::Landed);
+    if (wind < 3) check("lands softly", landed_softly(f));
     between("sink at the ground, m/s", f.touchdown().sink, 0, 3);
     between("motor without a radio, s", log.motor_seconds, 5, 150);
     between("landed from home, m", from_home(f), 0, 70 + 5 * wind);
@@ -224,7 +224,7 @@ void radio_and_position_lost(Airframe airframe) {
     f.advance(4);
     check("motor off", f.autopilot().task == TASK_DESCEND && !motor_runs(f));
     f.advance(200);
-    check("lands softly", f.phase() == Phase::Landed);
+    check("lands softly", landed_softly(f));
 }
 
 void refuses_bad_missions() {

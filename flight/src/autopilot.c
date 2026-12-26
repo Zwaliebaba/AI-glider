@@ -18,7 +18,6 @@ static const float STICK_CENTRE = 0.08f;         // smaller movements do nothing
 static const float BANK_PER_SECOND = 60 * FLIGHT_PI / 180;  // at full stick
 static const float LEVEL_WITHIN = 5 * FLIGHT_PI / 180;
 static const float CIRCLE_BANK = 20 * FLIGHT_PI / 180;
-static const float GUIDED_BANK = 25 * FLIGHT_PI / 180;  // less than the maximum, for gentle turns
 static const float LEVEL_BELOW = 2;  // m
 static const float HOMEWARD = 50 * FLIGHT_PI / 180;
 static const float MARGIN_PER_WIND = 1.5f;  // m for each m/s
@@ -38,6 +37,7 @@ bool autopilot_set_mission(Autopilot *a, const Mission *mission) {
     a->mission = *mission;
     a->has_mission = true;
     a->next_point = 0;
+    a->retried_point = -1;
     return true;
 }
 
@@ -136,6 +136,7 @@ static void fly_route(Autopilot *a) {
         // The next leg starts at the waypoint, so the track does not depend on the last turn.
         a->leg_start = to->at;
         a->next_point = (a->next_point + 1) % m->route_count;
+        a->retried_point = -1;
         to = &m->route[a->next_point];
     }
     a->target.bank = guide_along(&a->estimator, a->leg_start, to->at, a->controller.config.roll_time);
@@ -246,8 +247,13 @@ static void set_target(Autopilot *a) {
             follow_sticks(a);
             break;
         case TASK_ROUTE:
-            // After turning back it skips this waypoint, or it might turn back forever.
-            if (before != TASK_ROUTE) start_leg(a, a->next_point + (before == TASK_TURN_BACK ? 1 : 0));
+            // After turning back it tries this waypoint once more. Then it skips it, or it might turn
+            // back forever.
+            if (before != TASK_ROUTE) {
+                const bool again = before == TASK_TURN_BACK && a->next_point == a->retried_point;
+                a->retried_point = before == TASK_TURN_BACK ? a->next_point : -1;
+                start_leg(a, a->next_point + (again ? 1 : 0));
+            }
             fly_route(a);
             break;
         case TASK_HOME: fly_home(a); break;
@@ -255,8 +261,7 @@ static void set_target(Autopilot *a) {
         case TASK_NO_POSITION: a->target.bank = circle_bank(a); break;
         case TASK_DESCEND: descend(a); break;
     }
-    const bool gentle = task == TASK_ROUTE || task == TASK_HOME || task == TASK_DESCEND;
-    const float max_bank = gentle ? GUIDED_BANK : a->controller.config.max_bank;
+    const float max_bank = a->controller.config.max_bank;
     a->target.bank = limit(a->target.bank, -max_bank, max_bank);
 }
 
