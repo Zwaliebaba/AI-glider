@@ -84,7 +84,7 @@ void ForwardCamera::draw(const AircraftState &state, const std::vector<Obstacle>
         for (int column = 0; column < kSize; ++column) {
             const double across = (2 * (column + 0.5) / kSize - 1) * tangent, down = (2 * (row + 0.5) / kSize - 1) * tangent * kAspect;
             const bool below = view.at(across, down).z > 0;
-            picture_[static_cast<std::size_t>(row * kSize + column)] = below ? CLASS_GROUND : CLASS_SKY;
+            picture_[static_cast<std::size_t>(row * kSize + column)] = static_cast<std::uint8_t>(below ? CLASS_GROUND : CLASS_SKY);
         }
     }
     while (memory_.size() < obstacles.size()) {

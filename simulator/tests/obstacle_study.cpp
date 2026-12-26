@@ -127,13 +127,16 @@ int main(int count, char **arguments) {
     if (wanted("masts")) woods("masts of 30 cm", {0, 10, &normal, 0.2, true});
     if (wanted("view")) vary("view deg", {50, 63, 80, 100, 120}, &CameraQuality::view);
     if (wanted("lens")) {
-        // With the same pixels a wider lens makes a tree smaller, so the network recognises it later.
-        for (const double view : {63.0, 80.0, 100.0, 116.0}) {
-            CameraQuality c;
-            const auto half_width = [](double degrees) { return std::tan(degrees * std::numbers::pi / 360); };
-            c.sight *= half_width(c.view) / half_width(view);
-            c.view = view;
-            for (const double wind : {0.0, 3.0}) woods(text("lens %.0f deg, sight %.0f m", c.view, c.sight), {wind, 10, &c});
+        // With the same pixels a wider lens makes a tree smaller, so the network recognises it later. How
+        // far the network sees with the normal lens is a guess, so this tries two distances.
+        for (const double sight : {50.0, 80.0}) {
+            for (const double view : {63.0, 80.0, 100.0, 116.0}) {
+                CameraQuality c;
+                const auto half_width = [](double degrees) { return std::tan(degrees * std::numbers::pi / 360); };
+                c.sight = sight * half_width(c.view) / half_width(view);
+                c.view = view;
+                for (const double wind : {0.0, 3.0}) woods(text("lens %.0f deg, sight %.0f m", c.view, c.sight), {wind, 10, &c});
+            }
         }
     }
     if (wanted("sight")) vary("sight m", {20, 30, 40, 50, 70, 100}, &CameraQuality::sight);
