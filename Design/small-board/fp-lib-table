@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "AI_Glider")(type "KiCad")(uri "${KIPRJMOD}/../board2-flight-vision/AI_Glider.pretty")(options "")(descr "Footprints of this board"))
+)
