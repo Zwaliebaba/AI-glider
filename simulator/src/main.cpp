@@ -1,7 +1,8 @@
 // Window, keyboard and main loop of the simulator.
 //
 //   simulator                                fly
-//   simulator --demo picture.bmp [chase [easystar]]  fly 12 s by itself, save a picture and stop
+//   simulator --demo picture.bmp [chase [easystar | locked]]  fly 12 s by itself, save a picture and stop.
+//                                            locked: the autopilot stops and the pilot takes over
 #include <windows.h>
 
 #include <dbt.h>
@@ -135,6 +136,14 @@ const wchar_t *arm_hint(const Channels &sticks, bool keyboard, bool auto_flies) 
                              : L"motor off: switch arm on, then press Space to throw";
     return keyboard ? L"motor off: hold S until the throttle is zero, then press F1 to arm"
                     : L"motor off: lower the throttle, then switch arm on";
+}
+
+// Steering works, so without this the pilot does not see why the motor stays off.
+const wchar_t *lock_hint(const Supervisor &s, const Channels &sticks, bool keyboard) {
+    if (s.mode == MODE_FALLBACK && sticks[THROTTLE] <= kThrottleLow) {
+        return keyboard ? L"MOTOR LOCKED: steer to take over, then W" : L"MOTOR LOCKED: move a stick to take over";
+    }
+    return keyboard ? L"MOTOR LOCKED: hold S to zero, then W" : L"MOTOR LOCKED: lower the throttle to zero";
 }
 
 const wchar_t *fault_text(Fault fault) {
@@ -285,6 +294,7 @@ void draw_hud(App &app, const Channels &sticks) {
     if (supervisor.mode == MODE_FALLBACK) who = L"fallback: motor off", color = kRed;
 
     const double throttle = f.controls().throttle;
+    const bool locked = supervisor.armed && supervisor.motor_locked;
     const bool span50 = f.airframe() == Airframe::Span50;
     const bool keyboard = app.transmitter && app.transmitter->uses_keyboard();
     const std::wstring trim = keyboard ? trim_text(app.transmitter->pitch_trim(), app.transmitter->roll_trim())
@@ -301,7 +311,8 @@ void draw_hud(App &app, const Channels &sticks) {
         {L"distance", format(L"%.0f m", std::hypot(s.position.x, s.position.y)), kText},
         {L"time", format(L"%d:%02d", static_cast<int>(f.seconds_flown()) / 60, static_cast<int>(f.seconds_flown()) % 60), kText},
         {L"battery", format(L"%.0f %%", 100 * f.battery_left()), kText},
-        {L"motor", supervisor.armed ? format(L"armed, %.0f %%", 100 * throttle) : L"disarmed", supervisor.armed ? kGreen : kDim},
+        {L"motor", !supervisor.armed ? L"disarmed" : locked ? L"locked" : format(L"armed, %.0f %%", 100 * throttle),
+         !supervisor.armed ? kDim : locked ? kRed : kGreen},
         {L"control", who, color},
         {L"auto", auto_text(f), supervisor.mode == MODE_AUTOPILOT ? kGreen : kText},
         {L"sensors", fault_text(f.fault()), f.fault() == Fault::None ? kText : kRed},
@@ -336,10 +347,10 @@ void draw_hud(App &app, const Channels &sticks) {
 
     draw_map(r, f);
 
-    const auto centred = [&](float at, const std::wstring &text, std::uint32_t text_color) {
-        const float x = (static_cast<float>(r.width()) - r.text_width(text)) / 2;
-        r.rectangle(x - 10, at - 4, r.text_width(text) + 20, line + 8, kPanel);
-        r.text(x, at, text, text_color);
+    const auto centred = [&](float at, const std::wstring &text, std::uint32_t text_color, float scale = 1) {
+        const float wide = scale * r.text_width(text), x = (static_cast<float>(r.width()) - wide) / 2;
+        r.rectangle(x - 10, at - 4, wide + 20, scale * line + 8, kPanel);
+        r.text(x, at, text, text_color, scale);
     };
     const float bottom = static_cast<float>(r.height()) - line - 16;
     centred(bottom - 2 * (line + 8), L"G wind  U rising air  Q/E turn yourself before the throw", kDim);
@@ -354,6 +365,11 @@ void draw_hud(App &app, const Channels &sticks) {
         centred(message - line * 4, format(L"this computer is too slow: the flight runs at %.0f %% speed", 100 * app.pace), kRed);
     }
     if (!f.radio()) centred(message - line * 2, L"transmitter switched off: press T to switch it on", kRed);
+    if (f.phase() == Phase::Flying && f.radio() && locked) {
+        const std::wstring hint = lock_hint(supervisor, sticks, keyboard);
+        const bool fits = 2 * r.text_width(hint) + 20 < static_cast<float>(r.width());
+        centred(message - line * 2.6f, hint, kRed, fits ? 2.0f : 1.0f);
+    }
     switch (f.phase()) {
         case Phase::Ready:
             centred(message, start_hint(f, sticks, keyboard), kText);
@@ -420,11 +436,15 @@ void key(App &app, HWND window, WPARAM code) {
         case VK_ESCAPE: DestroyWindow(window); break;
         case 'R':
             app.flight.reset();
+            if (app.transmitter) app.transmitter->reset_keyboard();
             app.rig.jump();
             break;
         case 'P':
             app.flight.set_airframe(app.flight.airframe() == Airframe::EasyStar ? Airframe::Span50 : Airframe::EasyStar);
-            if (app.transmitter) app.transmitter->clear_trim();
+            if (app.transmitter) {
+                app.transmitter->reset_keyboard();
+                app.transmitter->clear_trim();
+            }
             app.rig.jump();
             break;
         case 'F':
@@ -513,11 +533,14 @@ HWND create_window(HINSTANCE instance) {
                            size.bottom - size.top, nullptr, nullptr, instance, nullptr);
 }
 
-void run_demo(App &app, const std::wstring &picture) {
+void run_demo(App &app, const std::wstring &picture, bool locked) {
     app.flight.set_wind(2);
     for (int i = 0; i < 15 * 30; ++i) {
         if (i == 90) app.flight.launch();
-        frame(app, 1.0 / 30, demo_sticks(app.flight, app.time));
+        if (locked && i == 14 * 30) app.flight.set_fault(Fault::Inertial);
+        Channels sticks = demo_sticks(app.flight, app.time);
+        if (app.flight.fault() == Fault::Inertial) sticks[AUTOPILOT] = -1;
+        frame(app, 1.0 / 30, sticks);
     }
     app.renderer->save(picture);
 }
@@ -560,6 +583,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     const std::wstring picture = demo ? arguments[2] : L"";
     const bool chase = demo && count >= 4 && std::wstring(arguments[3]) == L"chase";
     const bool easystar = demo && count >= 5 && std::wstring(arguments[4]) == L"easystar";
+    const bool locked = demo && count >= 5 && std::wstring(arguments[4]) == L"locked";
     LocalFree(arguments);
 
     try {
@@ -575,7 +599,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         if (demo) {
             if (chase) app.view = View::Chase;
             if (easystar) app.flight.set_airframe(Airframe::EasyStar);
-            run_demo(app, picture);
+            run_demo(app, picture, locked);
             return 0;
         }
         app.transmitter = std::make_unique<Transmitter>(window);

@@ -260,7 +260,7 @@ void broken_at_start(Airframe airframe, Fault fault) {
 }
 
 void two_broken_sensors(Airframe airframe) {
-    // The simulator breaks one sensor at a time, but a blocked tube counts as failed for good.
+    // The simulator breaks one sensor at a time, but a tube counts as failed for a while after it is clear.
     Flight f(17);
     f.set_airframe(airframe);
     f.remove_mission();  // no borders
@@ -277,6 +277,64 @@ void two_broken_sensors(Airframe airframe) {
     f.set_channels(c);
     f.advance(0.2);
     check("a stick gives the pilot control", f.supervisor().mode == MODE_PILOT);
+}
+
+// The faults of a flight by Stefan on 2026-12-26, in the same order and at the same moments. The tube
+// was clear again after two seconds, but was ignored until the end.
+void tube_comes_back(unsigned seed) {
+    if (verbose) std::printf("airspeed tube blocked for a moment, seed %u\n", seed);
+    Flight f(seed);
+    Channels c = sticks_after_climb(f);
+    f.set_channels(c);
+    f.advance(20);
+    c[TASK] = 1;  // the route
+    f.set_channels(c);
+    f.advance(11.7);
+    f.set_fault(Fault::Gnss);
+    f.advance(1.6);
+    f.set_fault(Fault::Airspeed);
+    f.advance(2.3);
+    const Estimator &e = f.autopilot().estimator;
+    check("the blocked tube is ignored", !estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+    f.set_fault(Fault::Barometer);
+    f.advance(1.4);
+    f.set_fault(Fault::Compass);
+    f.advance(1);
+    check("it does not count again at once", !estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+    f.advance(10);
+    check("it counts again within 13 s", estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+    const Watch w = watch(f, 10);
+    check("autopilot flies", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+    between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9, 1.25);
+    between("speed error, m/s", w.speed_error, 0, 0.9);
+    f.set_fault(Fault::Airspeed);
+    f.advance(4);
+    check("blocked again, it is ignored again", !estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+}
+
+// After a long blockage the wind is a guess. On a straight line a wrong wind can hide a wrong tube.
+void tube_counts_after_a_turn(Airframe airframe, unsigned seed) {
+    if (verbose) std::printf("airspeed tube blocked for long, seed %u\n", seed);
+    Flight f(seed);
+    f.set_airframe(airframe);
+    f.remove_mission();  // no borders
+    f.set_wind(2);
+    Channels c = sticks_after_climb(f);
+    f.set_channels(c);
+    f.advance(10);
+    f.set_fault(Fault::Airspeed);
+    f.advance(30);
+    f.set_fault(Fault::None);
+    f.advance(20);
+    const Estimator &e = f.autopilot().estimator;
+    check("not on a straight line", !estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+    c[ROLL] = c[YAW] = 0.35;
+    f.set_channels(c);
+    while (f.autopilot().target.bank < radians(20)) f.advance(0.02);
+    c[ROLL] = c[YAW] = 0;
+    f.set_channels(c);
+    f.advance(30);
+    check("after a turn", estimator_sensor_ok(&e, SENSOR_AIRSPEED));
 }
 
 void motor_failure(Airframe airframe) {
@@ -317,6 +375,7 @@ int main(int count, char **arguments) {
         broken_sensor(airframe, Fault::Inertial, false);
         for (unsigned seed = 1; seed <= 5; ++seed) downwind_throw(airframe, seed);
         for (unsigned seed = 1; seed <= 3; ++seed) rising_air(airframe, seed);
+        for (unsigned seed = 1; seed <= 5; ++seed) tube_counts_after_a_turn(airframe, seed);
         two_broken_sensors(airframe);
         broken_at_start(airframe, Fault::Compass);
         broken_at_start(airframe, Fault::Barometer);
@@ -325,6 +384,7 @@ int main(int count, char **arguments) {
         radio_loss(airframe);
         motor_failure(airframe);
     }
+    for (unsigned seed = 1; seed <= 10; ++seed) tube_comes_back(seed);
     long_flight();
     std::printf("%d failures\n", failures);
     return failures != 0;

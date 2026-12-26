@@ -11,6 +11,8 @@ enum {
     SIDESLIP_SAMPLES = 4,
     SENSOR_TIMEOUT_MS = 2000,
     FAILED_AFTER_MS = 2000,  // of continuous disagreement
+    TUBE_AGREES_MS = 5000,   // before a failed tube counts again
+    WIND_KNOWN_MS = 8000,    // after the tube failed
     FROZEN_SAMPLES = 10,     // real sensors never repeat a reading this often
     GNSS_DELAY_MS = 120,
     SILENT_MS = 200          // before the start, for sensors that report 50 times per second
@@ -38,6 +40,10 @@ static const float SIDESLIP_ERROR_ALONE = 10.0f;      // m/s
 // Lying in the hand the tube reads almost nothing, also when the wind comes from behind. Taken as
 // "no wind", that made the filter reject the true speed after a downwind throw.
 static const float TUBE_STARTS_AT = 3.0f, SURELY_FLYING = 4.0f;  // m/s
+// A failed tube must agree this closely with the satellites and the wind before it counts again.
+static const float TUBE_AGREES = 0.8f;  // m/s
+static const float TUBE_SMOOTHING = 0.01f;  // per reading, so over two seconds
+static const float TUBE_TURN = 90 * FLIGHT_PI / 180;
 static const float COMPASS_ERROR = 10.0f * FLIGHT_PI / 180.0f;
 
 static const float BELIEVABLE = 5.0f;  // times the expected difference
@@ -260,7 +266,7 @@ static bool received(Estimator *e, Sensor sensor, bool same) {
     if (!h->seen) h->used_ms = e->now_ms;
     h->seen = true;
     h->received_ms = e->now_ms;
-    return e->aligned && !h->failed;
+    return e->aligned;
 }
 
 static void judge(Estimator *e, Sensor sensor, bool believed) {
@@ -309,11 +315,37 @@ void estimator_barometer(Estimator *e, float pressure) {
           correct_one(e, POSITION + 2, -height - e->state.position.z, BAROMETER_ERROR));
 }
 
+// A blockage can come loose in flight, but a tube that is still half blocked must not count: its
+// reading would slowly bend the wind. So it must agree for a while with the speed that follows from
+// the satellites and the wind. Without the tube the wind is soon a guess, and on a straight line a
+// wrong wind can hide a wrong tube. After a turn it no longer can, because the wind then comes from
+// another side.
+static bool tube_recovered(Estimator *e, float measured) {
+    SensorHealth *h = &e->sensor[SENSOR_AIRSPEED];
+    const bool comparable = estimator_sensor_ok(e, SENSOR_GNSS) && measured >= TUBE_STARTS_AT;
+    // Smooths gusts, which the estimate only follows later.
+    e->tube_difference = comparable ? e->tube_difference + TUBE_SMOOTHING * (measured - e->air.x - e->tube_difference) : 0;
+    if (!comparable || fabsf(e->tube_difference) > TUBE_AGREES) {
+        e->tube_wrong_ms = e->now_ms;
+        e->tube_wrong_yaw = e->yaw;
+        e->tube_turned = false;
+        return false;
+    }
+    if (fabsf(wrap_angle(e->yaw - e->tube_wrong_yaw)) > TUBE_TURN) e->tube_turned = true;
+    if (e->now_ms - e->tube_wrong_ms < TUBE_AGREES_MS) return false;
+    if (!e->tube_turned && e->now_ms - e->tube_failed_ms > WIND_KNOWN_MS) return false;
+    h->failed = false;
+    h->used_ms = e->now_ms;
+    return true;
+}
+
 void estimator_airspeed(Estimator *e, float pressure) {
     const bool same = pressure == e->last_airspeed;
     e->last_airspeed = pressure;
-    if (!received(e, SENSOR_AIRSPEED, same)) return;
-    const float measured = sqrtf(2 * fmaxf(pressure, 0) / FLIGHT_AIR_DENSITY);
+    const bool usable = received(e, SENSOR_AIRSPEED, same);
+    const float measured = usable ? sqrtf(2 * fmaxf(pressure, 0) / FLIGHT_AIR_DENSITY) : 0;
+    if (e->sensor[SENSOR_AIRSPEED].failed && !tube_recovered(e, measured)) return;
+    if (!usable) return;
     if (measured < TUBE_STARTS_AT && e->air.x < SURELY_FLYING) {
         judge(e, SENSOR_AIRSPEED, true);
         return;
@@ -328,9 +360,11 @@ void estimator_airspeed(Estimator *e, float pressure) {
     slope[WIND] = -r.m[0][0];
     slope[WIND + 1] = -r.m[1][0];
     judge(e, SENSOR_AIRSPEED, correct(e, slope, measured - air.x, AIRSPEED_ERROR));
-    // A blocked tube does not recover in flight, and its reading would slowly bend the wind.
     SensorHealth *h = &e->sensor[SENSOR_AIRSPEED];
-    if (e->now_ms - h->used_ms > FAILED_AFTER_MS) h->failed = true;
+    if (e->now_ms - h->used_ms > FAILED_AFTER_MS) {
+        h->failed = true;
+        e->tube_failed_ms = e->now_ms;
+    }
 }
 
 void estimator_compass(Estimator *e, Vec3f field) {

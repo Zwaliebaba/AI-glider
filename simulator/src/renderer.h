@@ -39,7 +39,7 @@ public:
     UINT width() const { return width_; }
     UINT height() const { return height_; }
 
-    void text(float x, float y, std::wstring_view line, std::uint32_t color);
+    void text(float x, float y, std::wstring_view line, std::uint32_t color, float scale = 1);
     void rectangle(float x, float y, float width, float height, std::uint32_t color);
     float text_width(std::wstring_view line) const;
     float line_height() const { return cell_height_; }

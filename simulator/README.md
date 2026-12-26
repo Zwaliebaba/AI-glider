@@ -10,12 +10,12 @@ Build as described in the [main README](../README.md), then run `build\simulator
 
 1. Connect the transmitter by USB and choose joystick mode on its screen. Any EdgeTX transmitter works; without one, the keyboard steers.
 2. Move every stick and switch, and check the bars at the top right.
-3. With the throttle low, switch channel 5 on to arm the motor (key F1 on the keyboard). After a radio loss the motor stays off until you lower the throttle once. You cannot arm while auto flies: switch auto off first.
+3. With the throttle low, switch channel 5 on to arm the motor (key F1 on the keyboard). After a radio loss, or when the autopilot stops, the motor stays locked until you lower the throttle to zero once. **MOTOR LOCKED** then stands on the screen, with the keys to press. You cannot arm while auto flies: switch auto off first.
 4. Press Space to throw the glider into the wind.
 
 | Key | Action |
 | --- | --- |
-| Space, R | Throw the glider; take it back in the hand, with all sensors working |
+| Space, R | Throw the glider; take it back in the hand, with all sensors working and the motor not armed |
 | P | Switch between the Ranger 600 and the EasyStar 3, the bought test aircraft |
 | V | From your position, or from behind the glider |
 | G | Wind: calm, 2, 4 or 6 m/s, always from the north |
@@ -60,6 +60,8 @@ It has 20 lines per second: sticks and switches, sensor readings, what the softw
 With centred sticks a glider keeps its **speed**, not its height: more motor makes it climb, no motor makes it sink. The EasyStar 3 flies level at about 60% motor, and at 65% when the battery is nearly empty. To fly level with more power, trim the nose down: hold Shift + up in short taps. It then flies faster, and 10% of trim is already a lot.
 
 **The EasyStar's motor sits above the wing, so power pushes its nose down.** Give power slowly and pull the nose up a little; when you take power away, the nose rises. The propeller also rolls the glider slowly to the left. Throw it with 60% motor or more, and hold it level.
+
+Taking the glider back with R or P sets the keyboard's throttle to zero and its switches off, but R keeps the trim. A transmitter keeps its real switches: move the arm switch off and on to arm again.
 
 With a transmitter, use its own trim buttons. Changing glider clears the keyboard trim.
 
