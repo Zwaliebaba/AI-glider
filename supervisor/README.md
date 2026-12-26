@@ -20,7 +20,7 @@ Runs on [board 1](../Design/board1-supervisor/README.md) and decides who control
 - **After a fallback** the servos follow the pilot as soon as contact returns, but the motor stays off until you lower the throttle once. So a returning radio never starts the propeller by itself. The same holds when the autopilot flew without a radio, because the glider may have landed meanwhile. Gaps shorter than 0.5 seconds do not count.
 - **Radio lost** means 0.5 seconds without valid data, or a receiver that reports zero link quality. After such a report only a better one restores contact. Contact counts again after 0.2 seconds of uninterrupted data.
 - **Flight computer stopped** means 0.1 seconds without a new frame, a repeated frame, or at once when it reports that it is not ready. It does not get control back by itself. Take over by moving a stick or switching the autopilot off.
-- **The autopilot is disabled** in `supervisor_default_config()` until stage 5. Until then a lost radio always leads to fallback.
+- **The autopilot is disabled** in `supervisor_default_config()` until stage 9 of the [plan](../Design/glider-design.md). Until then a lost radio always leads to fallback.
 
 **Disarm before you switch the transmitter off.** Once the autopilot is enabled, a lost radio while armed means that the flight computer flies home, with the motor on.
 
@@ -60,8 +60,8 @@ Load `build-supervisor/supervisor.bin` at address `0x08000000` with STM32CubePro
 
 ## Set on the bench, per aircraft
 
-The fallback positions in `supervisor_default_config()` are guesses: 1500 µs is not necessarily your trimmed neutral, and 1511 µs is about 1° only if servo arm and rudder horn are equally long. Trim the glider in flight first, then copy the pulse lengths from the serial output and add the turn. The 1° turn was simulated for the 50 cm glider and for an estimated model of the EasyStar 3.
+The fallback positions in `supervisor_default_config()` are guesses: 1500 µs is not necessarily your trimmed neutral, and 1511 µs is about 1° only if servo arm and rudder horn are equally long. Trim the glider in flight first, then copy the pulse lengths from the serial output and add the turn. The 1° turn was simulated for the 50 cm glider and for an estimated model of a larger glider, the EasyStar 3.
 
-**Do this before you rely on the fallback.** On the EasyStar 3 the ailerons matter most: in simulation, 10 µs beside the trimmed pulse turned the gentle circle into a bank of about 31° and a hard landing. After setting the pulses, test it: switch the transmitter off well above 50 m over an empty field, with the motor off. Allow for the several seconds a transmitter needs to start and connect again.
+**Do this before you rely on the fallback.** The ailerons matter most: in the simulation of the EasyStar 3, 10 µs beside the trimmed pulse turned the gentle circle into a bank of about 31° and a hard landing. After setting the pulses, test it: switch the transmitter off well above 50 m over an empty field, with the motor off. Allow for the several seconds a transmitter needs to start and connect again.
 
-On the EasyStar 3, connect both aileron servos to S1 with a Y-cable, the elevator to S2 and the rudder to S3.
+Connect the ailerons to S1, the elevator to S2 and the rudder to S3. An aircraft with two aileron servos needs a Y-cable on S1.

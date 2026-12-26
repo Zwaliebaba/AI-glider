@@ -2,7 +2,7 @@
 
 26 December 2026 · Stefan
 
-**Every part fits on 35 × 22 mm.** **Whether all connections fit too is still open:** a routing program drew about 80% of them, on six layers and on eight. This board is for the Ranger 600 and will not be ordered yet. We designed it now to see what the [test board](../board2-flight-vision/README.md) must try out first.
+**Every part fits on 35 × 22 mm.** **Whether all connections fit too is still open:** a routing program drew about 80% of them, on six layers and on eight. This board is for the Ranger 600 and will not be ordered yet. We designed it now to see what the [test board](../board2-flight-vision/README.md) must try out first. **It is also the first of our boards that flies**, because there is no test aircraft any more.
 
 ![Trial placement of all parts on both sides](placement.png)
 
@@ -27,6 +27,8 @@
 
 ## How it differs from the test board
 
+This compares with the test board as drawn now. The [proposal](../board2-flight-vision/README.md#proposal-a-large-copy-of-the-small-board) to make the test board a large copy of this one removes most of these differences.
+
 | | Small board | Test board | What we do about it |
 | --- | --- | --- | --- |
 | Supply | One lithium cell, 3.3 to 4.35 V | 5 V from the motor controller | New circuit that the test board cannot try. See below |
@@ -36,7 +38,7 @@
 | Vision processor | 8 × 8 mm, contacts 0.5 mm apart | 12 × 12 mm, 0.8 mm apart | Same pins. **The finer contacts first appear here** |
 | Program memory for vision | 16 MB, four data lines | 64 MB, eight data lines | Test board runs at the lower speed as a trial |
 | Flight log | Chip of 16 MB, no card | The same chip, and a card | Tested there |
-| Pictures for training | None, no card | Card | Recorded only with the EasyStar 3 |
+| Pictures for training | None, no card | Card | Recorded on the ground. In flight about 100 pictures of 320 × 320 points would fit in the spare part of the program memory; not tried |
 | Camera | 14-pin cable, camera board gets the cell's voltage | The same cable and camera board, 3.3 V | Tested there, except for the voltage |
 | Airspeed | SDP31 with an adapter for hoses | The same, and a plug for the larger SDP810 | Tested there |
 | Finish | No nickel, because of the compass | The same | Tested there |
@@ -51,7 +53,7 @@
 4. The receiver gets 5 V from a small converter. If that part fails, radio control is lost, and the flight computer flies home.
 5. The servos run on the cell. **The board has no protection against a reversed battery.** The plug fits only one way, but a wrongly made cable would destroy everything.
 
-The motor pulls about 5 A from the same cell. How far its voltage dips then is the largest unknown of this board, and the test board cannot show it. A cheap way to find out is a separate strip with only this supply circuit, ordered in the same panel as the test board. Nothing of that is drawn yet.
+The motor pulls about 5 A from the same cell. How far its voltage dips then is the largest unknown of this board, and the test board as drawn now cannot show it. The proposed large copy of this board would. Otherwise we order a separate strip with only this supply circuit, in the same panel as the test board. Nothing of either is drawn yet.
 
 ## Program memory with four lines
 

@@ -4,7 +4,7 @@ Revision B: schematic, layout and manufacturing files. **Ordered at JLCPCB on 25
 
 ![Top side of the board](board-top.png)
 
-The board sits between the radio receiver and everything that moves. It passes on the pilot's commands or the flight computer's, and falls back to a safe setting if both stop. In stage 1 it flies a bought glider by hand, without a flight computer.
+The board sits between the radio receiver and everything that moves. It passes on the pilot's commands or the flight computer's, and falls back to a safe setting if both stop. It stays on the bench: there it drives the real servos and motor, and proves the supervisor software for the small board that flies.
 
 - [schematic.pdf](schematic.pdf): the drawing to review
 - [layout.pdf](layout.pdf): part positions, then top and bottom copper, at three times real size

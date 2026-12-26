@@ -2,9 +2,9 @@
 
 25 December 2026 · Stefan
 
-This project is about building the electronics and software ourselves; the finished glider is the reward, not the measure. Each stage therefore ends with something new that flies or runs, starting with a control board of our own design in a bought glider.
+This project is about building the electronics and software ourselves; the finished glider is the reward, not the measure. Each stage therefore ends with something new that works. The first two boards stay on the bench; the third one flies.
 
-The final aircraft is a bought Volantex Ranger 600, stripped to its foam and fitted with our own computer, onboard vision and an independent manual override: 60 cm span and about 85 g. It cruises at about 6 m/s for an estimated 41 to 64 minutes in calm air with vision running. Stefan chose this on 25 December 2026 over an airframe of our own design. The [aircraft design](small-glider.md) has the details.
+The final aircraft is a bought Volantex Ranger 600, stripped to its foam and fitted with our own computer, onboard vision and an independent manual override: 60 cm span and about 85 g. It cruises at about 6 m/s for an estimated 41 to 64 minutes in calm air with vision running. Stefan chose this on 25 December 2026 over an airframe of our own design. The [aircraft design](small-glider.md) has the details. **It is the only aircraft.** On 26 December 2026 Stefan dropped the larger test aircraft, because it would be thrown away afterwards.
 
 ## Requirements
 
@@ -12,12 +12,12 @@ The final aircraft is a bought Volantex Ranger 600, stripped to its foam and fit
 - Follows waypoints and uses onboard vision.
 - Hand launch and manual landing; neither is automated.
 - Runs our own flight software on our own circuit boards; no standard boards on the aircraft.
-- The small glider stays below 250 g and 19 m/s. The test aircraft may be heavier.
-- Electronics and software are our own work; the airframes are bought, and the fabrication and assembly of our circuit boards are contracted.
+- The small glider stays below 250 g and 19 m/s.
+- Electronics and software are our own work; the airframe is bought, and the fabrication and assembly of our circuit boards are contracted.
 
 ## Airframe
 
-Ailerons, elevator and rudder steer it, as on the test aircraft, so the control software carries over. The foam shell saves us designing and contracting a wing, tail and pod.
+Ailerons, elevator and rudder steer it. The foam shell saves us designing and contracting a wing, tail and pod.
 
 | Item | Choice |
 | --- | --- |
@@ -31,7 +31,7 @@ Ailerons, elevator and rudder steer it, as on the test aircraft, so the control 
 
 The target mass is 85 g, of which 6 g is reserve. The [aircraft design](small-glider.md) lists every part. All values are estimates until we have weighed and measured the shell.
 
-Wind sets the operating limit. Fly it only below about 3 m/s, which leaves 3 m/s of ground speed for the way home. That rules out many days in the Netherlands; the heavier test aircraft and the simulator fill those.
+Wind sets the operating limit. Fly it only below about 3 m/s, which leaves 3 m/s of ground speed for the way home. That rules out many days in the Netherlands; the simulator and the bench fill those.
 
 ## Electronics
 
@@ -53,13 +53,15 @@ The inertial sensor, compass and barometer are chosen in the [design of board 2]
 
 ### Our circuit boards
 
-Two roomy boards come first and fly in the bought EasyStar 3. They are too large and heavy for the Ranger 600, which gets one small board with all three processors. Board 1 was ordered at JLCPCB on 25 December 2026. On 26 December Stefan combined the flight and vision computers on board 2, which saves a production round. Its two halves have separate power, so that a fault in the vision half does not delay flying.
+Two roomy boards come first and stay on the bench. They are too large and heavy for the Ranger 600, which gets one small board with all three processors. Board 1 was ordered at JLCPCB on 25 December 2026. On 26 December Stefan combined the flight and vision computers on board 2, which saves a production round.
+
+**Proposal for board 2, not decided yet: make it a large copy of the small board.** Same circuit, same chips, one lithium cell and the supervisor on it, but spread out so that every signal can be measured. What board 2 does not try is otherwise first tried in the air. The [design of board 2](board2-flight-vision/README.md) compares this with the circuit drawn now.
 
 | Board | What it teaches | Difficulty |
 | --- | --- | --- |
-| 1. Supervisor | Power supply, radio input, servo and motor output | Low: two layers, delivered fully assembled |
-| 2. [Flight and vision](board2-flight-vision/README.md) | Sensors, logging and GNSS; camera link, external memory and fast signals | High: six layers, parts on both sides, delivered fully assembled; expect a second version |
-| 3. Small board | Supervisor, flight and vision on 35 × 22 mm, running from one lithium cell | High: six layers, parts on both sides, contacts hidden under the chips; needed for the Ranger 600 |
+| 1. Supervisor | Power supply, radio input, servo and motor output | Low: two layers, delivered fully assembled. Bench only |
+| 2. [Flight and vision](board2-flight-vision/README.md) | Sensors, logging and GNSS; camera link, external memory and fast signals | High: six layers, delivered fully assembled; expect a second version. Bench only |
+| 3. Small board | Supervisor, flight and vision on 35 × 22 mm, running from one lithium cell | High: six layers, parts on both sides, contacts hidden under the chips; the only one that flies |
 
 Every board follows our [board rules](board-rules.md). The first one: the print and the order files show the direction of every part that can be turned the wrong way.
 
@@ -77,7 +79,7 @@ Claude writes the flight software and designs the circuit boards. Stefan reviews
 
 ### Bench tools
 
-These stay on the desk and never fly. A known-good board shows whether a fault is in our code or in our hardware, but it does not test our sensors, power supply or layout.
+These never fly. A known-good board shows whether a fault is in our code or in our hardware, but it does not test our sensors, power supply or layout.
 
 | Tool | Purpose | Needed for |
 | --- | --- | --- |
@@ -118,8 +120,8 @@ Vision has one first job: [avoiding obstacles](obstacle-avoidance.md) such as tr
 
 Failure behaviour:
 
-- Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 4° ends in a spiral dive. The servo positions for this must come from the trimmed aircraft: ailerons only half a degree off already make the EasyStar 3 land hard.
-- Pilot radio lost: the supervisor keeps the flight computer in control, which returns home, circles there for 20 seconds and circles down with the motor off. The motor runs at most 150 seconds without a radio. Without a satellite position it circles down on the spot. In stages 1 to 4, before it may steer, the supervisor instead cuts the motor and holds the 1° turn. When the radio returns, the pilot steers at once, but the motor stays off until the throttle has been lowered once.
+- Flight computer stops: the supervisor cuts the motor and holds about 1° of rudder until the pilot takes over. In simulation, 4° ends in a spiral dive. The servo positions for this must come from the trimmed aircraft: in simulation, ailerons only half a degree off already made a larger glider land hard.
+- Pilot radio lost: the supervisor keeps the flight computer in control, which returns home, circles there for 20 seconds and circles down with the motor off. The motor runs at most 150 seconds without a radio. Without a satellite position it circles down on the spot. In flights by hand, up to stage 8, the supervisor instead cuts the motor and holds the 1° turn. When the radio returns, the pilot steers at once, but the motor stays off until the throttle has been lowered once.
 - Rising air: when the motor is off and the glider still climbs, it flies up to 60% faster, which more than doubles its sink.
 - A sensor that keeps repeating one reading counts as silent.
 - GNSS lost: hold a gentle circle and alert the pilot, because the circle now drifts with the wind.
@@ -130,7 +132,7 @@ Failure behaviour:
 The design fits the open category as an automatic aircraft that a pilot supervises, not as a fully autonomous one.
 
 - Self-built aircraft must weigh under 250 g and fly slower than 19 m/s to use the lightest rules ([EASA](https://www.easa.europa.eu/en/document-library/easy-access-rules/online-publications/easy-access-rules-unmanned-aircraft-systems?page=5)).
-- The test aircraft weighs more than 250 g. Its pilot needs the [A1/A3 certificate](https://www.rdw.nl/drone/vliegbewijs-aanvragen), from an online exam, and must stay [150 m away](https://www.easa.europa.eu/en/node/119320) from uninvolved people and built-up areas. The operator must be registered.
+- With only an aircraft under 250 g, the A1/A3 certificate and the 150 m distance from built-up areas no longer apply.
 - Autonomous operations are not allowed in the open category. The pilot must keep the aircraft in sight and be able to take control.
 - The camera makes operator registration mandatory, even under 250 g. It costs €23 at the [RDW](https://www.rdw.nl/drone/exploitantnummer-aanvragen).
 - The height limit is [120 m](https://business.gov.nl/regulation/drones/), and 30 m under low-flying routes.
@@ -140,21 +142,39 @@ Sight, not battery, limits range. A 60 cm aircraft is probably hard to judge bey
 
 ## Build and test stages
 
-Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 7 use a bought Multiplex EasyStar 3: 1.37 m span, 700 g, with ailerons and the motor behind the wing. Foam gliders under 250 g were rejected, because they have little room for our boards and owners report that wind bothers them.
+Every stage has its own result, so stopping after any of them still leaves something finished. Stages 1 to 6 happen on the bench and on the ground. Our electronics fly from stage 8.
 
-**Before stage 1: learn to fly.** Stefan has never flown radio control. Practise on a simulator with the real transmitter, then fly the EasyStar 3 with only the bought receiver and none of our electronics. A fault in our board and a beginner's mistake then never look the same. Done when: ten launches, circuits and landings by hand without damage.
+**Alongside: learn to fly.** Stefan has never flown radio control. Practise in our simulator with the real transmitter, then fly the unmodified Ranger 600 with its own transmitter and stabilisation, on days with less than 3 m/s of wind. Later, tape on extra weight in steps, up to the 85 g of the finished aircraft. Its own motor may be too weak for that, so start with glides from the hand over long grass. That shows how it flies at our weight, with none of our electronics at risk. Done when: ten launches, circuits and landings by hand without damage.
 
-1. **First flight on our own board.** Build the supervisor and fly the glider manually through it. Done when: ten flights without a control fault.
+1. **Supervisor on the bench.** Board 1 with the real receiver, servos and a motor without propeller. Switch the transmitter off, stop the flight computer's signal and lower the supply. Done when: one hour without a control fault, and every failure ends in the safe setting.
 2. **Simulator.** Write the flight model and a 3D view on the PC. Done when: the simulated glider can be flown by hand with the real transmitter.
-3. **Flying logger.** Add board 2 as a passenger that only records, with its vision half switched off. Done when: our state estimate matches the logged flight, replayed on the PC.
-4. **Simulated sensors.** Run the flight software on the bench board while the PC supplies simulated sensor values. Done when: 100 simulated flights, including sensor failures and radio loss, run in real time without a missed control step.
-5. **Stabilised flight.** Let the flight computer hold bank, height and airspeed. Done when: it holds a circle hands-off, and manual control works with the flight computer halted.
-6. **Waypoints.** Add guidance, geofence and return home. Done when: ten flights in a row need no pilot correction, after 100 clean simulated missions with wind and faults.
-7. **Vision.** Record images, then detect obstacles on the ground, then on board as a passenger, then turn away from virtual trees at 60 m height, and last from a real row of trees. Done when: it turns away in 20 out of 20 approaches, with at most one false alarm in 30 minutes.
-8. **Small board.** Put the proven circuits on one board of 35 × 22 mm. Done when: it passes the same bench tests as boards 1 and 2 and weighs at most 5 g.
-9. **Ranger 600.** Strip it, fit our board, motor and battery, fly it by hand first and then repeat stages 5 and 6 with its own control settings. Done when: it flies a waypoint mission with vision on, and the measured glide ratio is at least 7.
+3. **Logger on the ground.** Carry board 2 on foot and on a bicycle, with the airspeed tube on a stick out in front. At 23 km/h the bicycle moves as fast as the Ranger cruises. Done when: our estimate of position, heading, height and airspeed matches the route, replayed on the PC.
+4. **Simulated sensors.** Run the flight software on the bench board while the PC supplies simulated sensor values and the real servos move. Done when: 100 simulated flights, including sensor failures and radio loss, run in real time without a missed control step.
+5. **Power from one cell.** Motor with propeller, servos, receiver and all three computers run from the flight battery, also a cold and a nearly empty one. Done when: full throttle with all servos moving never restarts a processor, and GNSS and compass stay usable.
+6. **Vision on the ground.** Record trees and buildings on foot and by bicycle, train the network, then move towards a row of trees. Done when: it asks for a turn in time in 20 out of 20 approaches, with at most one false alarm in 30 minutes.
+7. **Small board.** Put the proven circuits on one board of 35 × 22 mm. Done when: it passes the bench tests of stages 1 and 3 to 6 again, runs an hour without a fault, and weighs at most 5 g.
+8. **First flights, by hand.** Fit the small board, motor and battery in the Ranger 600 and fly it through the supervisor. The autopilot and vision only record. Done when: ten flights pass without a control fault, the estimate matches the flight, and the glide ratio is at least 7.
+9. **Stabilised flight.** Let the flight computer hold bank, height and airspeed, first for a few seconds at a time and at a safe height. Done when: it holds a circle hands-off, and manual control works with the flight computer halted.
+10. **Waypoints.** Add guidance, geofence and return home. Done when: ten flights in a row need no pilot correction, after 100 clean simulated missions with wind and faults.
+11. **Vision in flight.** First as a passenger, then turning away from virtual trees at 60 m height, and last from a real row of trees. Done when: it turns away in 20 out of 20 approaches, with at most one false alarm in 30 minutes.
 
-Stage 2 can run while the first board is being made. The [software](../flight/README.md) for stages 3, 5 and 6 already flies in the simulator: state estimation, holding bank, height and speed, and flying waypoints inside an area. All three stages still need their real flights.
+Stage 2, and stage 4 on the NUCLEO-H753ZI, need none of our boards, so work continues while they are made. The [software](../flight/README.md) for stages 3, 9 and 10 already flies in the simulator: state estimation, holding bank, height and speed, and flying waypoints inside an area.
+
+### What only a flight can show
+
+The bench covers software faults, sensor drivers, power dips, radio loss and most of vision. These questions remain open until the small board flies:
+
+| Not testable before | How we limit it |
+| --- | --- |
+| How the Ranger responds to its controls | Measure and weigh it, then fly simulated copies that are up to 30% off in mass, drag and control effect. The autopilot must handle all of them |
+| Flying at 85 g instead of 60 g | The unmodified Ranger with added weight |
+| Air pressure at the tube and the barometer in flight | Compare with GNSS speed in both directions in stage 8, before the autopilot uses it |
+| Vibration and turbulence | Run the motor in the real shell on the bench and compare the sensors with the motor off |
+| Tuning of the autopilot | Start with small control movements at 40 m or higher; the pilot takes over with one switch |
+| The camera's view from the air, with bank and pitch | Record as a passenger before it may ask for turns |
+| The small board as a whole | It carries supervisor and computers together, so one short circuit can end manual control. Repeat all bench tests, also after shaking and warming it, and order five |
+
+**Rules for the first flights:** wind below 2 m/s, an open field with long grass, and a range check on the ground first. Change one thing per flight, and read the log before the next one. Stefan flies a stage only when the unmodified Ranger has become routine. Keep a second Ranger 600 and at least two finished small boards ready, so that a crash costs days and not a production round.
 
 ## Contractors
 
@@ -168,11 +188,11 @@ Assembly is the package most likely to be forgotten. Converting, balancing and t
 
 ## Main risks
 
-- **Losing momentum is the largest risk.** Long stretches without a flight end hobby projects, so the first flight comes before the difficult boards.
-- **Our own code will crash an aircraft.** The simulator, the bought glider and the separate override keep that cheap.
-- **Board 2 holds two computers.** The first flight with our flight computer now waits until the vision half is drawn too, and every new version renews both halves.
-- **Contracting makes iteration slow.** Order at least five boards per round and keep a spare shell.
-- **The Ranger 600 needs everything to fit.** The space inside is unknown, the small board cannot be measured or repaired by hand, only 6 g is spare, and no suitable motor has been found yet. If it does not work out, the software and the first two boards still fly in the bought aircraft.
+- **Losing momentum is the largest risk.** Without a test aircraft our own electronics fly only after three board designs. So every bench stage has a visible result of its own, and Stefan flies the unmodified Ranger meanwhile.
+- **Our own code will crash an aircraft.** The simulator, the separate override and a spare aircraft keep that affordable.
+- **The hardest board makes the first flight.** Autopilot, power supply and the smallest contacts then meet the air together. See [what only a flight can show](#what-only-a-flight-can-show).
+- **Contracting makes iteration slow.** Order at least five boards per round, and keep a second Ranger 600.
+- **The Ranger 600 needs everything to fit.** The space inside is unknown, the small board cannot be measured or repaired by hand, only 6 g is spare, and no suitable motor has been found yet. If it does not work out, there is no other aircraft to fall back on: we would then look for a larger shell that carries board 2.
 - **Thin obstacles stay invisible.** At 30 m a tree is 61 pixels wide for the network, but a branch or a power line is less than half a pixel. Flying above obstacles, forbidden zones on the map and the pilot remain the real protection.
 - **Endurance is an estimate.** It covers level flight in calm air, without climbs. Drag and propeller efficiency are unmeasured.
 
