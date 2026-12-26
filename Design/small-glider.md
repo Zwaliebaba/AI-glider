@@ -74,7 +74,7 @@ The parts cover about half of both sides in versions B to F.
 **Where the space goes.** The processors are not the problem. Cable plugs, resistors and capacitors, voltage converters and the GNSS receiver take most of it. Version C is smaller through these changes:
 
 - Resistors and capacitors of 0.6 × 0.3 mm (size 0201) instead of larger ones. JLCPCB [places them](https://jlcpcb.com/capabilities/pcb-assembly-capabilities).
-- Memory chips of 4 × 4 mm instead of 6 × 8 mm. Two chips of 16 MB hold about 40 minutes of flight log at 6 kB/s, so logging becomes coarser.
+- Memory chips of 4 × 4 mm instead of 6 × 8 mm. Two chips of 16 MB hold about 90 minutes of flight log at 6 kB/s, so logging becomes coarser.
 - Fewer plugs: one board needs no cable between computer and supervisor. Everything outside the board still plugs in, so nobody has to solder.
 - Smaller converters, and pads for a test clamp instead of separate test points.
 

@@ -93,7 +93,7 @@ void Transmitter::read_keyboard(double seconds) {
         std::clamp(keyboard_[THROTTLE] + 1.2 * seconds * (key('W') - key('S')), -1.0, 1.0);
 }
 
-Channels Transmitter::read(double seconds) {
+Channels Transmitter::read(double seconds, bool ailerons) {
     read_keyboard(seconds);
     Channels channels = keyboard_;
     if (!uses_keyboard() && !read_stick(channels)) {
@@ -102,7 +102,7 @@ Channels Transmitter::read(double seconds) {
         keyboard_[THROTTLE] = keyboard_[ARM] = keyboard_[AUTOPILOT] = -1;
         channels = keyboard_;
     }
-    // This glider has no ailerons, so the roll stick also moves the rudder.
-    channels[YAW] = std::clamp(channels[YAW] + channels[ROLL], -1.0, 1.0);
+    // Without ailerons the roll stick moves the rudder.
+    if (!ailerons) channels[YAW] = std::clamp(channels[YAW] + channels[ROLL], -1.0, 1.0);
     return channels;
 }

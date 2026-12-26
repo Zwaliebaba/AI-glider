@@ -22,11 +22,12 @@ inline double height(const Flight &f) { return f.height() - Flight::kLaunchHeigh
 inline double cruise(const Flight &f) { return f.autopilot().controller.config.cruise_speed; }
 
 // Throws the glider and climbs by hand to 30 m, then turns the auto switch on.
-inline Channels sticks_after_climb(Flight &flight) {
+inline Channels sticks_after_climb(Flight &flight, double seconds_in_hand = 3) {
     Channels c{};
     c[THROTTLE] = c[ARM] = c[AUTOPILOT] = -1;
     flight.set_channels(c);
-    flight.advance(3);
+    flight.advance(seconds_in_hand);
+    const double heading = quat_yaw(flight.aircraft().state.attitude);
     c[ARM] = 1;
     flight.set_channels(c);
     flight.advance(0.1);
@@ -34,7 +35,7 @@ inline Channels sticks_after_climb(Flight &flight) {
     while (flight.height() < 30 && flight.seconds_flown() < 60 && flight.phase() == Phase::Flying) {
         const AircraftState &s = flight.aircraft().state;
         c[THROTTLE] = 0.5;
-        c[YAW] = clamp(-0.4 * quat_yaw(s.attitude) - 0.5 * quat_roll(s.attitude), -0.4, 0.4);
+        c[YAW] = clamp(-0.4 * std::remainder(quat_yaw(s.attitude) - heading, 2 * SIM_PI) - 0.5 * quat_roll(s.attitude), -0.4, 0.4);
         c[PITCH] = clamp(quat_pitch(s.attitude) - 0.15 + 0.1 * s.rates.y, -0.5, 0.5);
         flight.set_channels(c);
         flight.advance(0.02);

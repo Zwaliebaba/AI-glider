@@ -17,7 +17,7 @@ public:
 
     // Looks for a joystick again. Call when Windows reports a device change.
     void find();
-    Channels read(double seconds);
+    Channels read(double seconds, bool ailerons);
 
     void toggle_keyboard() { prefer_keyboard_ = !prefer_keyboard_; }
     void toggle_keyboard_arm() { keyboard_[ARM] = -keyboard_[ARM]; }

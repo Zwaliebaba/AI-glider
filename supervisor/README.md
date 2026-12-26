@@ -62,4 +62,6 @@ Load `build-supervisor/supervisor.bin` at address `0x08000000` with STM32CubePro
 
 The fallback positions in `supervisor_default_config()` are guesses: 1500 µs is not necessarily your trimmed neutral, and 1511 µs is about 1° only if servo arm and rudder horn are equally long. Trim the glider in flight first, then copy the pulse lengths from the serial output and add the turn. The 1° turn was simulated for the 50 cm glider and for an estimated model of the EasyStar 3.
 
+**Do this before you rely on the fallback.** On the EasyStar 3 the ailerons matter most: in simulation, 10 µs beside the trimmed pulse turned the gentle circle into a bank of about 31° and a hard landing. After setting the pulses, test it: switch the transmitter off well above 50 m over an empty field, with the motor off. Allow for the several seconds a transmitter needs to start and connect again.
+
 On the EasyStar 3, connect both aileron servos to S1 with a Y-cable, the elevator to S2 and the rudder to S3.

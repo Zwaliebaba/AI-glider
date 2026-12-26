@@ -35,6 +35,9 @@ static const float BAROMETER_ERROR = 0.5f;           // m
 static const float AIRSPEED_ERROR = 0.5f;            // m/s
 static const float SIDESLIP_ERROR = 1.0f;            // m/s
 static const float SIDESLIP_ERROR_ALONE = 10.0f;      // m/s
+// Lying in the hand the tube reads almost nothing, also when the wind comes from behind. Taken as
+// "no wind", that made the filter reject the true speed after a downwind throw.
+static const float TUBE_STARTS_AT = 3.0f, SURELY_FLYING = 4.0f;  // m/s
 static const float COMPASS_ERROR = 10.0f * FLIGHT_PI / 180.0f;
 
 static const float BELIEVABLE = 5.0f;  // times the expected difference
@@ -205,7 +208,7 @@ static bool correct_one(Estimator *e, int state, float difference, float error) 
 // A glider flies nearly straight into its own airflow. That is not a sensor, but it helps to find
 // heading and wind, also when the airspeed tube is blocked.
 static void assume_no_sideslip(Estimator *e) {
-    if (e->air.x < 4) return;
+    if (e->air.x < SURELY_FLYING) return;
     const Mat3f now = quatf_matrix(e->state.attitude);
     float sideways[N] = {0};
     for (int i = 0; i < 3; ++i) sideways[VELOCITY + i] = now.m[i][1];
@@ -215,7 +218,7 @@ static void assume_no_sideslip(Estimator *e) {
     sideways[WIND + 1] = -now.m[1][1];
     // Real sideslip lasts longer than noise. Without the tube nothing else corrects the wind, so
     // trusting this too much would bend it.
-    correct(e, sideways, -e->air.y, e->sensor[SENSOR_AIRSPEED].failed ? SIDESLIP_ERROR_ALONE : SIDESLIP_ERROR);
+    correct(e, sideways, -e->air.y, !estimator_sensor_ok(e, SENSOR_AIRSPEED) ? SIDESLIP_ERROR_ALONE : SIDESLIP_ERROR);
 }
 
 void estimator_imu(Estimator *e, const ImuSample *sample, uint32_t now_ms) {
@@ -250,8 +253,10 @@ void estimator_imu(Estimator *e, const ImuSample *sample, uint32_t now_ms) {
 }
 
 // True if the reading may be used.
-static bool received(Estimator *e, Sensor sensor) {
+static bool received(Estimator *e, Sensor sensor, bool same) {
     SensorHealth *h = &e->sensor[sensor];
+    h->repeats = same ? h->repeats + 1 : 0;
+    if (h->repeats >= FROZEN_SAMPLES) return false;
     if (!h->seen) h->used_ms = e->now_ms;
     h->seen = true;
     h->received_ms = e->now_ms;
@@ -263,9 +268,10 @@ static void judge(Estimator *e, Sensor sensor, bool believed) {
 }
 
 void estimator_gnss(Estimator *e, const GnssFix *fix) {
+    const bool same = memcmp(fix, &e->last_fix, sizeof *fix) == 0;
     e->last_fix = *fix;
     const bool silent = e->now_ms - e->sensor[SENSOR_GNSS].received_ms > SENSOR_TIMEOUT_MS;
-    if (!received(e, SENSOR_GNSS)) return;
+    if (!received(e, SENSOR_GNSS, same)) return;
     const uint32_t delay = GNSS_DELAY_MS / ESTIMATOR_PERIOD_MS;
     if (e->past_count <= delay) return;
     const uint32_t slot = (e->past_count - 1 - delay) % ESTIMATOR_HISTORY;
@@ -291,21 +297,27 @@ void estimator_gnss(Estimator *e, const GnssFix *fix) {
 }
 
 void estimator_barometer(Estimator *e, float pressure) {
+    const bool same = pressure == e->last_pressure;
     e->last_pressure = pressure;
     if (!e->aligned) {
         e->pressure_sum += pressure;
         ++e->pressure_samples;
     }
-    if (!received(e, SENSOR_BAROMETER)) return;
+    if (!received(e, SENSOR_BAROMETER, same)) return;
     const float height = (e->start_pressure - pressure) / (FLIGHT_AIR_DENSITY * FLIGHT_GRAVITY);
     judge(e, SENSOR_BAROMETER,
           correct_one(e, POSITION + 2, -height - e->state.position.z, BAROMETER_ERROR));
 }
 
 void estimator_airspeed(Estimator *e, float pressure) {
+    const bool same = pressure == e->last_airspeed;
     e->last_airspeed = pressure;
-    if (!received(e, SENSOR_AIRSPEED)) return;
+    if (!received(e, SENSOR_AIRSPEED, same)) return;
     const float measured = sqrtf(2 * fmaxf(pressure, 0) / FLIGHT_AIR_DENSITY);
+    if (measured < TUBE_STARTS_AT && e->air.x < SURELY_FLYING) {
+        judge(e, SENSOR_AIRSPEED, true);
+        return;
+    }
     const Mat3f r = quatf_matrix(e->state.attitude);
     const Vec3f air = e->air;
     // The tube points forward, so it measures the forward part of the movement through the air.
@@ -322,8 +334,9 @@ void estimator_airspeed(Estimator *e, float pressure) {
 }
 
 void estimator_compass(Estimator *e, Vec3f field) {
+    const bool same = memcmp(&field, &e->compass, sizeof field) == 0;
     e->compass = field;
-    if (!received(e, SENSOR_COMPASS)) return;
+    if (!received(e, SENSOR_COMPASS, same)) return;
     const Mat3f r = quatf_matrix(e->state.attitude);
     const Vec3f earth = to_earth(&r, field);
     // Only the direction is used: the field dips steeply here and says little about bank.

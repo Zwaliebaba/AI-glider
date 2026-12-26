@@ -108,6 +108,10 @@ const char *fault_name(Fault fault) {
         case Fault::Barometer: return "barometer silent";
         case Fault::Compass: return "compass silent";
         case Fault::Inertial: return "inertial sensor silent";
+        case Fault::GnssStuck: return "GNSS repeats its last reading";
+        case Fault::AirspeedStuck: return "airspeed repeats its last reading";
+        case Fault::BarometerStuck: return "barometer repeats its last reading";
+        case Fault::CompassStuck: return "compass repeats its last reading";
         default: return "none";
     }
 }
@@ -135,6 +139,7 @@ void Recorder::notice_changes(const Flight &f) {
     now.fault = f.fault();
     now.phase = f.phase();
     now.wind = f.mean_wind();
+    now.rising_air = f.rising_air();
     now.armed = s.armed;
     now.arm_switch = s.arm_switch;
     now.auto_switch = s.mode_switch;
@@ -147,6 +152,7 @@ void Recorder::notice_changes(const Flight &f) {
     }
 
     if (now.wind != seen_.wind) note(format("wind set to %.0f m/s", now.wind));
+    if (now.rising_air != seen_.rising_air) note(format("rising air set to %.0f m/s", now.rising_air));
     if (now.fault != seen_.fault) note(format("broken on purpose: %s", fault_name(now.fault)));
     if (now.radio != seen_.radio) note(now.radio ? "radio contact" : "radio lost");
     if (now.phase != seen_.phase) {

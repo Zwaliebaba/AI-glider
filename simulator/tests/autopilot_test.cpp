@@ -134,12 +134,52 @@ void broken_sensor(Airframe airframe, Fault fault, bool keeps_flying) {
         return;
     }
     check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+    static const Sensor broken[] = {SENSOR_GNSS, SENSOR_AIRSPEED, SENSOR_BAROMETER, SENSOR_COMPASS};
+    const int kind = static_cast<int>(fault) - static_cast<int>(fault > Fault::Inertial ? Fault::GnssStuck : Fault::Gnss);
+    check("notices it", !estimator_sensor_ok(&f.autopilot().estimator, broken[kind]));
     between("lowest speed, share of cruise", w.speed.low / cruise(f), 0.7, 1.1);
     // Without the tube it flies 15% faster on purpose, and knows its speed less well.
-    between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9, fault == Fault::Airspeed ? 1.6 : 1.35);
+    between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9, fault == Fault::Airspeed || fault == Fault::AirspeedStuck ? 1.6 : 1.35);
     between("height range, m", w.height.high - w.height.low, 0, 9);
     between("largest bank, deg", std::max(-w.bank.low, w.bank.high), 0, 15);
     between("attitude error, deg", w.attitude_error, 0, 8);
+}
+
+// The tube reads nothing while the wind comes from behind. That once made it count as blocked.
+void downwind_throw(Airframe airframe, unsigned seed) {
+    if (verbose) std::printf("downwind throw, seed %u\n", seed);
+    Flight f(seed);
+    f.set_airframe(airframe);
+    f.remove_mission();  // no borders
+    f.set_wind(4);
+    f.set_launch_heading(180);
+    f.set_channels(sticks_after_climb(f, 10));
+    f.advance(1);
+    const Watch w = watch(f, 40);
+    check("autopilot flies", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+    check("the tube still counts", estimator_sensor_ok(&f.autopilot().estimator, SENSOR_AIRSPEED));
+    between("speed error, m/s", w.speed_error, 0, 2.5);
+}
+
+// A stopped motor is not enough to come down when the air rises faster than the glider sinks.
+void rising_air(Airframe airframe, unsigned seed) {
+    if (verbose) std::printf("rising air, seed %u\n", seed);
+    Flight f(seed);
+    f.set_airframe(airframe);
+    f.set_wind(2);
+    Channels c = sticks_after_climb(f);
+    c[TASK] = -1;  // home, with borders
+    f.set_channels(c);
+    f.advance(20);
+    f.set_rising_air(1.5);
+    Watch w = watch(f, 180);
+    check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+    between("highest, m", w.height.high, 28, 60);
+    between("lowest speed, share of cruise", w.speed.low / cruise(f), 0.65, 1.1);
+    between("highest speed, share of cruise", w.speed.high / cruise(f), 1.2, 2);
+    f.set_radio(false);
+    f.advance(400);
+    check("comes down without a radio", f.phase() == Phase::Landed);
 }
 
 // Rounding errors build up slowly, so one flight must last long.
@@ -251,8 +291,10 @@ void motor_failure(Airframe airframe) {
     f.set_channels(c);
     const Watch w = watch(f, 15);
     between("glides: lowest speed, share of cruise", w.speed.low / cruise(f), 0.8, 1.1);
-    f.advance(120);
+    while (f.phase() == Phase::Flying && f.seconds_flown() < 300) f.advance(0.1);
     check("  and lands", f.phase() == Phase::Landed);
+    f.advance(6);
+    check("  and knows that", f.autopilot().status == AUTOPILOT_LANDED);
 }
 
 }  // namespace
@@ -269,7 +311,12 @@ int main(int count, char **arguments) {
         broken_sensor(airframe, Fault::Airspeed, true);
         broken_sensor(airframe, Fault::Barometer, true);
         broken_sensor(airframe, Fault::Compass, true);
+        for (const Fault fault : {Fault::GnssStuck, Fault::AirspeedStuck, Fault::BarometerStuck, Fault::CompassStuck}) {
+            broken_sensor(airframe, fault, true);
+        }
         broken_sensor(airframe, Fault::Inertial, false);
+        for (unsigned seed = 1; seed <= 5; ++seed) downwind_throw(airframe, seed);
+        for (unsigned seed = 1; seed <= 3; ++seed) rising_air(airframe, seed);
         two_broken_sensors(airframe);
         broken_at_start(airframe, Fault::Compass);
         broken_at_start(airframe, Fault::Barometer);

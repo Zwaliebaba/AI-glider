@@ -9,8 +9,11 @@ constexpr double kStep = 0.001;  // s
 constexpr std::uint32_t kRadioPeriodMs = 20, kSupervisorPeriodMs = 5;
 constexpr std::uint16_t kSupplyMv = 5000;
 constexpr std::uint32_t kStatusPeriodMs = 20, kAutopilotPeriodMs = 10, kThrowMs = 300;
-constexpr double kLaunchSpeed = 7.5;
+constexpr double kLaunchSpeed = 7.5, kThrowPitch = 3;  // m/s, degrees
 constexpr double kServoLag = 0.04;  // s
+constexpr double kLiftChange = 0.5;  // m/s per second
+constexpr double kTurnInHand = 60;  // degrees per second
+constexpr double kStopSinking = 80, kGrass = 6, kWreck = 80;  // m/s^2, how fast the ground stops it
 
 // Outputs of the supervisor: S1 drives the ailerons, S2 the elevator and S3 the rudder.
 constexpr int kAileronServo = 0, kElevatorServo = 1, kRudderServo = 2;
@@ -43,7 +46,7 @@ Mission example_mission() {
     return m;
 }
 
-Flight::Flight(unsigned seed) : sensors_(seed + 1), random_(seed) {
+Flight::Flight(unsigned seed) : sensors_(seed + 1), noise_(seed) {
     SupervisorConfig config = supervisor_default_config();
     // Both gliders reach 25 degrees of rudder at full travel, so 1 degree is 20 microseconds.
     config.fallback_us[kRudderServo] = 1520;
@@ -57,10 +60,12 @@ Flight::Flight(unsigned seed) : sensors_(seed + 1), random_(seed) {
 }
 
 void Flight::reset() {
-    const AircraftConfig config = config_of(airframe_);
+    AircraftConfig config = config_of(airframe_);
+    config.wing_twist = wing_twist_;
+    config.fin_angle = fin_angle_;
     aircraft_init(&aircraft_, &config);
     aircraft_.state.position = hand_position();
-    aircraft_.state.attitude = quat_from_euler(0, deg_to_rad(3), 0);
+    aircraft_.state.attitude = quat_from_euler(0, deg_to_rad(kThrowPitch), deg_to_rad(heading_));
     // The glider is switched on again, so its flight computer starts by lying still.
     const ControlConfig control = airframe_ == Airframe::Span50 ? control_50cm_config() : control_easystar_config();
     autopilot_init(&autopilot_, &control);
@@ -91,8 +96,25 @@ void Flight::set_airframe(Airframe airframe) {
 
 void Flight::launch() {
     if (phase_ != Phase::Ready) return;
+    aircraft_.state.rates = vec3(0, 0, 0);
     throw_velocity_ = vec3_add(wind(), quat_rotate(aircraft_.state.attitude, vec3(kLaunchSpeed, 0, 0)));
     phase_ = Phase::Flying;
+}
+
+void Flight::set_crooked(double wing_twist_degrees, double fin_degrees) {
+    wing_twist_ = deg_to_rad(wing_twist_degrees);
+    fin_angle_ = deg_to_rad(fin_degrees);
+    reset();
+}
+
+// The sensors must feel the turn, so it takes time.
+void Flight::step_turn_in_hand() {
+    const double left = std::remainder(wanted_heading_ - heading_, 360);
+    const double turn = clamp(left, -kTurnInHand * kStep, kTurnInHand * kStep);
+    heading_ += turn;
+    AircraftState &s = aircraft_.state;
+    s.attitude = quat_from_euler(0, deg_to_rad(kThrowPitch), deg_to_rad(heading_));
+    s.rates = quat_unrotate(s.attitude, vec3(0, 0, deg_to_rad(turn) / kStep));
 }
 
 // The hand accelerates the glider evenly. The sensors feel that, as in reality.
@@ -115,16 +137,17 @@ double Flight::battery_left() const {
 Vec3 Flight::wind() const {
     const double height_now = std::max(0.5, height());
     const double profile = std::log(height_now / 0.03) / std::log(10 / 0.03);
-    return vec3_add(vec3(-mean_wind_ * profile, 0, 0), gust_);
+    const double rising = rising_air_ * std::min(1.0, height_now / 20);
+    return vec3_add(vec3(-mean_wind_ * profile, 0, -rising), gust_);
 }
 
 // Gusts wander randomly and fade over about two seconds.
 void Flight::step_wind() {
-    std::normal_distribution<double> normal;
     const double fade = kStep / 2.0, kick = std::sqrt(2 * fade) * mean_wind_;
-    gust_.x += -gust_.x * fade + 0.20 * kick * normal(random_);
-    gust_.y += -gust_.y * fade + 0.20 * kick * normal(random_);
-    gust_.z += -gust_.z * fade + 0.08 * kick * normal(random_);
+    gust_.x += -gust_.x * fade + noise_(0.20 * kick);
+    gust_.y += -gust_.y * fade + noise_(0.20 * kick);
+    gust_.z += -gust_.z * fade + noise_(0.08 * kick);
+    rising_air_ += clamp(wanted_rising_air_ - rising_air_, -kLiftChange * kStep, kLiftChange * kStep);
 }
 
 // Sends the sticks through the same bytes and code as on the real board.
@@ -205,8 +228,23 @@ void Flight::check_ground() {
                         std::fabs(rad_to_deg(quat_roll(s.attitude))) < 35 &&
                         rad_to_deg(quat_pitch(s.attitude)) > -25;
     phase_ = gentle ? Phase::Landed : Phase::Crashed;
-    aircraft_.state.velocity = aircraft_.state.rates = vec3(0, 0, 0);
+    aircraft_.state.rates = vec3(0, 0, 0);
     aircraft_.state.position.z -= lowest;
+}
+
+// Slides to a stop, so that the accelerometer feels the landing as in reality.
+void Flight::step_slide() {
+    AircraftState &s = aircraft_.state;
+    const auto slow = [](double &speed, double rate) { speed -= clamp(speed, -rate * kStep, rate * kStep); };
+    slow(s.velocity.z, kStopSinking);
+    double ground_speed = std::hypot(s.velocity.x, s.velocity.y);
+    if (ground_speed <= 0) return;
+    const double before = ground_speed;
+    slow(ground_speed, phase_ == Phase::Landed ? kGrass : kWreck);
+    s.velocity.x *= ground_speed / before;
+    s.velocity.y *= ground_speed / before;
+    s.position.x += s.velocity.x * kStep;
+    s.position.y += s.velocity.y * kStep;
 }
 
 void Flight::advance(double seconds) {
@@ -218,7 +256,11 @@ void Flight::advance(double seconds) {
         step_autopilot_link();
         step_supervisor();
         step_servos();
-        if (phase_ == Phase::Flying) {
+        if (phase_ == Phase::Ready) {
+            step_turn_in_hand();
+        } else if (phase_ != Phase::Flying) {
+            step_slide();
+        } else {
             ++flown_ms_;
             if (flown_ms_ <= kThrowMs) step_throw();
             else aircraft_step(&aircraft_, &controls_, wind(), kStep);

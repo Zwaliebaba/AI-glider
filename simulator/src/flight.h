@@ -6,7 +6,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <random>
 
 extern "C" {
 #include "sim/aircraft.h"
@@ -43,6 +42,19 @@ public:
     void set_radio(bool on) { radio_on_ = on; }
     void set_wind(double speed_at_10m) { mean_wind_ = speed_at_10m; }  // from the north
 
+    // The worst case: the air rises everywhere, fully from 20 m up. Real thermals are smaller.
+    // Starts within seconds, as when the glider flies into one.
+    void set_rising_air(double speed) { wanted_rising_air_ = speed; }
+
+    // Turns the pilot with the glider in the hand. 0 is north, into the wind; 180 is downwind.
+    void set_launch_heading(double degrees) { wanted_heading_ = degrees; }
+
+    // A glider that is not built quite straight. Stays until it is changed.
+    void set_crooked(double wing_twist_degrees, double fin_degrees);
+
+    // What the supervisor does with a servo when nobody flies.
+    void set_fallback(int servo, std::uint16_t us) { supervisor_.config.fallback_us[servo] = us; }
+
     void set_fault(Fault fault) { sensors_.set_fault(fault); }
 
     // The software keeps this over a reset, as if it were stored on board. Returns whether it is valid.
@@ -59,6 +71,8 @@ public:
     Phase phase() const { return phase_; }
     bool radio() const { return radio_on_; }
     double mean_wind() const { return mean_wind_; }
+    double rising_air() const { return wanted_rising_air_; }
+    double launch_heading() const { return wanted_heading_; }
     double airspeed() const;
     double height() const { return -aircraft_.state.position.z; }
     std::uint32_t now_ms() const { return now_ms_; }
@@ -77,7 +91,9 @@ private:
     void step_supervisor();
     void step_autopilot_link();
     void step_servos();
+    void step_turn_in_hand();
     void step_throw();
+    void step_slide();
     void step_wind();
     void check_ground();
 
@@ -97,8 +113,11 @@ private:
     Phase phase_ = Phase::Ready;
     bool radio_on_ = true;
     double mean_wind_ = 0;
+    double rising_air_ = 0, wanted_rising_air_ = 0;
+    double heading_ = 0, wanted_heading_ = 0;  // degrees, in the hand
+    double wing_twist_ = 0, fin_angle_ = 0;    // rad
     Vec3 gust_{0, 0, 0};
-    std::mt19937 random_;
+    Noise noise_;
     double pending_ms_ = 0;
     std::uint32_t now_ms_ = 0;
     std::uint32_t flown_ms_ = 0;

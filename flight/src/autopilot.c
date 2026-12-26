@@ -22,6 +22,7 @@ static const float GUIDED_BANK = 25 * FLIGHT_PI / 180;  // less than the maximum
 static const float LEVEL_BELOW = 2;  // m
 static const float HOMEWARD = 50 * FLIGHT_PI / 180;
 static const float MARGIN_PER_WIND = 1.5f;  // m for each m/s
+static const float MARGIN_IN_HURRY = 15;     // m, because it may still speed up in the turn
 static const float TURN_BACK_MARGIN = 12, TURNED_BACK_MARGIN = 20;  // m
 
 void autopilot_init(Autopilot *a, const ControlConfig *config) {
@@ -156,6 +157,8 @@ static void descend(Autopilot *a) {
     // Around home if it got there, otherwise where it is.
     const bool home = a->at_home && knows_position(a);
     a->target.bank = home ? guide_circle(&a->estimator, a->mission.home.at, HOME_RADIUS, a->controller.config.roll_time) : circle_bank(a);
+    // The motor is off, so this only makes it hurry down through rising air.
+    a->target.height = 0;
     // Close to the ground it levels the wings, so that no wing tip touches first.
     if (estimator_height(&a->estimator) < LEVEL_BELOW) a->target.bank = limit(a->target.bank, -LEVEL_WITHIN, LEVEL_WITHIN);
 }
@@ -209,8 +212,8 @@ static bool turning_back(Autopilot *a) {
     if (!already) a->turn_back_bank = way_out.bank;
     if (already && !guide_faces(e, a->mission.home.at, HOMEWARD)) return true;
     // Gusts grow with the wind and push further than predicted.
-    const float gusts = MARGIN_PER_WIND * hypotf(e->state.wind_north, e->state.wind_east);
-    return way_out.room < gusts + (already ? TURNED_BACK_MARGIN : TURN_BACK_MARGIN);
+    const float extra = MARGIN_PER_WIND * hypotf(e->state.wind_north, e->state.wind_east) + MARGIN_IN_HURRY * a->controller.hurry;
+    return way_out.room < extra + (already ? TURNED_BACK_MARGIN : TURN_BACK_MARGIN);
 }
 
 static void turn_back(Autopilot *a) {
@@ -234,6 +237,9 @@ static void set_target(Autopilot *a) {
 
     const AutopilotTask before = a->task;
     a->task = task;
+    if (before == TASK_DESCEND && task != TASK_DESCEND) {
+        a->target.height = limit(estimator_height(&a->estimator), AUTOPILOT_MIN_HEIGHT, AUTOPILOT_MAX_HEIGHT);
+    }
     switch (task) {
         case TASK_HOLD:
             if (before == TASK_TURN_BACK) a->target.bank = 0;

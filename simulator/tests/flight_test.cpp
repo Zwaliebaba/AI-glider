@@ -2,19 +2,9 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "flight.h"
+#include "fly.h"
 
 namespace {
-
-int failures = 0;
-
-void between(const char *what, double value, double low, double high) {
-    const bool ok = value >= low && value <= high;
-    if (!ok) ++failures;
-    std::printf("  %-4s %-46s %8.3f  [%g, %g]\n", ok ? "ok" : "FAIL", what, value, low, high);
-}
-
-void check(const char *what, bool ok) { between(what, ok ? 1 : 0, 1, 1); }
 
 Channels neutral() {
     Channels c{};
@@ -122,9 +112,74 @@ void radio_loss_glides_down_in_a_turn(Airframe airframe) {
     check("  and survives", flight.phase() == Phase::Landed);
 }
 
+// Trims a crooked glider as a pilot does, until it glides straight with centred sticks. Returns the
+// pulse that the trimmed servo gets: the ailerons, or the rudder of a glider without them.
+std::uint16_t trimmed_pulse(Airframe airframe, double twist, double fin) {
+    Flight flight;
+    flight.set_airframe(airframe);
+    flight.set_crooked(twist, fin);
+    arm(flight);
+    flight.launch();
+    const bool ailerons = airframe == Airframe::EasyStar;
+    double trim = 0, sum = 0;
+    int count = 0;
+    while (flight.phase() == Phase::Flying && flight.seconds_flown() < 60) {
+        const bool climbs = flight.seconds_flown() < 30;
+        const double bank = quat_roll(flight.aircraft().state.attitude);
+        trim = clamp(trim - (ailerons ? 0.003 : 0.006) * bank, -0.5, 0.5);
+        Channels c = pilot(flight, climbs ? 0.5 : -1);
+        if (!climbs) c[PITCH] = 0;
+        c[YAW] = 0;
+        c[ailerons ? ROLL : YAW] = clamp(trim - (ailerons ? 0.6 : 0.5) * bank, -0.5, 0.5);
+        flight.set_channels(c);
+        flight.advance(0.02);
+        if (flight.seconds_flown() < 40) continue;
+        sum += flight.output().servo_us[ailerons ? 0 : 2];
+        ++count;
+    }
+    return static_cast<std::uint16_t>(std::lround(sum / std::max(count, 1)));
+}
+
+// No glider is built quite straight. With the trimmed pulses as fallback it still comes down gently.
+void crooked_glider_falls_back(Airframe airframe, double twist, double fin) {
+    const int servo = airframe == Airframe::EasyStar ? 0 : 2;
+    const std::uint16_t pulse = trimmed_pulse(airframe, twist, fin);
+    std::printf("wing twist %.1f deg, fin %.0f deg: trimmed at %d us\n", twist, fin, pulse);
+    for (unsigned seed = 1; seed <= 3; ++seed) {
+        Flight flight(seed);
+        flight.set_airframe(airframe);
+        flight.set_crooked(twist, fin);
+        flight.set_wind(2);
+        flight.set_fallback(servo, static_cast<std::uint16_t>(pulse + (servo == 2 ? 20 : 0)));
+        flight.remove_mission();  // no borders
+        Channels c = sticks_after_climb(flight);  // from here the autopilot brings it to steady flight
+        flight.set_channels(c);
+        flight.advance(20);
+        check("steady before the radio is lost", flight.supervisor().mode == MODE_AUTOPILOT);
+        flight.set_fault(Fault::Inertial);
+        flight.set_radio(false);
+        double bank = 0;
+        while (flight.phase() == Phase::Flying && flight.seconds_flown() < 400) {
+            bank = std::fabs(roll(flight));
+            flight.advance(0.02);
+        }
+        between("  bank at the ground, deg", bank, 0, 30);
+        between("  sink at the ground, m/s", flight.touchdown().sink, 0, 2.6);
+    }
+}
+
+// The same seed must give the same flight with every compiler.
+void random_numbers_do_not_depend_on_the_compiler() {
+    Noise noise(1);
+    between("first random number", noise(1), 1.322378678113 - 1e-9, 1.322378678113 + 1e-9);
+    between("second random number", noise(1), -0.023393165037 - 1e-9, -0.023393165037 + 1e-9);
+}
+
 }  // namespace
 
 int main() {
+    verbose = true;
+    random_numbers_do_not_depend_on_the_compiler();
     for (const Airframe airframe : {Airframe::Span50, Airframe::EasyStar}) {
         std::printf("%s\n", airframe == Airframe::Span50 ? "50 cm glider" : "EasyStar 3");
         hands_off_throw_lands(airframe);
@@ -133,6 +188,9 @@ int main() {
         climbs_with(airframe, 0);
         climbs_with(airframe, 4);
         radio_loss_glides_down_in_a_turn(airframe);
+        for (const double twist : {-0.5, 0.0, 0.5}) {
+            for (const double fin : {0.0, 1.0}) crooked_glider_falls_back(airframe, twist, fin);
+        }
     }
     std::printf("%d failures\n", failures);
     return failures != 0;

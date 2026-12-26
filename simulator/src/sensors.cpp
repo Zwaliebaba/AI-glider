@@ -16,12 +16,20 @@ Vec3f narrow(Vec3 v) { return vec3f(static_cast<float>(v.x), static_cast<float>(
 
 }  // namespace
 
-Sensors::Sensors(unsigned seed) : random_(seed) {
+Sensors::Sensors(unsigned seed) : noise(seed) {
     gyro_offset_ = noise3(deg_to_rad(0.5));
     accel_offset_ = noise3(0.15);
     compass_offset_ = noise3(0.02);
     airspeed_scale_ = 1 + noise(0.03);
     airspeed_offset_ = noise(0.3);
+}
+
+// One after the other: inside one call the compiler may choose the order.
+Vec3 Sensors::noise3(double north, double east, double down) {
+    const double x = noise(north);
+    const double y = noise(east);
+    const double z = noise(down);
+    return vec3(x, y, z);
 }
 
 void Sensors::step(const AircraftState &s, Vec3 start, Vec3 wind, double throttle, std::uint32_t now,
@@ -49,9 +57,9 @@ void Sensors::step(const AircraftState &s, Vec3 start, Vec3 wind, double throttl
     if (now % kGnssPeriodMs == 0) {
         // The position wanders slowly by a metre or two, because satellites and air change.
         const double fade = 0.1 / 60, kick = std::sqrt(2 * fade);
-        gnss_wander_ = vec3_add(vec3_scale(gnss_wander_, 1 - fade), vec3(noise(1.2 * kick), noise(1.2 * kick), noise(2.5 * kick)));
+        gnss_wander_ = vec3_add(vec3_scale(gnss_wander_, 1 - fade), noise3(1.2 * kick, 1.2 * kick, 2.5 * kick));
         const Vec3 position = vec3_add(vec3_sub(s.position, start), vec3_add(gnss_wander_, noise3(0.2)));
-        const Vec3 velocity = vec3_add(s.velocity, vec3(noise(0.08), noise(0.08), noise(0.15)));
+        const Vec3 velocity = vec3_add(s.velocity, noise3(0.08, 0.08, 0.15));
         GnssFix fix{};
         fix.north = static_cast<float>(position.x);
         fix.east = static_cast<float>(position.y);
@@ -60,7 +68,8 @@ void Sensors::step(const AircraftState &s, Vec3 start, Vec3 wind, double throttl
         fixes_.push_back({now + kGnssDelayMs, fix});
     }
     if (!fixes_.empty() && fixes_.front().due_ms == now) {
-        if (fault_ != Fault::Gnss) estimator_gnss(&estimator, &fixes_.front().fix);
+        if (fault_ != Fault::GnssStuck) last_fix_ = fixes_.front().fix;
+        if (fault_ != Fault::Gnss) estimator_gnss(&estimator, &last_fix_);
         fixes_.pop_front();
     }
 
@@ -69,15 +78,19 @@ void Sensors::step(const AircraftState &s, Vec3 start, Vec3 wind, double throttl
     const double fade = 0.02 / 300;
     pressure_wander_ += -pressure_wander_ * fade + noise(8 * std::sqrt(2 * fade));
     const double pressure = kPressure + s.position.z * SIM_AIR_DENSITY * SIM_GRAVITY + pressure_wander_ + noise(1.5);
-    if (fault_ != Fault::Barometer) estimator_barometer(&estimator, static_cast<float>(pressure));
+    if (fault_ != Fault::BarometerStuck) last_pressure_ = static_cast<float>(pressure);
+    if (fault_ != Fault::Barometer) estimator_barometer(&estimator, last_pressure_);
 
     // A blocked tube keeps the static pressure and reads nothing.
     const double dynamic = fault_ == Fault::Airspeed ? 0 : 0.5 * SIM_AIR_DENSITY * std::max(0.0, air.x) * vec3_norm(air);
-    estimator_airspeed(&estimator, static_cast<float>(dynamic * airspeed_scale_ + airspeed_offset_ + noise(0.5)));
+    const double tube = dynamic * airspeed_scale_ + airspeed_offset_ + noise(0.5);
+    if (fault_ != Fault::AirspeedStuck) last_airspeed_ = static_cast<float>(tube);
+    estimator_airspeed(&estimator, last_airspeed_);
 
     const Vec3 field = vec3(std::cos(deg_to_rad(kDip)) * std::cos(deg_to_rad(kDeclination)),
                             std::cos(deg_to_rad(kDip)) * std::sin(deg_to_rad(kDeclination)), std::sin(deg_to_rad(kDip)));
     const Vec3 disturbed = vec3_add(vec3_add(quat_unrotate(s.attitude, field), compass_offset_),
                                     vec3_add(vec3(0.03 * throttle, 0, 0.03 * throttle), noise3(0.01)));
-    if (fault_ != Fault::Compass) estimator_compass(&estimator, narrow(disturbed));
+    if (fault_ != Fault::CompassStuck) last_field_ = narrow(disturbed);
+    if (fault_ != Fault::Compass) estimator_compass(&estimator, last_field_);
 }
