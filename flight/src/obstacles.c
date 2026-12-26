@@ -101,7 +101,7 @@ void obstacles_scan(ObstacleMap *map, const ObstacleScan *scan) {
             int8_t *cell = &map->cell[around(i)][around(j)];
             const int sector = sector_of(scan, ahead, i, j, &range);
             // Where the glider flies there is no obstacle.
-            if (range < HERE && *cell == 0) *cell = -MISS;
+            if (range < HERE && *cell == 0) *cell = (int8_t)-MISS;
             if (sector < 0) continue;
             const int value = *cell + change_of(&scan->sector[sector], range, *cell, known[sector]);
             *cell = (int8_t)(value > SURE ? SURE : value < -SURE / 2 ? -SURE / 2 : value);
