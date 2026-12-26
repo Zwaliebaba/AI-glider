@@ -59,6 +59,31 @@ void motor_needs_arming(Airframe airframe) {
     between("throttle after arming", flight.controls().throttle, 0.99, 1);
 }
 
+// The propeller must not run straight away because the previous flight was armed.
+void reset_disarms(Airframe airframe) {
+    Flight flight;
+    flight.set_airframe(airframe);
+    flight.set_fallback(2, 1530);
+    arm(flight);
+    Channels c = neutral();
+    c[ARM] = 1;
+    c[THROTTLE] = -0.4;
+    flight.set_channels(c);
+    flight.advance(0.5);
+    check("motor runs", flight.controls().throttle > 0.2);
+    flight.reset();
+    check("reset stops the motor at once", flight.controls().throttle == 0);
+    flight.advance(1);
+    check("  and it stays off", flight.controls().throttle == 0 && !flight.supervisor().armed);
+    c[THROTTLE] = -1;
+    flight.set_channels(c);
+    flight.advance(1);
+    check("  also with the throttle at zero", !flight.supervisor().armed);
+    arm(flight);
+    check("  until the switch moves", flight.supervisor().armed);
+    check("  and the trimmed fallback is kept", flight.supervisor().config.fallback_us[2] == 1530);
+}
+
 void sticks_have_the_right_sign(Airframe airframe) {
     Flight flight;
     flight.set_airframe(airframe);
@@ -184,6 +209,7 @@ int main() {
         std::printf("%s\n", airframe == Airframe::Span50 ? "50 cm glider" : "EasyStar 3");
         hands_off_throw_lands(airframe);
         motor_needs_arming(airframe);
+        reset_disarms(airframe);
         sticks_have_the_right_sign(airframe);
         climbs_with(airframe, 0);
         climbs_with(airframe, 4);

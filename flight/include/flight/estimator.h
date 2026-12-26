@@ -38,7 +38,7 @@ typedef enum {
 
 typedef struct {
     bool seen;
-    bool failed;              // disagreed too long; ignored until the next start
+    bool failed;              // disagreed too long; ignored until it agrees again
     uint32_t used_ms;         // last reading that was believed
     uint32_t received_ms;     // last new reading
     uint32_t repeats;         // how often the latest reading came again, exactly the same
@@ -62,6 +62,13 @@ typedef struct {
     bool aligned;  // found its starting attitude while lying still
     uint32_t now_ms;
     SensorHealth sensor[SENSOR_COUNT];
+
+    // While the airspeed tube counts as failed: since when, and the last time it did not agree.
+    uint32_t tube_failed_ms, tube_wrong_ms;
+    float tube_wrong_yaw;
+    float tube_difference;  // m/s, measured minus expected, smoothed
+    bool tube_turned;  // since then
+
 
     // Collected before the start.
     Sensor missing;  // keeps the start waiting although the glider lies still, or SENSOR_COUNT

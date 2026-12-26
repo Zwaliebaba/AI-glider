@@ -74,8 +74,9 @@ jobs:
         name: Fly the demo with the software renderer
         shell: pwsh
         run: |
-          $flights = foreach ($view in 'pilot', 'chase') {
-            $p = Start-Process build/simulator/Release/simulator.exe "--demo $view.bmp $view" -PassThru -NoNewWindow
+          $flights = foreach ($view in 'pilot', 'chase', 'locked') {
+            $mode = if ($view -eq 'locked') { 'chase locked' } else { $view }
+            $p = Start-Process build/simulator/Release/simulator.exe "--demo $view.bmp $mode" -PassThru -NoNewWindow
             $null = $p.Handle  # without this, the exit code is lost
             @{ view = $view; process = $p }
           }
