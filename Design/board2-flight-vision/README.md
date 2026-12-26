@@ -48,7 +48,7 @@ If the vision half fails, we fly stages 3 to 6 with the jumper out and repair th
 | GNSS receiver | u-blox MAX-M10S, antenna on a cable | [1,562 at LCSC](https://www.lcsc.com/product-detail/C4153167.html) |
 | Airspeed sensor | Sensirion SDP31 | [85 at Mouser](https://www.findchips.com/search/SDP31), seen in October |
 | Program memory for vision | 64 MB with eight data lines, Macronix MX25UM51245G | [2,975 at Mouser](https://www.findchips.com/search/MX25UM51245G) in one version |
-| Camera | ST VD55G1 with an 80° lens, module CAM-5G1-081CLR | **Not found in stock yet** |
+| Camera | ST VD55G1 with a lens of 80° diagonal, 65° across, module CAM-5G1-081CLR | **Not found in stock yet** |
 
 - **The usual inertial sensors for flight controllers are sold out.** The [ICM-45686](https://www.findchips.com/search/ICM-45686) and ICM-42688-P show no stock at Newark or Mouser.
 - **The usual small version of the flight processor is sold out too.** The [STM32H743VIT6](https://www.findchips.com/search/STM32H743VIT6) has none at Newark, Mouser and ST.
@@ -166,7 +166,7 @@ The GNSS receiver and compass go at the end away from the converters. The motor 
 ## Still to settle
 
 - **Fuselage size**, as above. It decides the outline.
-- **The camera module.** The 160° version is [in stock](https://www.findchips.com/search/CAM-5G1-081CLR), but its view is far too wide for us. The best alternative found is the [AppleEye AE-CCM-GS-VD55G1-M-65](https://appleye.co.il/product/ae-ccm-gs-vd55g1-m-65/): the same sensor, 82° diagonal and 66° wide, 5 × 5 × 3.3 mm. The maker publishes no price, stock or minimum order, so we need a quote before we draw the camera board.
+- **The camera module.** The 160° version is [in stock](https://www.findchips.com/search/CAM-5G1-081CLR), but its view is far too wide for us. The best alternative found is the [AppleEye AE-CCM-GS-VD55G1-M-65](https://appleye.co.il/product/ae-ccm-gs-vd55g1-m-65/): the same sensor, 82° diagonal and 66° across, which [is enough](../obstacle-avoidance.md#one-camera-is-enough), 5 × 5 × 3.3 mm. The maker publishes no price, stock or minimum order, so we need a quote before we draw the camera board.
 - **Maximum speed with the converter inside the vision chip.** ST's top speed needs 0.89 V. We confirm in the datasheet that the internal converter delivers it; otherwise an external one is added.
 - **Exact program memory.** The start-up code in the vision chip must support the version that is in stock.
 

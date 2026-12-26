@@ -22,11 +22,13 @@ This counts 0.4 s to be sure of what it sees, about 1 s to roll into the turn, a
 
 ## One camera is enough
 
-- **Two cameras do not work at this size.** With 3 cm between them in the nose, the distance at 30 m is off by about 15 m. In the wing, 40 cm apart, a wing that twists by 0.1° already adds an error of 4 m, and foam wings twist more.
+- **Two cameras do not work at this size.** With 3 cm between them in the nose, the distance at 30 m is off by about 14 m. In the wing, 40 cm apart, a wing that twists by 0.1° already adds an error of 4 m, and foam wings twist more.
 - **One camera uses the motion.** The aircraft knows its own speed. An obstacle 40 m ahead grows by about 16% per second in the picture, and faster as it comes closer. That gives the time left before impact.
 - **The horizon helps.** The flight computer knows where the horizon should be in the picture. Whatever sticks out above it is taller than the height we fly at.
 
-The camera needs a view of about 70°, a global shutter and no colour. A candidate is the [VD55G1](https://www.st.com/resource/en/data_brief/vd55g1.pdf): 804 × 704 pixels, about 35 mW at 60 pictures per second, on a chip of 2.7 × 2.2 mm.
+The camera needs a view of about 66° across the width of the picture, a global shutter and no colour. Makers often state the diagonal instead, which is 82° for this view. A candidate is the [VD55G1](https://www.st.com/resource/en/data_brief/vd55g1.pdf): 804 × 704 pixels, about 35 mW at 60 pictures per second, on a chip of 2.7 × 2.2 mm.
+
+**Why 66° is enough, but no less.** With 3 m/s of wind from the side, the Ranger 600 flies 28° away from where its nose points, and the EasyStar 3 21°. The picture shows 33° to each side, so the place we fly to stays in view. The network must get the full width: cutting the picture square leaves only 30° to each side. A wider lens shows more to the side, but makes every obstacle smaller.
 
 ## What it does with the picture
 
@@ -42,8 +44,8 @@ ST publishes a ready-made network of this kind that handles [320 × 320 pixels i
 
 | At 30 m | Width given to the network | Seen? |
 | --- | --- | --- |
-| Tree, 8 m wide | 61 pixels | Yes |
-| Bare trunk, 30 cm | 2 pixels | Unreliable |
+| Tree, 8 m wide | 66 pixels | Yes |
+| Bare trunk, 30 cm | 2.5 pixels | Unreliable |
 | Branch, 5 cm | 0.4 pixels | No |
 | Power line, 2 cm | 0.2 pixels | No |
 
