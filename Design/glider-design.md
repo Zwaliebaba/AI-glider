@@ -49,18 +49,18 @@ Three processors split the work so that a crash in the flight or vision software
 | Battery | 1100 mAh lithium polymer, one high-voltage cell | About 3.7 Wh, 22 g |
 | Supervisor | Small STM32, own regulator | Little code, tested exhaustively, rarely changed |
 
-The inertial sensor, compass and barometer are chosen in the [design of board 2](board2-flight-vision/README.md). The small board then uses the same chips, only the vision chip in a smaller package.
+The inertial sensor, compass and barometer are chosen in the [design of board 2](board2-flight-vision/README.md). The small board uses the same chips.
 
 ### Our circuit boards
 
 Two roomy boards come first and stay on the bench. They are too large and heavy for the Ranger 600, which gets one small board with all three processors. Board 1 was ordered at JLCPCB on 25 December 2026. On 26 December Stefan combined the flight and vision computers on board 2, which saves a production round.
 
-**Proposal for board 2, not decided yet: make it a large copy of the small board.** Same circuit, same chips, one lithium cell and the supervisor on it, but spread out so that every signal can be measured. What board 2 does not try is otherwise first tried in the air. The [design of board 2](board2-flight-vision/README.md) compares this with the circuit drawn now.
+**Board 2 is a large copy of the small board.** Stefan chose this on 26 December 2026. It has the same circuit, the same chips, one lithium cell and the supervisor, spread out so that every signal can be measured. What board 2 does not try is otherwise first tried in the air. The [design of board 2](board2-flight-vision/README.md) has the details.
 
 | Board | What it teaches | Difficulty |
 | --- | --- | --- |
 | 1. Supervisor | Power supply, radio input, servo and motor output | Low: two layers, delivered fully assembled. Bench only |
-| 2. [Flight and vision](board2-flight-vision/README.md) | Sensors, logging and GNSS; camera link, external memory and fast signals | High: six layers, delivered fully assembled; expect a second version. Bench only |
+| 2. [Large copy of the small board](board2-flight-vision/README.md) | Power from one cell; sensors, logging and GNSS; camera link, external memory and fast signals | High: six layers, delivered fully assembled; expect a second version. Bench only |
 | 3. Small board | Supervisor, flight and vision on 35 × 22 mm, running from one lithium cell | High: six layers, parts on both sides, contacts hidden under the chips; the only one that flies |
 
 Every board follows our [board rules](board-rules.md). The first one: the print and the order files show the direction of every part that can be turned the wrong way.
@@ -190,7 +190,7 @@ Assembly is the package most likely to be forgotten. Converting, balancing and t
 
 - **Losing momentum is the largest risk.** Without a test aircraft our own electronics fly only after three board designs. So every bench stage has a visible result of its own, and Stefan flies the unmodified Ranger meanwhile.
 - **Our own code will crash an aircraft.** The simulator, the separate override and a spare aircraft keep that affordable.
-- **The hardest board makes the first flight.** Autopilot, power supply and the smallest contacts then meet the air together. See [what only a flight can show](#what-only-a-flight-can-show).
+- **The hardest board makes the first flight.** Board 2 tries its circuit first, but its layout and our autopilot then meet the air together. See [what only a flight can show](#what-only-a-flight-can-show).
 - **Contracting makes iteration slow.** Order at least five boards per round, and keep a second Ranger 600.
 - **The Ranger 600 needs everything to fit.** The space inside is unknown, the small board cannot be measured or repaired by hand, only 6 g is spare, and no suitable motor has been found yet. If it does not work out, there is no other aircraft to fall back on: we would then look for a larger shell that carries board 2.
 - **Thin obstacles stay invisible.** At 30 m a tree is 61 pixels wide for the network, but a branch or a power line is less than half a pixel. Flying above obstacles, forbidden zones on the map and the pilot remain the real protection.

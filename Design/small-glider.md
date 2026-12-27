@@ -98,7 +98,7 @@ By that estimate the parts cover about half of both sides in versions B to F. Th
 ## Order of work
 
 1. Buy a [Ranger 600](https://www.volantexrc.eu/volantexrc-ranger600-stunt-4ch-remote-control-plane-with-gyro-761-2swrb2-rtf-white-p-408.html), €92.85 with transmitter. Stefan chose on 26 December to order it now. Then [weigh and measure it](measurements.md).
-2. Boards 1 and 2, tested on the bench, on foot and by bicycle. [Board 2](board2-flight-vision/README.md) combines flight and vision.
+2. Boards 1 and 2, tested on the bench, on foot and by bicycle. [Board 2](board2-flight-vision/README.md) is a large copy of the small board.
 3. The 35 × 22 mm board, in an outline that fits the measured shell.
 4. Strip the shell, fit motor, battery and board, and balance it. Keep a second, complete Ranger 600: one to practise with, one to convert. Buy it when the small board is ordered, once the first one has been measured.
 
