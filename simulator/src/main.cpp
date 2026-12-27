@@ -258,10 +258,10 @@ void set_low(App &app, bool low) {
 }
 
 // What the imitated network makes of the camera picture. Below it, how near the obstacles are.
-void draw_camera(Renderer &r, const Flight &f, float bottom) {
-    constexpr float dot = 3, size = dot * ForwardCamera::kSize;
+void draw_camera(Renderer &r, const Flight &f, float above) {
+    constexpr float dot = 2, size = dot * ForwardCamera::kSize;
     constexpr std::uint32_t kSky = 0xFFD8B890, kGrass = 0xFF4E8A6A, kTree = 0xFF3040E0;
-    const float left = 16, top = bottom - size - r.line_height() - 16;
+    const float left = static_cast<float>(r.width()) - size - 16, top = above + r.line_height() + 16;
     r.rectangle(left - 8, top - r.line_height() - 8, size + 16, size + 2 * r.line_height() + 16, kPanel);
     r.text(left, top - r.line_height() - 2, f.camera().fog() ? L"camera: fog" : L"camera", kDim);
     const std::vector<std::uint8_t> &picture = f.camera().picture();
@@ -284,8 +284,8 @@ void draw_camera(Renderer &r, const Flight &f, float bottom) {
     }
 }
 
-// The flight area from above, north up.
-void draw_map(Renderer &r, const Flight &f) {
+// The flight area from above, north up. Returns where it ends.
+float draw_map(Renderer &r, const Flight &f) {
     const Mission &m = f.autopilot().mission;
     const float size = 200, left = static_cast<float>(r.width()) - size - 8, top = r.line_height() * (CHANNEL_COUNT + 1) + 40;
     r.rectangle(left, top, size, size, kPanel);
@@ -336,6 +336,7 @@ void draw_map(Renderer &r, const Flight &f) {
     const float at_north = static_cast<float>(s.position.x), at_east = static_cast<float>(s.position.y);
     dot(at_north, at_east, 7, kBlue);
     dot(at_north + 11 * std::cos(yaw), at_east + 11 * std::sin(yaw), 4, kBlue);
+    return top + size;
 }
 
 void draw_hud(App &app, const Channels &sticks) {
@@ -403,8 +404,8 @@ void draw_hud(App &app, const Channels &sticks) {
         r.rectangle(std::min(middle, middle + value), top + line * 0.25f, std::fabs(value) + 2, line * 0.5f, kBlue);
     }
 
-    draw_map(r, f);
-    if (app.low) draw_camera(r, f, static_cast<float>(r.height()) - 8);
+    const float below_map = draw_map(r, f);
+    if (app.low) draw_camera(r, f, below_map);
 
     const auto centred = [&](float at, const std::wstring &text, std::uint32_t text_color, float scale = 1) {
         const float wide = scale * r.text_width(text), x = (static_cast<float>(r.width()) - wide) / 2;
@@ -606,13 +607,19 @@ void run_demo(App &app, const std::wstring &picture, bool locked) {
     app.flight.set_wind(2);
     if (app.low) {
         // Longer, until it flies between the trees. Only the end is drawn.
+        const auto sticks = [&] {
+            Channels c = demo_sticks(app.flight, app.time);
+            // A moved stick would stop the route.
+            if (app.flight.supervisor().mode == MODE_AUTOPILOT) c[PITCH] = c[YAW] = 0;
+            return c;
+        };
         for (int i = 0; i < 32 * 30; ++i) {
             if (i == 90) app.flight.launch();
-            app.flight.set_channels(demo_sticks(app.flight, app.time));
+            app.flight.set_channels(sticks());
             app.flight.advance(1.0 / 30);
             app.time += 1.0 / 30;
         }
-        for (int i = 0; i < 60; ++i) frame(app, 1.0 / 30, demo_sticks(app.flight, app.time));
+        for (int i = 0; i < 60; ++i) frame(app, 1.0 / 30, sticks());
         app.renderer->save(picture);
         return;
     }

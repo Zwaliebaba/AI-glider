@@ -55,7 +55,7 @@ Switch the radio off with T, or break a sensor with B, to see what the software 
 
 Press O for a field with trees and houses, a camera in the nose, and a route at 12 m, below the tree tops. Throw the glider, press F above 10 m and then M: it flies the route and goes around whatever stands in the way. The program says when it does.
 
-At the bottom left you see what the camera sees: sky, grass, and obstacles in red. The red bars below it show the distance: the longer, the closer. Red dots on the map are the trees it remembers. Press C for fog: it then climbs to 40 m, where nothing stands in the way.
+Below the map you see what the camera sees: sky, grass, and obstacles in red. The red bars below it show the distance: the longer, the closer. Orange dots on the map are the trees it remembers. Press C for fog: it then climbs to 40 m, where nothing stands in the way.
 
 **The camera picture is drawn, not recognised.** The simulator imitates a trained network, with the mistakes we expect: rough edges, overlooked trees and things that are not there. We do not know yet how good the real one will be.
 
