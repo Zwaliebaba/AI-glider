@@ -54,9 +54,12 @@ void ForwardCamera::draw_obstacle(const AircraftState &state, const Obstacle &o,
     const bool trunk = o.kind != Obstacle::Kind::House &&
                        recognises(2 * (thin ? o.radius : Obstacle::kTrunk), range, 0.4, quality_.trunk_sight, memory, memory.trunk_overlooked);
     if (!leaves && !trunk) return;
+    // The network learned to mark a part of the picture when a trunk covers a fifth of it. Without this, a trunk
+    // thinner than one part would show gaps.
+    const double wider = 0.3 * 2 * tangent * range / kSize;
     const auto seen = [&](Vec3 direction) {
         if (o.kind == Obstacle::Kind::House) return o.blocks_view(eye, direction);
-        return (leaves && o.leaves_block_view(eye, direction)) || (trunk && o.trunk_blocks_view(eye, direction));
+        return (leaves && o.leaves_block_view(eye, direction)) || (trunk && o.trunk_blocks_view(eye, direction, wider));
     };
 
     // Only the part of the picture around it has to be drawn.

@@ -1,6 +1,5 @@
-// Imitates the camera and the neural network of the vision computer. The network is not trained yet,
-// so this draws what it should find and adds the mistakes we expect. The code that turns the picture
-// into distances is the real one.
+// Imitates the camera and the neural network of the vision computer. It draws what the network should find
+// and adds the mistakes we expect. The code that turns the picture into distances is the real one.
 #pragma once
 
 #include <array>

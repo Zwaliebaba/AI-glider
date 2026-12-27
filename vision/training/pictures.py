@@ -2,9 +2,9 @@
 
 DATA holds:
     frames/      from kitti.py
-    labels/      data_odometry_labels.zip of semantic-kitti.org, unpacked: what every laser point has hit
-    semantics/   data_semantics.zip of KITTI, unpacked: 200 pictures with a label for every pixel
-    camvid/      camvid.tgz of fast.ai, unpacked: 701 pictures with a label for every pixel
+    labels/      https://semantic-kitti.org/assets/data_odometry_labels.zip, unpacked: what every laser point has hit
+    semantics/   https://s3.eu-central-1.amazonaws.com/avg-kitti/data_semantics.zip, unpacked: 200 fully labelled pictures
+    camvid/      https://s3.amazonaws.com/fast-ai-imagelocal/camvid.tgz, unpacked: 701 fully labelled pictures
 
 The laser scanner looks at most 2 degrees up, so sky and treetops come only from the last two.
 

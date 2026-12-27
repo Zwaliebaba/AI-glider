@@ -10,7 +10,7 @@ A 60 cm powered glider that follows waypoints and uses onboard vision, with our 
 | `sim/` | Flight model of a 50 cm glider, which stands in for the Ranger 600, and of the larger EasyStar 3 for comparison, in C17 without dependencies |
 | `simulator/` | [Windows simulator](simulator/README.md) in C++ and Direct3D 12: fly the glider with your own transmitter |
 | `flight/` | [Flight software](flight/README.md) for board 2: holds bank, height and speed, flies a route and goes around trees. Flies in the simulator already |
-| `vision/` | Software for the vision chip: turns the marked picture into distances. The neural network itself is not made yet |
+| `vision/` | Software for the vision chip: turns the marked picture into distances. `vision/training/` trains the neural network and [measures how far it sees](Design/first-network.md) |
 | `supervisor/` | [Software for board 1](supervisor/README.md), which decides who controls the glider |
 
 ## Build and test

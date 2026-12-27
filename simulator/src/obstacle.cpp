@@ -55,10 +55,10 @@ bool Obstacle::blocks_view(Vec3 from, Vec3 d) const {
     return trunk_blocks_view(from, d) || leaves_block_view(from, d);
 }
 
-bool Obstacle::trunk_blocks_view(Vec3 from, Vec3 d) const {
+bool Obstacle::trunk_blocks_view(Vec3 from, Vec3 d, double wider) const {
     if (kind == Kind::House) return false;
     const bool mast = kind == Kind::Mast;
-    return hits_cylinder(from, d, north, east, mast ? radius : kTrunk, 0, mast ? height : (height + crown_base()) / 2);
+    return hits_cylinder(from, d, north, east, (mast ? radius : kTrunk) + wider, 0, mast ? height : (height + crown_base()) / 2);
 }
 
 bool Obstacle::leaves_block_view(Vec3 from, Vec3 d) const {
