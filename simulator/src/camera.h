@@ -1,6 +1,5 @@
-// Imitates the camera and the neural network of the vision computer. The network is not trained yet,
-// so this draws what it should find and adds the mistakes we expect. The code that turns the picture
-// into distances is the real one.
+// Imitates the camera and the neural network of the vision computer. It draws what the network should find
+// and adds the mistakes we expect. The code that turns the picture into distances is the real one.
 #pragma once
 
 #include <array>
@@ -17,10 +16,12 @@ extern "C" {
 #include "noise.h"
 #include "obstacle.h"
 
-// How good camera and network are. All of these are guesses until we have trained one.
+// How good camera and network are. The two distances were measured with our first network, on pictures taken from a
+// car: see Design/first-network.md. The rest is still a guess.
 struct CameraQuality {
     double view = 63;             // degrees across the width
-    double sight = 50;            // m, where it recognises half of all trees that are 8 m wide
+    double sight = 100;           // m, where it recognises the leaves of half of all trees that are 8 m wide, with the lens of 63 degrees
+    double trunk_sight = 50;      // m, where it recognises half of all bare trunks that are 40 cm wide, with that lens
     double missed = 0.1;          // share of the time that it overlooks an obstacle at the edge of its sight; less when closer
     double edge = 1;              // cells, how far the edges of an obstacle wander
     double false_alarms = 6;      // per minute, spots that are no obstacle
@@ -51,7 +52,7 @@ public:
 private:
     struct Memory {
         double luck = 1;      // some obstacles stand out more than others
-        bool overlooked = false;
+        bool overlooked = false, trunk_overlooked = false;
         double shift_across = 0, shift_down = 0;
     };
     struct Spot {
@@ -59,6 +60,7 @@ private:
         double across, down, size;
     };
     void draw(const AircraftState &state, const std::vector<Obstacle> &obstacles, std::uint32_t now_ms);
+    bool recognises(double width, double range, double normal_width, double sight, const Memory &memory, bool &overlooked);
     void draw_obstacle(const AircraftState &state, const Obstacle &obstacle, Memory &memory);
 
     CameraQuality quality_;

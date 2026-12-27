@@ -57,7 +57,7 @@ Press O for a field with trees and houses, a camera in the nose, and a route at 
 
 Below the map you see what the camera sees: sky, grass, and obstacles in red. The red bars below it show the distance: the longer, the closer. Orange dots on the map are the trees it remembers. Press C for fog: it then climbs to 40 m, where nothing stands in the way.
 
-**The camera picture is drawn, not recognised.** The simulator imitates a trained network, with the mistakes we expect: rough edges, overlooked trees and things that are not there. We do not know yet how good the real one will be.
+**The camera picture is drawn, not recognised.** The simulator imitates a trained network, with the mistakes we expect: rough edges, overlooked trees and things that are not there. How far it recognises trees and trunks was [measured with our first network](../Design/first-network.md), on pictures from a car. The mistakes are still guesses.
 
 ## Flight log
 

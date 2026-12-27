@@ -12,7 +12,7 @@ const CameraQuality kNormal;
 void finds_distance(double distance, double height_of_tree, float own_height, bool blocked) {
     if (verbose) std::printf("tree of %.0f m at %.0f m, from %.0f m\n", height_of_tree, distance, static_cast<double>(own_height));
     CameraQuality perfect;
-    perfect.sight = 200;
+    perfect.sight = perfect.trunk_sight = 200;
     perfect.missed = perfect.edge = perfect.false_alarms = 0;
     ForwardCamera camera(1);
     camera.set_quality(perfect);

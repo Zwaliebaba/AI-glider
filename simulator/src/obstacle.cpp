@@ -51,13 +51,19 @@ bool Obstacle::contains(Vec3 at) const {
 }
 
 bool Obstacle::blocks_view(Vec3 from, Vec3 d) const {
-    switch (kind) {
-        case Kind::House: return hits_box(from, d, north, east, radius, height);
-        case Kind::Mast: return hits_cylinder(from, d, north, east, radius, 0, height);
-        case Kind::Tree: break;
-    }
+    if (kind == Kind::House) return hits_box(from, d, north, east, radius, height);
+    return trunk_blocks_view(from, d) || leaves_block_view(from, d);
+}
+
+bool Obstacle::trunk_blocks_view(Vec3 from, Vec3 d, double wider) const {
+    if (kind == Kind::House) return false;
+    const bool mast = kind == Kind::Mast;
+    return hits_cylinder(from, d, north, east, (mast ? radius : kTrunk) + wider, 0, mast ? height : (height + crown_base()) / 2);
+}
+
+bool Obstacle::leaves_block_view(Vec3 from, Vec3 d) const {
+    if (kind != Kind::Tree) return false;
     const double half = (height - crown_base()) / 2, middle = crown_base() + half;
-    if (hits_cylinder(from, d, north, east, kTrunk, 0, middle)) return true;
     // Stretched into a ball of size one.
     const Vec3 o = vec3((from.x - north) / radius, (from.y - east) / radius, (from.z + middle) / half);
     const Vec3 v = vec3(d.x / radius, d.y / radius, d.z / half);

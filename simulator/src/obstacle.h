@@ -24,6 +24,10 @@ struct Obstacle {
     bool contains(Vec3 at) const;
     // Whether a line of sight from this point hits it. The direction need not have length one.
     bool blocks_view(Vec3 from, Vec3 direction) const;
+    // The bare trunk of a tree up to its leaves, or a whole mast. The camera recognises it later than the leaves.
+    // It can be taken wider than it is, in m on each side.
+    bool trunk_blocks_view(Vec3 from, Vec3 direction, double wider = 0) const;
+    bool leaves_block_view(Vec3 from, Vec3 direction) const;
 };
 
 // Trees of 12 to 18 m at random places, at least this far from each other's middle.
