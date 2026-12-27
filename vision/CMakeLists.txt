@@ -1,0 +1,3 @@
+add_library(vision_software src/scan.c)
+target_include_directories(vision_software PUBLIC include)
+target_link_libraries(vision_software PUBLIC flight_software PRIVATE glider_warnings)

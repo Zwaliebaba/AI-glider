@@ -83,7 +83,7 @@ Mesh make_ground() {
 }
 
 // Trees stand at least 130 m away: they show distance and speed, and are never in the way.
-Mesh make_scenery() {
+Mesh make_scenery(bool clearing) {
     Mesh mesh;
     std::minstd_rand random(5);
     const auto uniform = [&random](float low, float high) {
@@ -95,6 +95,7 @@ Mesh make_scenery() {
         const Float3 at{radius * std::cos(angle), 0, radius * std::sin(angle)};
         const float height = uniform(5, 13);
         const std::uint32_t green = shade(0xFF2F6B3A, uniform(0.6f, 1.15f));
+        if (clearing && at.x > -190 && at.x < 190 && at.z > -130 && at.z < 230) continue;
         beam(mesh, at, at + Float3{0, height * 0.3f, 0}, {0.2f, 0, 0}, {0, 0, 0.2f}, {0.15f, 0, 0},
              {0, 0, 0.15f}, kBrown);
         cone(mesh, at + Float3{0, height * 0.2f, 0}, height * 0.26f, height * 0.55f, 9, green);
@@ -104,6 +105,36 @@ Mesh make_scenery() {
     // Pole for the windsock, east of the strip.
     beam(mesh, {12, 0, 25}, {12, 4, 25}, {0.04f, 0, 0}, {0, 0, 0.04f}, {0.03f, 0, 0}, {0, 0, 0.03f},
          kGrey);
+    return mesh;
+}
+
+// The same shapes as the ones that the glider can hit.
+Mesh make_obstacles(const std::vector<Obstacle> &obstacles) {
+    constexpr std::uint32_t kLeaves = 0xFF3A7A4E, kBrick = 0xFF4A5A9C, kRoof = 0xFF3C3C48;
+    constexpr int sides = 12, rings = 7;
+    Mesh mesh;
+    float tint = 0.8f;
+    for (const Obstacle &o : obstacles) {
+        const Float3 at{static_cast<float>(o.east), 0, static_cast<float>(o.north)};
+        const float height = static_cast<float>(o.height), radius = static_cast<float>(o.radius);
+        if (o.kind != Obstacle::Kind::Tree) {
+            const bool house = o.kind == Obstacle::Kind::House;
+            const Float3 across{radius, 0, 0}, along{0, 0, radius};
+            beam(mesh, at, at + Float3{0, height * 0.97f, 0}, across, along, across, along, house ? kBrick : kGrey);
+            beam(mesh, at + Float3{0, height * 0.97f, 0}, at + Float3{0, height, 0}, across, along, across, along, house ? kRoof : kRed);
+            continue;
+        }
+        const float base = static_cast<float>(o.crown_base()), half = (height - base) / 2, trunk = static_cast<float>(Obstacle::kTrunk);
+        beam(mesh, at, at + Float3{0, base + half, 0}, {trunk, 0, 0}, {0, 0, trunk}, {trunk, 0, 0}, {0, 0, trunk}, kBrown);
+        const auto point = [&](int ring, int side) {
+            const float up = 3.1415927f * static_cast<float>(ring) / rings, round = 6.2831853f * static_cast<float>(side) / sides;
+            return at + Float3{radius * std::sin(up) * std::cos(round), base + half - half * std::cos(up), radius * std::sin(up) * std::sin(round)};
+        };
+        tint = tint > 1.1f ? 0.8f : tint + 0.07f;
+        for (int i = 0; i < rings; ++i) {
+            for (int j = 0; j < sides; ++j) quad(mesh, point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1), shade(kLeaves, tint));
+        }
+    }
     return mesh;
 }
 

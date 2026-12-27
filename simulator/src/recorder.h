@@ -33,6 +33,7 @@ private:
         Phase phase = Phase::Ready;
         double wind = 0, rising_air = 0;
         bool armed = false, arm_switch = false, auto_switch = false, locked = false, radio = true;
+        bool detour = false, blind = false;
         bool sensor[SENSOR_COUNT] = {};
     };
 

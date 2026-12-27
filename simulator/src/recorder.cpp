@@ -162,7 +162,7 @@ void Recorder::notice_changes(const Flight &f) {
             note(format("landed at %.1f m/s sink and %.1f m/s over the ground%s%s%s", t.sink, t.ground_speed,
                         t.wing_tip_first ? " (wing tip first)" : "", t.hard ? " (hard)" : "", t.fast ? " (fast)" : ""));
         }
-        if (now.phase == Phase::Crashed) note(format("crashed at %.1f m/s sink", t.sink));
+        if (now.phase == Phase::Crashed) note(t.in_the_air ? "hit an obstacle" : format("crashed at %.1f m/s sink", t.sink));
     }
     if (now.status != seen_.status) note(format("autopilot: %s", status_name(status)));
 
@@ -187,6 +187,11 @@ void Recorder::notice_changes(const Flight &f) {
     }
     now.task = f.autopilot().task;
     now.next_point = f.autopilot().next_point;
+    const Autopilot &a = f.autopilot();
+    now.blind = obstacles_camera(&a.obstacles) && !obstacles_can_see(&a.obstacles, a.estimator.now_ms);
+    if (now.blind != seen_.blind) note(now.blind ? "camera sees nothing" : "camera sees again");
+    now.detour = now.mode == MODE_AUTOPILOT && a.detour.needed;
+    if (now.detour && !seen_.detour) note("goes around an obstacle");
     if (now.mode == MODE_AUTOPILOT) {
         if (now.task != seen_.task || seen_.mode != MODE_AUTOPILOT) note(format("autopilot %s", task_name(now.task)));
         if (now.task == TASK_ROUTE && (seen_.task != TASK_ROUTE || now.next_point != seen_.next_point)) {

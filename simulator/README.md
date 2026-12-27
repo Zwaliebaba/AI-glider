@@ -20,6 +20,8 @@ Build as described in the [main README](../README.md), then run `build\simulator
 | V | From your position, or from behind the glider |
 | G | Wind: calm, 2, 4 or 6 m/s, always from the north |
 | U | Rising air: none, 1 or 2 m/s, over the whole field |
+| O | Trees and houses that you can hit, and a camera that sees them |
+| C | With the camera: fog on or off |
 | Q, E | Before the throw: turn yourself left or right, 45° at a time |
 | T | Switch the radio link off and on |
 | K | Keyboard instead of the transmitter |
@@ -48,6 +50,14 @@ Full rudder ends in a spiral dive within seconds, as the flight model predicts. 
 The map on the right shows the red border of the flight area, the waypoints and the green circle at home; the grey dot is you. The same border, circle and waypoints stand in the field. The [flight software](../flight/README.md) explains what happens at the border.
 
 Switch the radio off with T, or break a sensor with B, to see what the software does. On the real aircraft the autopilot stays disabled until stage 9, so there a lost radio always means fallback.
+
+## Between the trees
+
+Press O for a field with trees and houses, a camera in the nose, and a route at 12 m, below the tree tops. Throw the glider, press F above 10 m and then M: it flies the route and goes around whatever stands in the way. The program says when it does.
+
+Below the map you see what the camera sees: sky, grass, and obstacles in red. The red bars below it show the distance: the longer, the closer. Orange dots on the map are the trees it remembers. Press C for fog: it then climbs to 40 m, where nothing stands in the way.
+
+**The camera picture is drawn, not recognised.** The simulator imitates a trained network, with the mistakes we expect: rough edges, overlooked trees and things that are not there. We do not know yet how good the real one will be.
 
 ## Flight log
 
@@ -86,12 +96,14 @@ No glider is built quite straight. In the tests the wings are twisted by half a 
 - Wind is the same over the whole glider, so a gust does not tip one wing.
 - Rising air covers the whole field. Real thermals are small, so a glider flies out of them.
 - If the computer cannot keep up, the flight runs in slow motion. The screen then says so.
-- The glider slides to a stop on its belly from where it first touches the ground, and does not bounce or tip over. Trees are scenery and cannot be hit.
+- The glider slides to a stop on its belly from where it first touches the ground, and does not bounce or tip over. Without the camera of key O, trees are scenery and cannot be hit.
 
 ## Code
 
 - `src/flight.cpp`: one flight without graphics: glider, both computers, wind and ground. Tested by `tests/flight_test.cpp`
 - `src/sensors.cpp`: imitates the sensors of board 2, with noise, delays and faults. Tested by `tests/autopilot_test.cpp` and `tests/mission_test.cpp`
+- `src/obstacle.cpp`, `src/camera.cpp`: trees and houses, and the imitated camera. Tested by `tests/obstacle_test.cpp`
+- `tests/obstacle_study.cpp`: flies hundreds of random woods and counts the hits. Run it after a change to the avoidance: `obstacle_study 100 woods`
 - `src/noise.h`: random numbers that are the same with every compiler, so a seed always means the same flight
 - `src/recorder.cpp`: writes the flight logs. Tested by `tests/recorder_test.cpp`
 - `src/scene.cpp`: shapes and cameras

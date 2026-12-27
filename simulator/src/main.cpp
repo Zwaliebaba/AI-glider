@@ -1,8 +1,9 @@
 // Window, keyboard and main loop of the simulator.
 //
 //   simulator                                fly
-//   simulator --demo picture.bmp [chase [easystar | locked]]  fly 12 s by itself, save a picture and stop.
+//   simulator --demo picture.bmp [chase [easystar | locked | trees]]  fly 12 s by itself, save a picture and stop.
 //                                            locked: the autopilot stops and the pilot takes over
+//                                            trees: flies low between trees, with the camera
 #include <windows.h>
 
 #include <dbt.h>
@@ -38,7 +39,7 @@ struct Glider {
 };
 
 struct Meshes {
-    Renderer::MeshRange ground, scenery, windsock, mission;
+    Renderer::MeshRange ground, scenery, clearing, trees, windsock, mission, low_mission;
     std::array<Glider, 2> gliders;  // by Airframe
 };
 
@@ -53,6 +54,7 @@ struct App {
     double time = 0;
     double propeller_angle = 0;
     double sink = 0;  // smoothed
+    bool low = false;  // flies low between trees, with a camera
     double pace = 1;  // simulated time against real time
     bool minimized = false;
 };
@@ -70,9 +72,12 @@ void load_meshes(App &app) {
     Meshes &m = app.meshes;
     Renderer &r = *app.renderer;
     m.ground = r.add(make_ground());
-    m.scenery = r.add(make_scenery());
+    m.scenery = r.add(make_scenery(false));
+    m.clearing = r.add(make_scenery(true));
+    m.trees = r.add(make_obstacles(field_obstacles()));
     m.windsock = r.add(make_windsock());
     m.mission = r.add(make_mission(example_mission()));
+    m.low_mission = r.add(make_mission(low_mission()));
     for (const Airframe airframe : {Airframe::Span50, Airframe::EasyStar}) {
         Flight flight;
         flight.set_airframe(airframe);
@@ -90,8 +95,9 @@ std::vector<Renderer::Draw> scene(const App &app) {
     const Meshes &m = app.meshes;
     const Matrix still = translation({0, 0, 0});
     std::vector<Renderer::Draw> draws = {{m.ground, still, Material::Ground},
-                                         {m.scenery, still, Material::Lit},
-                                         {m.mission, still, Material::Lit}};
+                                         {app.low ? m.clearing : m.scenery, still, Material::Lit},
+                                         {app.low ? m.trees : m.mission, still, Material::Lit}};
+    if (app.low) draws.push_back({m.low_mission, still, Material::Lit});
     // Hangs down in calm air and stands straight at about 6 m/s. The wind blows to the south.
     const float wind = static_cast<float>(app.flight.mean_wind());
     const float droop = kPi / 2 * (1 - std::min(1.0f, wind / 6)) * 0.9f;
@@ -177,6 +183,11 @@ std::wstring auto_hint(const Flight &f, bool keyboard) {
     if (s.mode == MODE_FALLBACK) return L"autopilot stopped, motor off: move a stick to take over";
     if (s.mode == MODE_AUTOPILOT) {
         const Autopilot &a = f.autopilot();
+        if (obstacles_camera(&a.obstacles) && !obstacles_can_see(&a.obstacles, a.estimator.now_ms)) {
+            return format(L"the camera sees nothing: stays above %.0f m", static_cast<double>(AUTOPILOT_BLIND_HEIGHT));
+        }
+        if (a.detour.needed && a.detour.free_time < 2) return L"obstacle very close: turns away";
+        if (a.detour.needed) return L"goes around an obstacle";
         if (a.controller.hurry > 0.1f) return L"rising air: flies faster to come down";
         if (a.task == TASK_TURN_BACK) return L"border of the flight area: turning back";
         if (a.lost && f.radio()) return keyboard ? L"radio is back: steer, or press M or H" : L"radio is back: move a stick or switch 7";
@@ -236,8 +247,45 @@ std::wstring trim_text(double pitch, double roll) {
     return text.empty() ? L"neutral" : text;
 }
 
-// The flight area from above, north up.
-void draw_map(Renderer &r, const Flight &f) {
+// Trees and houses on or off. The glider goes back into the hand.
+void set_low(App &app, bool low) {
+    app.low = low;
+    app.flight.set_obstacles(low ? field_obstacles() : std::vector<Obstacle>());
+    app.flight.set_camera(low);
+    app.flight.camera().set_fog(false);
+    app.flight.set_mission(low ? low_mission() : example_mission());
+    app.flight.reset();
+}
+
+// What the imitated network makes of the camera picture. Below it, how near the obstacles are.
+void draw_camera(Renderer &r, const Flight &f, float above) {
+    constexpr float dot = 2, size = dot * ForwardCamera::kSize;
+    constexpr std::uint32_t kSky = 0xFFD8B890, kGrass = 0xFF4E8A6A, kTree = 0xFF3040E0;
+    const float left = static_cast<float>(r.width()) - size - 16, top = above + r.line_height() + 16;
+    r.rectangle(left - 8, top - r.line_height() - 8, size + 16, size + 2 * r.line_height() + 16, kPanel);
+    r.text(left, top - r.line_height() - 2, f.camera().fog() ? L"camera: fog" : L"camera", kDim);
+    const std::vector<std::uint8_t> &picture = f.camera().picture();
+    for (int row = 0; row < ForwardCamera::kSize; ++row) {
+        const auto line = picture.begin() + row * ForwardCamera::kSize;
+        for (int from = 0; from < ForwardCamera::kSize;) {
+            int to = from + 1;
+            while (to < ForwardCamera::kSize && line[to] == line[from]) ++to;
+            const std::uint32_t color = line[from] == CLASS_SKY ? kSky : line[from] == CLASS_GROUND ? kGrass : kTree;
+            r.rectangle(left + dot * static_cast<float>(from), top + dot * static_cast<float>(row), dot * static_cast<float>(to - from), dot, color);
+            from = to;
+        }
+    }
+    const float width = size / static_cast<float>(SCAN_SECTORS);
+    for (int i = 0; i < SCAN_SECTORS; ++i) {
+        const Sector &s = f.camera().scan().sector[i];
+        if (s.state != SECTOR_BLOCKED) continue;
+        const float height = r.line_height() * (1 - s.from / SCAN_RANGE);
+        r.rectangle(left + width * static_cast<float>(i), top + size + 4 + r.line_height() - height, width - 1, height, kRed);
+    }
+}
+
+// The flight area from above, north up. Returns where it ends.
+float draw_map(Renderer &r, const Flight &f) {
     const Mission &m = f.autopilot().mission;
     const float size = 200, left = static_cast<float>(r.width()) - size - 8, top = r.line_height() * (CHANNEL_COUNT + 1) + 40;
     r.rectangle(left, top, size, size, kPanel);
@@ -261,6 +309,16 @@ void draw_map(Renderer &r, const Flight &f) {
         }
     };
     for (int i = 0; i < m.area_count; ++i) line(m.area[i], m.area[(i + 1) % m.area_count], 50, kRed);
+    const ObstacleMap &known = f.autopilot().obstacles;
+    if (obstacles_camera(&known)) {
+        // Where the autopilot thinks that an obstacle stands.
+        for (int i = known.north; i < known.north + MAP_CELLS; ++i) {
+            for (int j = known.east; j < known.east + MAP_CELLS; ++j) {
+                const GroundPoint at{(static_cast<float>(i) + 0.5f) * MAP_CELL, (static_cast<float>(j) + 0.5f) * MAP_CELL};
+                if (area_room(&m, at) > 0 && obstacles_room(&known, at) < 0.1f) dot(at.north, at.east, 2, 0xFF3080FF);
+            }
+        }
+    }
     const bool on_route = f.supervisor().mode == MODE_AUTOPILOT && f.autopilot().task == TASK_ROUTE;
     for (int i = 0; i < m.route_count; ++i) {
         line(m.route[i].at, m.route[(i + 1) % m.route_count].at, 16, 0x80FFFFFF);
@@ -278,6 +336,7 @@ void draw_map(Renderer &r, const Flight &f) {
     const float at_north = static_cast<float>(s.position.x), at_east = static_cast<float>(s.position.y);
     dot(at_north, at_east, 7, kBlue);
     dot(at_north + 11 * std::cos(yaw), at_east + 11 * std::sin(yaw), 4, kBlue);
+    return top + size;
 }
 
 void draw_hud(App &app, const Channels &sticks) {
@@ -345,7 +404,8 @@ void draw_hud(App &app, const Channels &sticks) {
         r.rectangle(std::min(middle, middle + value), top + line * 0.25f, std::fabs(value) + 2, line * 0.5f, kBlue);
     }
 
-    draw_map(r, f);
+    const float below_map = draw_map(r, f);
+    if (app.low) draw_camera(r, f, below_map);
 
     const auto centred = [&](float at, const std::wstring &text, std::uint32_t text_color, float scale = 1) {
         const float wide = scale * r.text_width(text), x = (static_cast<float>(r.width()) - wide) / 2;
@@ -353,7 +413,7 @@ void draw_hud(App &app, const Channels &sticks) {
         r.text(x, at, text, text_color, scale);
     };
     const float bottom = static_cast<float>(r.height()) - line - 16;
-    centred(bottom - 2 * (line + 8), L"G wind  U rising air  Q/E turn yourself before the throw", kDim);
+    centred(bottom - 2 * (line + 8), app.low ? L"O no trees  C fog  G wind  Q/E turn yourself" : L"O trees and camera  G wind  U rising air  Q/E turn yourself", kDim);
     centred(bottom - line - 8, keyboard ? L"F auto  M route  H home  B break a sensor  Shift+arrows trim  N clear trim" : L"B break a sensor", kDim);
     centred(bottom,
             keyboard ? L"arrows steer  W/S motor  F1 arm  Space launch  R reset  P plane  V view  T radio  L log  Esc quit"
@@ -384,6 +444,10 @@ void draw_hud(App &app, const Channels &sticks) {
             }
             break;
         case Phase::Crashed:
+            if (t.in_the_air) {
+                centred(message, L"flew into an obstacle. R to fly again", kRed);
+                break;
+            }
             centred(message, format(L"crashed: %.1f m/s sink, %.0f m/s over the ground. R to fly again", t.sink, t.ground_speed), kRed);
             break;
         case Phase::Flying:
@@ -472,6 +536,12 @@ void key(App &app, HWND window, WPARAM code) {
         case 'U': app.flight.set_rising_air(app.flight.rising_air() >= 2 ? 0 : app.flight.rising_air() + 1); break;
         case 'Q': app.flight.set_launch_heading(app.flight.launch_heading() - 45); break;
         case 'E': app.flight.set_launch_heading(app.flight.launch_heading() + 45); break;
+        case 'O':
+            set_low(app, !app.low);
+            if (app.transmitter) app.transmitter->reset_keyboard();
+            app.rig.jump();
+            break;
+        case 'C': app.flight.camera().set_fog(!app.flight.camera().fog()); break;
         case 'T': app.flight.set_radio(!app.flight.radio()); break;
         case 'L':
             // Opens the folder with the latest log selected, ready to send.
@@ -535,6 +605,24 @@ HWND create_window(HINSTANCE instance) {
 
 void run_demo(App &app, const std::wstring &picture, bool locked) {
     app.flight.set_wind(2);
+    if (app.low) {
+        // Longer, until it flies between the trees. Only the end is drawn.
+        const auto sticks = [&] {
+            Channels c = demo_sticks(app.flight, app.time);
+            // A moved stick would stop the route.
+            if (app.flight.supervisor().mode == MODE_AUTOPILOT) c[PITCH] = c[YAW] = 0;
+            return c;
+        };
+        for (int i = 0; i < 32 * 30; ++i) {
+            if (i == 90) app.flight.launch();
+            app.flight.set_channels(sticks());
+            app.flight.advance(1.0 / 30);
+            app.time += 1.0 / 30;
+        }
+        for (int i = 0; i < 60; ++i) frame(app, 1.0 / 30, sticks());
+        app.renderer->save(picture);
+        return;
+    }
     for (int i = 0; i < 15 * 30; ++i) {
         if (i == 90) app.flight.launch();
         if (locked && i == 14 * 30) app.flight.set_fault(Fault::Inertial);
@@ -584,6 +672,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     const bool chase = demo && count >= 4 && std::wstring(arguments[3]) == L"chase";
     const bool easystar = demo && count >= 5 && std::wstring(arguments[4]) == L"easystar";
     const bool locked = demo && count >= 5 && std::wstring(arguments[4]) == L"locked";
+    const bool trees = demo && count >= 5 && std::wstring(arguments[4]) == L"trees";
     LocalFree(arguments);
 
     try {
@@ -599,6 +688,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
         if (demo) {
             if (chase) app.view = View::Chase;
             if (easystar) app.flight.set_airframe(Airframe::EasyStar);
+            if (trees) set_low(app, true);
             run_demo(app, picture, locked);
             return 0;
         }

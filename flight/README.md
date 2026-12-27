@@ -1,13 +1,15 @@
 # Flight software
 
-Will run on board 2, the flight computer. Until that board exists it flies in the [simulator](../simulator/README.md), with the same C code. It holds bank, height and speed, flies a route of waypoints, stays inside an area and flies home.
+Will run on board 2, the flight computer. Until that board exists it flies in the [simulator](../simulator/README.md), with the same C code. It holds bank, height and speed, flies a route of waypoints, stays inside an area and flies home. With a camera it also goes around trees and houses.
 
 - `src/estimator.c`: works out attitude, position, speed and wind from the sensors
 - `src/control.c`: **moves the surfaces and the motor. Review this file first**
 - `src/guidance.c`: finds the bank that follows a line or a circle, and the way back from a border
 - `src/autopilot.c`: **decides what to fly: sticks, route, home, or down. Review this second.** Also talks to the supervisor
+- `src/obstacles.c`: **remembers where obstacles stand and chooses a way around them. Review this third**
+- [`../vision/src/scan.c`](../vision/src/scan.c): turns the marked camera picture into distances. Runs on the vision chip
 - `src/log.c`: lists the fields of the flight log. The simulator writes them as text; board 2 will store the same fields
-- Tests: [`autopilot_test.cpp`](../simulator/tests/autopilot_test.cpp) and [`mission_test.cpp`](../simulator/tests/mission_test.cpp) fly both gliders in wind and with broken sensors
+- Tests: [`autopilot_test.cpp`](../simulator/tests/autopilot_test.cpp) and [`mission_test.cpp`](../simulator/tests/mission_test.cpp) fly both gliders in wind and with broken sensors. [`obstacle_test.cpp`](../simulator/tests/obstacle_test.cpp) flies between trees
 
 ## What the auto switch does
 
@@ -35,6 +37,22 @@ Channel 7 chooses what auto does:
 - **A stick always wins.** Moving roll or pitch stops the route. Move the switch to continue.
 - **The border counts in every auto mode.** The software predicts a left and a right turn with the present wind, and turns back when only 12 m would remain, plus 1.5 m for every m/s of wind. It then tries the same waypoint once more, and skips it if the border turns it back again. It does not limit you when you fly by hand.
 - **Home is a point in the field, not the pilot.** The glider also comes down there without a radio, up to about 85 m from it. Keep people away from that circle.
+
+## Around obstacles
+
+Without a camera nothing changes. With one, auto looks 7 seconds ahead, 20 times per second:
+
+1. **The vision chip measures.** The height is known, so the lower the foot of a tree is in the picture, the closer it stands.
+2. **The flight computer remembers.** A turn takes a tree out of the picture within a second. The trees therefore go on a map of 144 × 144 m that moves along with the glider.
+3. **It tries paths on that map.** If the wanted path is free, it flies that. Otherwise it compares turns of up to 180° to both sides, and takes the one with the most room that leads back to the route.
+
+- **It banks only 17° while the way is free,** because a steeper turn leads into a part that the camera has not shown yet. To get out of the way of a tree it still banks 30°.
+- **It turns, but never climbs over an obstacle.** That would take too long.
+- **A tree counts for more than the border.** To miss a tree it may leave the area by some metres.
+- **The camera sees nothing for one second,** for example in fog: the glider climbs in a circle to 40 m and stays above that until the picture returns.
+- **It also overrules the sticks** while auto is on. Switch auto off to fly by hand.
+
+What it hits and misses is in [avoiding obstacles](../Design/obstacle-avoidance.md#what-the-simulator-shows).
 
 ## When something fails
 
@@ -72,7 +90,8 @@ The glider must lie still for two seconds after switching on, with a working com
 - The step time on the real processor has not been measured.
 - In 200 simulated flights with 4 m/s of wind it stayed at least 3 m inside the border, and at least 2 m in 48 flights with rising air of 1.5 m/s as well. Real gusts can be worse, so place the border with room to spare.
 - It does not flare before it lands. After a lost radio in 4 m/s of wind, 5 of 40 simulated landings were hard.
-- It does not know the battery level or the height of the ground, and does not see obstacles.
+- It does not know the battery level or the height of the ground. It takes the ground as flat, also to measure how far away a tree is.
+- Without a camera it does not see obstacles. With one, thin trunks, branches, wires and masts remain invisible.
 - Flying into strongly rising air can drop a wing. In simulation it briefly rolled up to 67°, and recovered every time.
 - In simulation a tube that read 30% too low never counted again with steady wind, also with gusts at 4 m/s. While the wind rose from 2 to 6 m/s just after the blockage, it did in 4 of 32 flights. A tube that reads 20% too low sometimes counts again.
 - With a blocked tube and wind that rises from 2 to 6 m/s, the small glider crashed in up to 2 of 16 simulated straight flights: on a straight line it cannot notice the new wind. In a steady turn none crashed.

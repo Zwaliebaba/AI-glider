@@ -48,7 +48,13 @@ Mission example_mission() {
     return m;
 }
 
-Flight::Flight(unsigned seed) : sensors_(seed + 1), noise_(seed) {
+Mission low_mission() {
+    Mission m = example_mission();
+    for (int i = 0; i < m.route_count; ++i) m.route[i].height = 12;
+    return m;
+}
+
+Flight::Flight(unsigned seed) : sensors_(seed + 1), camera_(seed + 2), noise_(seed) {
     SupervisorConfig config = supervisor_default_config();
     // Both gliders reach 25 degrees of rudder at full travel, so 1 degree is 20 microseconds.
     config.fallback_us[kRudderServo] = 1520;
@@ -77,6 +83,7 @@ void Flight::reset() {
     autopilot_init(&autopilot_, &control);
     if (has_mission_) autopilot_set_mission(&autopilot_, &mission_);
     sensors_.set_fault(Fault::None);
+    camera_.restart();
     phase_ = Phase::Ready;
     flown_ms_ = 0;
     touchdown_ = {};
@@ -213,18 +220,39 @@ void Flight::step_servos() {
     controls_.rudder += (wanted_.rudder - controls_.rudder) * share;
 }
 
-void Flight::check_ground() {
-    const AircraftState &s = aircraft_.state;
+// The nose, belly, tail and both wing tips in body axes.
+std::array<Vec3, 5> Flight::outline() const {
     const Panel &tip = aircraft_.panels[WING_PANELS_PER_HALF - 1];
     const double scale = aircraft_.config.span / 0.8;
-    const Vec3 points[] = {vec3(0.13 * scale, 0, 0.02),
-                           vec3(0, 0, 0.04),
-                           vec3(-aircraft_.config.tail_arm - 0.05, 0, 0.01),
-                           vec3(0, tip.position.y, tip.position.z),
-                           vec3(0, -tip.position.y, tip.position.z)};
+    return {vec3(0.13 * scale, 0, 0.02), vec3(0, 0, 0.04), vec3(-aircraft_.config.tail_arm - 0.05, 0, 0.01),
+            vec3(0, tip.position.y, tip.position.z), vec3(0, -tip.position.y, tip.position.z)};
+}
+
+void Flight::check_obstacles() {
+    const AircraftState &s = aircraft_.state;
+    const double reach = aircraft_.config.span;
+    for (const Obstacle &o : obstacles_) {
+        const double size = 1.5 * o.radius + reach;
+        if (std::fabs(o.north - s.position.x) > size || std::fabs(o.east - s.position.y) > size) continue;
+        for (const Vec3 &point : outline()) {
+            if (!o.contains(vec3_add(s.position, quat_rotate(s.attitude, point)))) continue;
+            touchdown_.sink = s.velocity.z;
+            touchdown_.ground_speed = std::hypot(s.velocity.x, s.velocity.y);
+            touchdown_.distance = std::hypot(s.position.x, s.position.y);
+            touchdown_.in_the_air = true;
+            phase_ = Phase::Crashed;
+            aircraft_.state.rates = vec3(0, 0, 0);
+            return;
+        }
+    }
+}
+
+void Flight::check_ground() {
+    const AircraftState &s = aircraft_.state;
+    const std::array<Vec3, 5> points = outline();
     double lowest = -1e9;
     std::size_t first = 0;
-    for (std::size_t i = 0; i < std::size(points); ++i) {
+    for (std::size_t i = 0; i < points.size(); ++i) {
         const double z = s.position.z + quat_rotate(s.attitude, points[i]).z;
         if (z > lowest) lowest = z, first = i;
     }
@@ -278,7 +306,9 @@ void Flight::advance(double seconds) {
             if (flown_ms_ <= kThrowMs) step_throw();
             else aircraft_step(&aircraft_, &controls_, wind(), kStep);
             check_ground();
+            if (phase_ == Phase::Flying) check_obstacles();
         }
         sensors_.step(aircraft_.state, hand_position(), wind(), controls_.throttle, now_ms_, autopilot_);
+        if (camera_on_) camera_.step(aircraft_.state, obstacles_, now_ms_, autopilot_);
     }
 }

@@ -43,7 +43,8 @@ struct GliderMeshes {
 Float3 to_world(Vec3 north_east_down);
 
 Mesh make_ground();
-Mesh make_scenery();
+Mesh make_scenery(bool clearing);  // a clearing leaves out the trees in and near the flight area
+Mesh make_obstacles(const std::vector<Obstacle> &obstacles);
 Mesh make_windsock();
 Mesh make_mission(const Mission &mission);  // border, waypoints and the circle at home
 GliderMeshes make_easystar(const Aircraft &aircraft);

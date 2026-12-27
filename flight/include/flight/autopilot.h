@@ -11,6 +11,7 @@
 #include "flight/control.h"
 #include "flight/estimator.h"
 #include "flight/guidance.h"
+#include "flight/obstacles.h"
 #include "supervisor/supervisor.h"
 
 typedef enum {
@@ -24,6 +25,8 @@ typedef enum {
 enum { AUTOPILOT_STATUS_CHANNEL = 14 };  // of the supervisor's frame, counted from 0
 
 #define AUTOPILOT_MIN_HEIGHT 10.0f  // m above the starting point
+
+#define AUTOPILOT_BLIND_HEIGHT 40.0f  // m. Few trees and houses are higher; without a camera picture it climbs to here
 
 #define AUTOPILOT_MAX_HEIGHT 110.0f  // m, below the legal 120 m
 
@@ -53,6 +56,13 @@ typedef struct {
     int retried_point;  // it turned back on the way there once, -1 if not
     GroundPoint leg_start;
     float turn_back_bank;  // rad
+
+    // Only with a camera. Without one it does not know about obstacles.
+    ObstacleMap obstacles;
+    WantedPath wanted;
+    Detour detour;
+    uint32_t detour_ms;  // when it was last worked out
+    bool blind;          // the camera sees nothing, and the glider flies low
 
     // After a radio loss, until the pilot moves a stick or switch.
     bool lost;
@@ -87,6 +97,10 @@ void autopilot_imu(Autopilot *a, const ImuSample *sample, uint32_t now_ms);
 
 // One byte from the supervisor. The other sensors go straight to the estimator.
 void autopilot_supervisor_byte(Autopilot *a, uint8_t byte);
+
+// What the vision computer found in one picture, about 20 times per second. From the first one on the
+// autopilot flies around obstacles, and climbs when the pictures stop.
+void autopilot_obstacles(Autopilot *a, const ObstacleScan *scan);
 
 // The frame for the supervisor. Send it 100 times per second.
 void autopilot_frame(Autopilot *a, uint8_t out[CRSF_CHANNELS_FRAME]);

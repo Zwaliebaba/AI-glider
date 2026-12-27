@@ -32,7 +32,7 @@ jobs:
           ctest --test-dir build --parallel 4 --output-on-failure
       - if: ${{ !cancelled() && steps.passed.outputs.cache-hit != 'true' }}
         name: Analyze
-        run: clang --analyze -std=c17 -Xclang -analyzer-werror -Isim/include -Isupervisor/include -Iflight/include flight/src/*.c sim/src/*.c sim/tests/*.c supervisor/src/*.c supervisor/tests/*.c
+        run: clang --analyze -std=c17 -Xclang -analyzer-werror -Isim/include -Isupervisor/include -Iflight/include -Ivision/include flight/src/*.c vision/src/*.c sim/src/*.c sim/tests/*.c supervisor/src/*.c supervisor/tests/*.c
       - if: ${{ !cancelled() && steps.passed.outputs.cache-hit != 'true' }}
         name: Build the firmware of the supervisor
         run: |
@@ -40,8 +40,8 @@ jobs:
           cmake -B build-supervisor --toolchain cmake/cortex-m0plus.cmake
           cmake --build build-supervisor
       - if: ${{ !cancelled() && steps.passed.outputs.cache-hit != 'true' }}
-        name: Compile the flight software for the processor of board 2
-        run: arm-none-eabi-gcc -std=c17 -O2 -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -Wall -Wextra -Wconversion -Wdouble-promotion -Werror -Isupervisor/include -Iflight/include -c flight/src/*.c
+        name: Compile the flight and vision software for a processor of board 2
+        run: arm-none-eabi-gcc -std=c17 -O2 -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -Wall -Wextra -Wconversion -Wdouble-promotion -Werror -Isupervisor/include -Iflight/include -Ivision/include -c flight/src/*.c vision/src/*.c
       - if: steps.passed.outputs.cache-hit != 'true'
         run: date > passed.txt
       - if: steps.passed.outputs.cache-hit != 'true'
@@ -74,8 +74,8 @@ jobs:
         name: Fly the demo with the software renderer
         shell: pwsh
         run: |
-          $flights = foreach ($view in 'pilot', 'chase', 'locked') {
-            $mode = if ($view -eq 'locked') { 'chase locked' } else { $view }
+          $flights = foreach ($view in 'pilot', 'chase', 'locked', 'trees') {
+            $mode = if ($view -in 'locked', 'trees') { "chase $view" } else { $view }
             $p = Start-Process build/simulator/Release/simulator.exe "--demo $view.bmp $mode" -PassThru -NoNewWindow
             $null = $p.Handle  # without this, the exit code is lost
             @{ view = $view; process = $p }

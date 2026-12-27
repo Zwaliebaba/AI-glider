@@ -23,6 +23,8 @@ public:
         return size * radius * std::cos(angle);
     }
 
+    double uniform(double low, double high) { return low + (high - low) * even(); }
+
 private:
     double even() { return (static_cast<double>(random_()) + 0.5) / 4294967296.0; }  // between 0 and 1
 

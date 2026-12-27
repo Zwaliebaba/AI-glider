@@ -2,7 +2,7 @@
 
 25 December 2026 · Stefan
 
-**The glider can probably learn to turn away from trees and buildings with one forward camera, but not from bare branches, power lines or masts.** It has to recognise an obstacle about 30 m ahead; we design for 40 m. Stefan chose this as the first job for the vision system on 25 December 2026.
+**The glider can probably learn to turn away from trees and buildings with one forward camera, but not from bare branches, power lines or masts.** In the simulator it does, with the code meant for the real chips and an imitated neural network. It has to recognise an obstacle about 30 m ahead; we design for 40 m. Stefan chose this as the first job for the vision system on 25 December 2026.
 
 It protects low flights only. The best protection against obstacles stays flying above them: at 40 m there are few trees or houses left in the way. The pilot keeps watching the aircraft and can always take over, because the camera never replaces that duty.
 
@@ -23,22 +23,58 @@ This counts 0.4 s to be sure of what it sees, about 1 s to roll into the turn, a
 ## One camera is enough
 
 - **Two cameras do not work at this size.** With 3 cm between them in the nose, the distance at 30 m is off by about 15 m. In the wing, 40 cm apart, a wing that twists by 0.1° already adds an error of 4 m, and foam wings twist more.
-- **One camera uses the motion.** The aircraft knows its own speed. An obstacle 40 m ahead grows by about 16% per second in the picture, and faster as it comes closer. That gives the time left before impact.
-- **The horizon helps.** The flight computer knows where the horizon should be in the picture. Whatever sticks out above it is taller than the height we fly at.
+- **The ground gives the distance.** The flight computer knows its height and where the horizon is in the picture. An obstacle stands on the ground, so the lower its foot is in the picture, the closer it is.
+- **The horizon gives the height.** Whatever sticks out above it is taller than the height we fly at.
+- **Growth in the picture is only a reserve.** We first wanted to use that. But a tree 40 m ahead becomes only about 4 pixels wider in half a second, about as much as the error we expect in its edges.
 
 The camera needs a view of about 65° across the width of the picture, a global shutter and no colour. Makers often state the diagonal instead, which is about 80° for this view. We use the [VD55G0](https://www.st.com/resource/en/datasheet/vd55g0.pdf): 644 × 604 pixels, 63° across, up to 185 pictures per second. Its successor VD55G1 (804 × 704 pixels) fits the same plug, but the module with the right lens is not in stock.
 
-**Why 63° is enough, but no less.** With 3 m/s of wind from the side, the Ranger 600 flies 28° away from where its nose points. The picture shows 31.5° to each side, so the place we fly to just stays in view. At more than 3.3 m/s from the side, the Ranger drifts out of its own picture. The network must get the full width: cutting the picture square leaves only 30° to each side. A wider lens shows more to the side, but makes every obstacle smaller.
+**Why 63° stays.** A wider lens shows more to the side, but with the same 320 pixels every tree becomes smaller. In the simulator that costs more than it gains. ST also sells the camera with [116° across](https://www.st.com/resource/en/data_brief/cam-55g0.pdf), on the same plug: with that lens the glider hit a tree in 98 of 100 flights, against 1 with ours. About 80° could be slightly better in wind, but only if the network recognises trees from much further away than we assume. That view can be cut out of the 116° picture later, without another board.
+
+**63° is the minimum.** With 3 m/s of wind from the side, the Ranger 600 flies 28° away from where its nose points. The picture shows 31.5° to each side, so the place we fly to just stays in view. At more than 3.3 m/s from the side, the Ranger drifts out of its own picture. The network must get the full width: cutting the picture square leaves only 30° to each side.
 
 ## What it does with the picture
 
 1. The vision chip marks each part of the picture as sky, ground or obstacle, about 20 times per second.
-2. It follows the obstacle parts over several pictures and estimates the time to impact on the left, ahead and on the right.
-3. It sends only that to the flight computer: which directions are blocked, and for how long they are still safe.
-4. The flight computer chooses the turn and checks it against geofence, height and airspeed. If everything ahead is blocked, it turns back.
-5. The supervisor and the pilot stay above all of this.
+2. It looks in 40 directions for the nearest obstacle at our height, and works out the distance from its foot.
+3. It sends only that to the flight computer: 40 distances per picture.
+4. The flight computer puts them on a map that moves along with the glider. It needs that memory, because a turn takes a tree out of the picture within a second.
+5. It tries turns on that map and takes the one with the most room. If everything ahead is blocked, it turns back.
+6. The supervisor and the pilot stay above all of this.
 
 ST publishes a ready-made network of this kind that handles [320 × 320 pixels in 41 ms](https://huggingface.co/STMicroelectronics/deeplab_v3) on the STM32N6, or 24 pictures per second, without extra memory chips. We must train it again with our own pictures from the air.
+
+## What the simulator shows
+
+**In calm air it hit a tree in 1 of 100 flights through a wood, against 97 of 100 without the camera. In 3 m/s of wind it still hit one in 14 of 100.** Each flight lasts 3 minutes or until it hits something, 12 m high between random trees of 12 to 18 m. A few hits more or less is chance. That is much harder than the row of trees of our tests.
+
+| Flights that hit a tree, out of 100 | Calm | 3 m/s wind |
+| --- | --- | --- |
+| Row of trees straight ahead | 0 | 0 |
+| Open field | 0 | 0 |
+| 5 trees per hectare | 1 | 10 |
+| 10 trees per hectare | 1 | 14 |
+| 10 trees per hectare, without camera | 97 | 96 |
+| Lens of 80°, same number of pixels | 8 | 28 |
+| Lens of 116°, same number of pixels | 98 | 95 |
+| Trees recognised from 30 m instead of 50 m | 5 | 30 |
+| Ground 2 m higher than the glider thinks | 12 | 33 |
+| Bare trunks up to 35% of the height, instead of 20% | 34 | 60 |
+| 5 pictures per second instead of 20 | 5 | 24 |
+| Six times as many trees overlooked | 7 | 21 |
+| Masts of 30 cm | 38 | Not flown |
+
+- **Board 2 does not have to change for this.** The camera, the plug and the vision chip can stay.
+- **Wind is the first weak point.** The place it flies to then lies near the edge of the picture. Fly low between trees only in calm air.
+- **Trees with high crowns are the second weak point.** The network may miss the thin trunk and see only the crown. The tree then seems further away than it is. Park trees are often pruned that high, so the network must learn to mark trunks down to the grass. We have to solve this before a real tree is in front of the glider.
+- **An error of 2 m in the height already matters.** The distance follows from the height, and air pressure changes during a flight. A hill has the same effect.
+- **It banks 17° while the way is free,** because a steeper turn leads into a part that the camera has not shown yet. To get out of the way of a tree it still banks 30°.
+- **Speed of the network matters less.** With a quarter of the pictures it still gets through most woods.
+- **It misses waypoints.** In 3 minutes it reached 5 of them in the wood, against 6 in an open field.
+
+**This does not show that the network works.** The simulator draws what a trained network should find, and adds mistakes that we guessed: it recognises half of all trees at 50 m, overlooks one in ten at that distance, and draws rough edges. How far the real one sees is the next thing to measure. The ground is flat, and trees have leaves from 20% of their height.
+
+The program [`obstacle_study`](../simulator/tests/obstacle_study.cpp) repeats these flights. In the [simulator](../simulator/README.md#between-the-trees), key O shows them.
 
 ## What it will not see
 
@@ -51,8 +87,8 @@ ST publishes a ready-made network of this kind that handles [320 × 320 pixels i
 
 - **Winter trees are the hard case.** In [earlier flights through a forest](https://arxiv.org/pdf/1211.1690) with a camera drone at only 1.5 m/s, 32% of the failures came from branches and leaves and 29% from too narrow a view.
 - **Low sun, fog and dusk** make the picture useless. The vision system must then say that it cannot see, and the aircraft climbs or returns.
-- **Plain surfaces**, such as a white wall, show little growth in the picture.
-- **Obstacles from the side** stay outside the view during a turn.
+- **Slopes and hedges.** On a slope the distance is wrong. An obstacle whose foot hides behind another one seems further away than it is.
+- **Obstacles from the side** stay outside the view during a turn, unless they are on the map already.
 - **It is not a solved problem.** A [recent study for small fixed-wing aircraft](https://www.mdpi.com/2504-446X/10/5/345) reached 82% success, only in simulation and on a far larger computer.
 
 Known power lines and masts therefore go on the map as forbidden zones.
