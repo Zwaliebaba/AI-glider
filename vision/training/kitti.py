@@ -1,6 +1,7 @@
 """Fetches the part of KITTI that we need, without downloading its 200 GB.
 
-    python kitti.py DATA [every]
+    python kitti.py DATA 5        every fifth picture of all sequences, for training
+    python kitti.py DATA 1 8      every picture of the test sequence, for measuring
 
 KITTI has grey pictures from a car with a laser scanner next to the camera, so every labelled laser point has a
 distance. For every n-th picture of the sequences with labels this keeps the picture, scaled so that one pixel covers
@@ -103,7 +104,8 @@ def shrink(picture, points, projection, mounting):
 
 
 def main():
-    out, every = Path(sys.argv[1]), int(sys.argv[2]) if len(sys.argv) > 2 else 5
+    out, every = Path(sys.argv[1]) / "frames", int(sys.argv[2])
+    sequences = [int(n) for n in sys.argv[3:]] or SEQUENCES
     out.mkdir(parents=True, exist_ok=True)
     pictures, scans, calibration = (RemoteZip(f"data_odometry_{part}.zip") for part in ("gray", "velodyne", "calib"))
 
@@ -122,7 +124,7 @@ def main():
 
     with ThreadPoolExecutor(16) as pool:
         jobs = []
-        for sequence in SEQUENCES:
+        for sequence in sequences:
             folder = f"dataset/sequences/{sequence:02}/"
             projection, mounting = read_calibration(calibration.read(folder + "calib.txt").decode())
             for number in range(0, sum(n.startswith(folder + "velodyne/") and n.endswith(".bin") for n in scans.entries), every):

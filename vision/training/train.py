@@ -1,6 +1,6 @@
 """Trains the network.
 
-    python train.py DATA OUT [--fine] [--epochs 15] [--weights mobilenetv2_050.pt]
+    python train.py DATA OUT [--fine] [--epochs 9] [--weights mobilenetv2_050.pt]
 
 The start weights, trained on ImageNet, are mobilenetv2_050 of https://github.com/huggingface/pytorch-image-models.
 """
@@ -11,11 +11,12 @@ from pathlib import Path
 import numpy as np
 import torch
 from PIL import Image
+from scipy.ndimage import uniform_filter1d
 from torch.nn import functional
 
 from network import Network
-from pictures import (CELL, CHECK, CLASSES, GROUND, OBSTACLE, SKY, TEST, TRUNK, bits, cells_from_points, dense_pictures, read_frame,
-                      sequence_of)
+from pictures import (CELL, CHECK, CLASSES, GROUND, OBSTACLE, SKY, TEST, TRUNK, bits, cells_from_points, dense_pictures,
+                      read_frame, sequence_of)
 
 HEIGHT, WIDTH = 256, 640  # camera pixels of one training picture
 BATCH, DENSE = 16, 5      # pictures, of which this many have a label for every pixel
@@ -64,9 +65,9 @@ def vary(picture, label, random):
     # Reducing without averaging would add noise that the real camera does not have.
     grey = np.asarray(part.resize(size, Image.BILINEAR), np.float32) / 255
     if random.random() < 0.3:
-        grey = np.apply_along_axis(np.convolve, random.integers(2), grey, np.ones(3) / 3, "same")
+        grey = uniform_filter1d(grey, 3, axis=int(random.integers(2)))
     grey = np.clip(grey, 0, 1) ** np.exp(random.uniform(-0.5, 0.5)) * random.uniform(0.6, 1.3) + random.uniform(-0.1, 0.1)
-    grey = grey + random.normal(0, random.uniform(0, 0.03), grey.shape)
+    grey = grey + random.uniform(0, 0.03) * random.standard_normal(grey.shape, np.float32)
     out[:size[1], :size[0]] = np.clip(grey, 0, 1)
     marks[:size[1] // 2, :size[0] // 2] = np.asarray(names.resize((size[0] // 2, size[1] // 2), Image.NEAREST))
     if random.random() < 0.5:
@@ -120,14 +121,14 @@ def main():
     parser.add_argument("data", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--fine", action="store_true")
-    parser.add_argument("--epochs", type=int, default=15)
+    parser.add_argument("--epochs", type=int, default=9)
     parser.add_argument("--weights")
     a = parser.parse_args()
     torch.manual_seed(1)
     random = np.random.default_rng(1)
     pictures, labels, sequences, dense = prepare(a.data)
     learn, checks = np.flatnonzero(sequences != CHECK), np.flatnonzero(sequences == CHECK)
-    network = Network(a.fine, a.weights)
+    network = Network(a.fine, a.weights).to(memory_format=torch.channels_last)  # a third faster
     steps = a.epochs * (len(learn) // (BATCH - DENSE))
     optimizer = torch.optim.AdamW(network.parameters(), 2e-3, weight_decay=1e-2)
     schedule = torch.optim.lr_scheduler.OneCycleLR(optimizer, 2e-3, steps, pct_start=0.1)
@@ -142,9 +143,9 @@ def main():
         optimizer.step()
         schedule.step()
         total += loss.item()
-        if step % 200 == 0 or step == steps:
+        if step % 400 == 0 or step == steps:
             marks = check(network, pictures[checks], labels[checks])
-            print(f"{step}/{steps} {time.time() - started:.0f} s, loss {total / 200:.3f}, marked as obstacle: ground {marks[GROUND]:.3f} "
+            print(f"{step}/{steps} {time.time() - started:.0f} s, loss {total / (step % 400 or 400):.3f}, marked as obstacle: ground {marks[GROUND]:.3f} "
                   f"obstacle {marks[OBSTACLE]:.3f} trunk {marks[TRUNK]:.3f}", flush=True)
             total = 0.0
             torch.save({"fine": a.fine, "state": network.state_dict()}, a.out)

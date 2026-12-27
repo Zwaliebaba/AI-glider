@@ -30,6 +30,16 @@ void ForwardCamera::restart() {
     scan_ = {};
 }
 
+// What counts is how wide something is in the picture. A thin obstacle is recognised much later.
+bool ForwardCamera::recognises(double width, double range, double normal_width, double sight, const Memory &memory, bool &overlooked) {
+    const double fade = std::exp(-1 / quality_.pictures / kMemory);
+    const double pixels = kNetworkPixels / (2 * std::tan(deg_to_rad(quality_.view / 2))) * width / range;
+    const double needed = kNetworkPixels / (2 * std::tan(deg_to_rad(63.0 / 2))) * normal_width / sight * memory.luck;
+    // Something that fills much of the picture is seldom overlooked.
+    if (noise_.uniform(0, 1) > fade) overlooked = noise_.uniform(0, 1) < quality_.missed * std::min(1.0, needed / pixels);
+    return pixels >= needed && !overlooked;
+}
+
 void ForwardCamera::draw_obstacle(const AircraftState &state, const Obstacle &o, Memory &memory) {
     const double period = 1 / quality_.pictures, fade = std::exp(-period / kMemory), kick = std::sqrt(1 - fade * fade);
     memory.shift_across = fade * memory.shift_across + noise_(0.7 * quality_.edge * kick);
@@ -39,12 +49,15 @@ void ForwardCamera::draw_obstacle(const AircraftState &state, const Obstacle &o,
     const Vec3 eye = vec3_add(state.position, quat_rotate(state.attitude, vec3(kNose, 0, 0)));
     const double range = std::hypot(o.north - eye.x, o.east - eye.y);
     if (range > 150 || range < o.radius) return;
-    // What counts is how wide it is in the picture. A thin obstacle is recognised much later.
-    const double pixels = kNetworkPixels / (2 * tangent) * 2 * o.radius / range;
-    const double needed = kNetworkPixels / (2 * std::tan(deg_to_rad(63.0 / 2))) * 8 / quality_.sight * memory.luck;
-    // A tree that fills much of the picture is seldom overlooked.
-    if (noise_.uniform(0, 1) > fade) memory.overlooked = noise_.uniform(0, 1) < quality_.missed * std::min(1.0, needed / pixels);
-    if (pixels < needed || memory.overlooked) return;
+    const bool thin = o.kind == Obstacle::Kind::Mast;
+    const bool leaves = !thin && recognises(2 * o.radius, range, 8, quality_.sight, memory, memory.overlooked);
+    const bool trunk = o.kind != Obstacle::Kind::House &&
+                       recognises(2 * (thin ? o.radius : Obstacle::kTrunk), range, 0.4, quality_.trunk_sight, memory, memory.trunk_overlooked);
+    if (!leaves && !trunk) return;
+    const auto seen = [&](Vec3 direction) {
+        if (o.kind == Obstacle::Kind::House) return o.blocks_view(eye, direction);
+        return (leaves && o.leaves_block_view(eye, direction)) || (trunk && o.trunk_blocks_view(eye, direction));
+    };
 
     // Only the part of the picture around it has to be drawn.
     const double corner = std::hypot(1.5, 1.0) * o.radius;
@@ -72,7 +85,7 @@ void ForwardCamera::draw_obstacle(const AircraftState &state, const Obstacle &o,
         for (int column = std::max(0, left - 3); column <= std::min(kSize - 1, right + 3); ++column) {
             const double across = (2 * (column + 0.5 - memory.shift_across - ragged_[static_cast<std::size_t>(row)]) / kSize - 1) * tangent;
             const double down = (2 * (row + 0.5 - memory.shift_down - ragged_[static_cast<std::size_t>(column)]) / kSize - 1) * tangent * kAspect;
-            if (o.blocks_view(eye, view.at(across, down))) picture_[static_cast<std::size_t>(row * kSize + column)] = CLASS_OBSTACLE;
+            if (seen(view.at(across, down))) picture_[static_cast<std::size_t>(row * kSize + column)] = CLASS_OBSTACLE;
         }
     }
 }
