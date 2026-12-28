@@ -6,7 +6,7 @@
 
 ![Trial placement of all parts on both sides](placement.png)
 
-- [schematic.pdf](schematic.pdf): the drawing, one A1 page. [parts.csv](parts.csv): the 179 parts. Resistors and capacitors have no order number yet
+- [schematic.pdf](schematic.pdf): the drawing, one A1 page. [parts.csv](parts.csv): the 182 parts. Resistors and capacitors have no order number yet
 - `small-board.kicad_pro`: the same for KiCad 10. It uses the parts library of board 2
 - `small-board.kicad_pcb`: the trial placement, without tracks
 
@@ -27,7 +27,7 @@
 
 ## How it differs from the test board
 
-**The [test board](../board2-flight-vision/README.md) is a large copy of this one.** Stefan chose that on 26 December 2026. All 179 parts and their connections are the same, and a script compares them. What remains different:
+**The [test board](../board2-flight-vision/README.md) is a large copy of this one.** Stefan chose that on 26 December 2026. All 182 parts and their connections are the same, and a script compares them. What remains different:
 
 | | Small board | Test board |
 | --- | --- | --- |
@@ -57,8 +57,8 @@ Memory with eight data lines exists only in a package of 6 × 8 mm. The four-lin
 
 ## Checked, and not checked
 
-- KiCad's electrical check reports nothing. The pins of all 179 parts match their footprints.
-- A script compared all 179 parts and 799 pins with the test board. Only its jumpers, USB supply and bench signals differ.
+- KiCad's electrical check reports nothing. The pins of all 182 parts match their footprints.
+- A script compared all 182 parts and 805 pins with the test board. Only its jumpers, USB supply and bench signals differ.
 - KiCad's board check finds no contacts too close together. It does report parts whose safety margins overlap. Those margins are wide, and we kept 0.2 mm between parts.
 - ST gives no contact size for this package. We chose 0.28 mm, which suits its solder balls.
-- **The seller of the flight processor in this package is mostly LCSC**, with [1,395 in stock](https://www.lcsc.com/product-detail/C964146.html) in November. Mouser and Newark had none. The STM32H743AII6 is the alternative, with finer contacts.
+- **The seller of the flight processor in this package is mostly LCSC**, where the stock fell from 1,395 in November to [21 on 12 December](https://www.lcsc.com/product-detail/C964146.html) 2026. The STM32H753VIH6 has the same package. The STM32H743AII6 is the alternative, with finer contacts.

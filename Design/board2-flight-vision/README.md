@@ -1,10 +1,10 @@
 # Board 2: large copy of the small board
 
-26 December 2026 · Stefan
+28 December 2026 · Stefan
 
 **This board carries the complete circuit of the [35 × 22 mm board](../small-board/README.md), with room to measure and repair.** Supervisor, flight computer and vision run from one lithium cell, as in the Ranger 600. It stays on the bench and on the bicycle, and does not fly. Stefan chose this on 26 December 2026, after dropping the test aircraft: whatever this board does not try is otherwise first tried in the air.
 
-**The schematic is ready for review: [schematic](schematic.pdf) and [parts](parts.csv). The small camera board has its own [schematic](camera-board.pdf) and [parts](camera-parts.csv).** The layout is not drawn yet and is on hold. Sizes and power are estimates.
+**Schematic and layout are drawn: [schematic](schematic.pdf), [parts](parts.csv) and [layout](layout.pdf).** The small camera board has its own [schematic](camera-board.pdf), [parts](camera-parts.csv) and [layout](camera-layout.pdf). **Not ready to order:** first the camera and the network must run on the Nucleo board. Power values are estimates.
 
 ![The shared circuit, and what connects to it](blocks.png)
 
@@ -12,12 +12,12 @@
 
 | | Here | On the small board |
 | --- | --- | --- |
-| Circuit | 179 parts | The same 179 parts, checked by a script |
+| Circuit | 182 parts | The same 182 parts, checked by a script |
 | Voltage dips of one cell when the motor runs | **Measured here, with the real motor and battery** | The same circuit |
 | Finest contacts, 0.5 mm apart under the vision chip | Tried here, with room around the chip | The same |
 | Program memory with four data lines | Tried here | The same |
 | Resistors and capacitors | 1.0 × 0.5 mm | 0.6 × 0.3 mm |
-| Extra parts for the bench | 53, and 57 measuring points | None |
+| Extra parts for the bench | 55, and 57 measuring points | None |
 
 **It cannot show** whether all connections fit on 35 × 22 mm, how warm three processors get in a closed shell, or whether GNSS and compass work so close to the converters.
 
@@ -42,27 +42,27 @@ Page 3 of the schematic holds everything the small board does not have:
 
 **Pictures reach the memory card after all.** This version of the vision chip has no connection for a card, but it can send pictures over the serial link to the flight processor, which writes them to its card. At 2 million bits per second that is about two pictures of 320 × 320 points per second. That is enough to collect training pictures outdoors without a laptop, but not to record film. The software for it is not written yet.
 
-Two small differences remain in the shared circuit: the jumpers, and a separate 3.3 V supply for the USB part of the flight processor. There are no extra capacitors on the cell's voltage, because they would hide the dips.
+Two small differences remain in the shared circuit: the jumpers, and a separate 3.3 V supply for the USB part of the flight processor. On the cell's voltage there are only two extra capacitors of 1 µF, which the current limiters need behind the jumpers. Larger ones would hide the dips.
 
 ## Chips
 
 | Function | Part | Stock seen in 2026 |
 | --- | --- | --- |
-| Supervisor | STM32G0B1KBU6, the processor of board 1 in a smaller package | Not checked |
-| Flight processor | STM32H743VIH6, 100 contacts | [1,395 at LCSC](https://www.lcsc.com/product-detail/C964146.html) in November, none at Mouser and Newark |
-| Vision processor | STM32N657Z0H3Q, 8 × 8 mm | [1,058 at Mouser](https://www.findchips.com/search/STM32N657Z0H3Q) |
+| Supervisor | STM32G0B1KBU6, the processor of board 1 in a smaller package | [45 at LCSC](https://www.lcsc.com/product-detail/C5159549.html); [511 at Mouser](https://www.findchips.com/search/STM32G0B1KBU6) of the N version, not compared |
+| Flight processor | STM32H743VIH6, 100 contacts | **[21 at LCSC](https://www.lcsc.com/product-detail/C964146.html) on 12 December**, 1,395 in November; [200 at Newark, 15 at Mouser](https://www.findchips.com/search/stm32h743vih) in October |
+| Vision processor | STM32N657Z0H3Q, 8 × 8 mm | 1,058 at Mouser earlier; [1,560 expected at DigiKey](https://www.digikey.com/en/products/detail/stmicroelectronics/STM32N657Z0H3Q/25935643) on 7 January |
 | Inertial sensor | ST LSM6DSV16X | [20,530 at Newark, 11,017 at Mouser](https://www.findchips.com/search/LSM6DSV16X) |
 | Barometer | Bosch BMP581 | [55,518 at Mouser](https://www.findchips.com/search/BMP581) |
 | Compass | Bosch BMM350, runs on 1.8 V | [2,624 at LCSC](https://www.lcsc.com/product-detail/C17225907.html) |
-| GNSS receiver | u-blox MAX-M10S, antenna on a cable | [1,562 at LCSC](https://www.lcsc.com/product-detail/C4153167.html) |
+| GNSS receiver | u-blox MAX-M10S, antenna on a cable | [1,107 at LCSC](https://www.lcsc.com/product-detail/C4153167.html) |
 | Log chip | 16 MB, GigaDevice GD25Q128EQIGR | [4,420 at Mouser](https://www.findchips.com/search/GD25Q128) |
 | Airspeed sensor | Sensirion SDP31 | [85 at Mouser](https://www.findchips.com/search/SDP31), seen in October |
-| Program memory for vision | 16 MB with four data lines, GigaDevice GD25LQ128EWIGR | Not checked |
+| Program memory for vision | 16 MB with four data lines, GigaDevice GD25LQ128EWIGR | [4,887 at LCSC](https://www.lcsc.com/product-detail/C2928889.html) |
 | Camera | ST VD55G0, 644 × 604 pixels, 63° across, module CAM-5G0-079CLR | [16 at DigiKey](https://www.digikey.com/en/products/detail/stmicroelectronics/CAM-5G0-079CLR/24737792), [37 at Farnell](https://jp.farnell.com/en-JP/stmicroelectronics/cam-5g0-079clr/promodule-79deg-fov-lens-image/dp/4538917) |
 
-- **The flight processor is the part to watch.** Only LCSC had it. The STM32H743AII6 is the alternative, with finer contacts.
+- **The flight processor is the part to watch.** Its stock at LCSC fell from 1,395 to 21 in a few weeks. The STM32H753VIH6 has the same package and could take its place without a new layout; we compare the pins before choosing it.
 - **The usual inertial sensors for flight controllers are sold out**, such as the [ICM-45686](https://www.findchips.com/search/ICM-45686) and ICM-42688-P.
-- Stock changes daily. We check everything again before the layout, and once more before ordering.
+- Stock changes daily. We checked the parts that decide the layout on 27 December, partly from saved pages, and check everything once more before ordering.
 
 ### STM32N6 or Alif Ensemble E3
 
@@ -94,6 +94,8 @@ Everything hangs on one cell of 3.3 to 4.35 V.
 
 - **The vision limiter is higher than in the first drawing of the small board**, which allowed 0.91 to 1.08 A. At 3.3 V vision takes an estimated 0.92 A at its peak, so it could have switched itself off with a nearly empty battery. Both boards have the new value.
 - The core of the vision chip takes about [1.5 W at worst](https://www.st.com/resource/en/application_note/an6000-how-to-build-the-discrete-power-supply-for-stm32n6-mcus-stmicroelectronics.pdf). That needs copper under the chip to spread the heat.
+- **The vision chip allows at most 1.89 V.** The 1.8 V converter is therefore set to 1.78 V, so that it stays below 1.84 V with the tolerance of all parts.
+- **At switch-off the software must follow an order too:** first the camera, then the chip's own supplies, then the limiter. If the vision limiter switches off during a dip, the flight software must switch it on again.
 - The vision chip is strict about the order. A small regulator first makes 1.8 V. Only when the chip asks for it does the main 1.8 V start. This follows [ST's guide](https://www.st.com/resource/en/application_note/an5967-getting-started-with-hardware-development-for-stm32n6-mcus-stmicroelectronics.pdf).
 
 ## Pins
@@ -107,7 +109,7 @@ Everything hangs on one cell of 3.3 to 4.35 V.
 
 ## Camera board
 
-The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is under 12 mm long, plugs straight onto a board and must look out of the nose. A board of about 15 × 15 mm holds the module and its supplies. A flat cable with 14 contacts connects it, at most about 20 cm long. It now gets the cell's voltage, as in the Ranger 600. We order it in the same panel, so it costs no extra round, and it can fly later.
+The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is under 12 mm long, plugs straight onto a board and must look out of the nose. A board of 17 × 21 mm holds the module and its supplies. A flat cable with 14 contacts connects it, at most about 20 cm long. It now gets the cell's voltage, as in the Ranger 600. We order it together with board 2, so it costs no extra round, and it can fly later.
 
 **Chosen on 26 December:** Stefan orders four camera modules CAM-5G0-079CLR, one to fly, one for the desk and two spares.
 
@@ -118,10 +120,12 @@ The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is u
 | [schematic.pdf](schematic.pdf) | Page 2 the shared circuit, A1; page 3 the bench parts, A2 |
 | [parts.csv](parts.csv) | Every part with its order number |
 | [camera-board.pdf](camera-board.pdf), [camera-parts.csv](camera-parts.csv) | The same for the camera board |
-| `board2.kicad_pro`, `camera-board.kicad_pro`, `*.kicad_sch` | The same drawings for KiCad 10 |
+| [layout.pdf](layout.pdf), [camera-layout.pdf](camera-layout.pdf) | Parts, print and copper layers |
+| [directions.csv](directions.csv), [check_directions.py](check_directions.py) | Direction of every part that can be turned, and the script that checks its mark |
+| `board2.*`, `camera-board.*`, `*.kicad_sch` | The same drawings for KiCad 10 |
 | `AI_Glider.kicad_sym`, `AI_Glider.pretty` | Parts that KiCad's own library lacks |
 
-**Checked:** KiCad's electrical check reports no errors or warnings. Scripts compared all processor pins with [pins.csv](pins.csv), the pins of every part with its footprint, and the shared circuit with the small board: only the jumpers, the USB supply and the pins for bench signals differ. That does not prove that the circuit works: only the real board does.
+**Checked:** KiCad's electrical check reports no errors or warnings. Scripts compared all processor pins with [pins.csv](pins.csv), the pins of every part with its footprint, and the shared circuit with the small board: only the jumpers, the USB supply and the pins for bench signals differ. An independent check against the makers' data sheets found five faults, among them open pins on the program memory and 3.0 V on the reset of the vision chip. All five are corrected in these drawings. That still does not prove that the circuit works: only the real board does.
 
 **Look at these first:**
 
@@ -136,9 +140,28 @@ The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is u
 - **Barometer:** no solder mask, copper or holes under it.
 - **Vision chip at top speed:** its internal converter delivers the 0.89 V for 800 MHz, and 1,000 MHz in the neural processor, at up to 2.2 A ([data sheet](https://www.st.com/resource/en/datasheet/stm32n657i0.pdf), table 29). No external converter is needed.
 
-## Size
+## Layout
 
-**About 100 × 80 mm, with holes in the corners** for the bench and the bicycle. If they fit, all parts sit on one side, which is easier to measure and repair. The final size follows from the layout. GNSS receiver and compass go at the end away from the converters.
+![Board 2 from above](board2-top.png)
+
+**100 × 80 mm, six layers, all parts on one side, holes for M3 screws in the corners.** The camera board is 17 × 21 mm, also with six layers: the module in front, everything else on the back. [layout.pdf](layout.pdf) and [camera-layout.pdf](camera-layout.pdf) show the parts and every copper layer.
+
+| Layer of board 2 | Use |
+| --- | --- |
+| 1, top | Parts, short connections, camera clock, antenna line |
+| 2 and 5 | Ground, unbroken |
+| 3 | Supplies: cell, 3.0 V, 2.8 V, 1.8 V and the core of the vision chip |
+| 4 and 6 | Other connections |
+
+- **Left vision, middle supervisor and flight computer, right the sensors and GNSS,** as far as possible from the converters. The camera, bench and USB plugs are on the lower edge, power and servos on the upper edge.
+- **A routing program drew most connections, our own scripts the rest.** The camera lines, the coils of the converters and the antenna line were drawn first and by hand.
+- **Holes lie inside contacts,** filled and capped. JLCPCB does that [as standard from six layers](https://jlcpcb.com/capabilities/Capabilities).
+- **The flat cable for the camera needs contacts on opposite sides at its two ends:** 14 contacts, 0.5 mm apart. A cable with both on the same side reverses the order and puts the cell's voltage on ground.
+- **Print:** every plug has its name and signals, every measuring point its name, and every part that can be turned a triangle at pin 1 or the cathode.
+
+**Checked:** KiCad's rule check, set to JLCPCB's limits, finds no short, no wrong distance and no open connection on either board. What it still reports is intended or harmless, such as measuring points close to parts and the bare area under the barometer. By calculation the copper from the cell to the jumpers has about 5 milliohm. [check_directions.py](check_directions.py) finds a mark at every part in the [direction table](directions.csv). For most parts that table still says "no" in its last column: we must compare the direction with the maker's drawing before ordering.
+
+**Not checked:** heat, dips under load and signal quality are not calculated. Only the real board shows those.
 
 ## Order of testing
 
@@ -153,14 +176,13 @@ The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is u
 ## Still to settle
 
 - **The airspeed sensor.** Sensirion says the SDP31 is [not made for hoses](https://www.mouser.lt/pdfdocs/Sensirion_Differential_Pressure_Sensors_SDP3x_Engineering-Guidelines.pdf) without an adapter. Its larger relative [SDP810](https://www.digikey.com/en/products/detail/sensirion-ag/SDP810-500PA/6605489) has hose connections, but weighs 6 g, as much as the whole reserve of the small glider. So the SDP31 stays, with a small adapter that a printing service makes. The adapter is not designed yet. The SDP31 may be soldered only once and must not be washed.
-- **Flat cables** exist with contacts on the same side or on opposite sides, and that reverses the order of the pins. We fix the type together with the layout of both boards.
 - **The driver for the camera.** ST has [no driver for the VD55G0](https://community.st.com/imaging-sensors-49/drivers-for-vd55g0-sensor-for-stm32n6-161733) on the vision chip, only for its successor VD55G1. We write it ourselves. The plug has the [same pins](https://www1.futureelectronics.com/doc/Chongqing%20Zhongshun%20Micro/CV1222-D-79%C2%B0-Clear(VD55G0)cameramodulespec220728.pdf) as the VD55G1 modules, so the board can take CAM-5G1-081CLR when that is back in stock.
 - **Trying the camera before this board exists.** ST's [P-Board, STEVAL-CAM-M0I1](https://www.st.com/en/evaluation-tools/steval-cam-m0i.html), holds the camera module and connects to the NUCLEO-N657X0-Q with the 22-pin cable in the box. The two wires of each signal pair are swapped between them; [ST says](https://community.st.com/t5/imaging-sensors/nucleo-n657x0-q-nucleo-board-with-steval-55g1mbi1/m-p/870066) that a setting in the sensor corrects that. We have not tried it, and nobody in that discussion had reported a picture yet.
 
 ## Next
 
-1. Stefan reviews the schematic.
-2. Layout of both boards. On hold until Stefan asks for it: the work on obstacle avoidance in the simulator may still change the vision part.
-3. Write the script that checks the direction marks.
+1. Run the camera and the network on the Nucleo board. This can still change the vision part.
+2. Compare the direction of every part with the maker's drawing, and complete the table.
+3. Check stock again, then make the order files.
 
 **On the bench now:** Stefan approved a NUCLEO-N657X0-Q, [about $75](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), on 26 December. It holds the same vision chip in its largest package, so we can try start-up, camera link and network speed before our board exists.
