@@ -55,7 +55,7 @@ The simulator now uses 100 m for leaves and 50 m for bare trunks of 40 cm, and t
 | Lens of 80° | 0 | 9 |
 | Lens of 116° | 1 | 7 |
 
-- **Recognising trunks matters for trees with high crowns.** It lowers the hits from 41 to 16. The rest has to come from the software that turns the picture into distances. It assumes that leaves start 2.5 m above the ground.
+- **Recognising trunks matters for trees with high crowns.** It lowers the hits from 41 to 16. The rest has to come from the software that turns the picture into distances. The table shows the flights of 27 December 2026. A day later that software was improved, which lowers the 16 to 4: see [the present results](obstacle-avoidance.md#what-the-simulator-shows).
 - **A wider lens looks better, not worse.** Our [earlier comparison](obstacle-avoidance.md) had an error: it made trees smaller twice, once in the picture and once in the recognition distance. Without it, a lens of 80° or more has fewer hits in wind.
 - **Wind stays the weak point** with our present lens.
 

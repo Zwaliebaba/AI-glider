@@ -29,14 +29,14 @@ This counts 0.4 s to be sure of what it sees, about 1 s to roll into the turn, a
 
 The camera needs a view of about 65° across the width of the picture, a global shutter and no colour. Makers often state the diagonal instead, which is about 80° for this view. We use the [VD55G0](https://www.st.com/resource/en/datasheet/vd55g0.pdf): 644 × 604 pixels, 63° across, up to 185 pictures per second. Its successor VD55G1 (804 × 704 pixels) fits the same plug, but the module with the right lens is not in stock.
 
-**Start with 63°, but a wider lens may be better.** A wider lens shows more to the side, but with the same 320 pixels every tree becomes smaller. With the distances that we [measured with our first network](first-network.md), it gains more than it costs: in 3 m/s of wind the glider hit a tree in 7 of 100 flights with 116°, against 15 with ours. An earlier version of this page said the opposite, because of an error in the simulation. ST sells the camera with [116° across](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) on the same plug, so we can try it later without another board. A view of 80° can be cut out of its picture.
+**Start with 63°, but a wider lens may be better.** A wider lens shows more to the side, but with the same 320 pixels every tree becomes smaller. With the distances that we [measured with our first network](first-network.md), it gains more than it costs: in 3 m/s of wind the glider hit a tree in 2 of 100 flights with 116°, against 17 with ours. An earlier version of this page said the opposite, because of an error in the simulation. ST sells the camera with [116° across](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) on the same plug, so we can try it later without another board. A view of 80° can be cut out of its picture.
 
 **63° is the minimum.** With 3 m/s of wind from the side, the Ranger 600 flies 28° away from where its nose points. The picture shows 31.5° to each side, so the place we fly to just stays in view. At more than 3.3 m/s from the side, the Ranger drifts out of its own picture. The network must get the full width: cutting the picture square leaves only 30° to each side.
 
 ## What it does with the picture
 
 1. The vision chip marks each part of the picture as sky, ground or obstacle, about 20 times per second.
-2. It looks in 40 directions for the nearest obstacle at our height, and works out the distance from its foot.
+2. It looks in 40 directions for the nearest obstacle at our height, and works out the distance from its foot. The crown beside a trunk gets the distance of that trunk.
 3. It sends only that to the flight computer: 40 distances per picture.
 4. The flight computer puts them on a map that moves along with the glider. It needs that memory, because a turn takes a tree out of the picture within a second.
 5. It tries turns on that map and takes the one with the most room. If everything ahead is blocked, it turns back.
@@ -46,31 +46,31 @@ ST publishes a ready-made network of this kind that handles [320 × 320 pixels i
 
 ## What the simulator shows
 
-**In calm air it hit a tree in 3 of 100 flights through a wood, against 97 of 100 without the camera. In 3 m/s of wind it still hit one in 15 of 100.** Each flight lasts 3 minutes or until it hits something, 12 m high between random trees of 12 to 18 m. A few hits more or less is chance. That is much harder than the row of trees of our tests.
+**In calm air it hit a tree in 2 of 100 flights through a wood, against 97 of 100 without the camera. In 3 m/s of wind it still hit one in 17 of 100.** Each flight lasts 3 minutes or until it hits something, 12 m high between random trees of 12 to 18 m. A few hits more or less is chance. That is much harder than the row of trees of our tests.
 
 | Flights that hit a tree, out of 100 | Calm | 3 m/s wind |
 | --- | --- | --- |
 | Row of trees straight ahead | 0 | 0 |
 | Open field | 0 | 0 |
-| 5 trees per hectare | 1 | 2 |
-| 10 trees per hectare | 3 | 15 |
+| 5 trees per hectare | 0 | 3 |
+| 10 trees per hectare | 2 | 17 |
 | 10 trees per hectare, without camera | 97 | 96 |
-| Lens of 80°, same number of pixels | 0 | 9 |
-| Lens of 116°, same number of pixels | 1 | 7 |
-| Trees and trunks recognised from half as far | 5 | 25 |
-| Ground 2 m higher than the glider thinks | 8 | 23 |
-| Bare trunks up to 35% of the height, instead of 20% | 16 | 36 |
-| 5 pictures per second instead of 20 | 5 | 22 |
-| Six times as many trees overlooked | 6 | 18 |
-| Masts of 30 cm | 23 | 29 |
+| Lens of 80°, same number of pixels | 1 | 4 |
+| Lens of 116°, same number of pixels | 1 | 2 |
+| Trees and trunks recognised from half as far | 5 | 14 |
+| Ground 2 m higher than the glider thinks | 5 | 20 |
+| Bare trunks up to 35% of the height, instead of 20% | 4 | 18 |
+| 5 pictures per second instead of 20 | 5 | 19 |
+| Six times as many trees overlooked | 2 | 9 |
+| Masts of 30 cm | 20 | 27 |
 
 - **Board 2 does not have to change for this.** The camera, the plug and the vision chip can stay.
 - **Wind is the first weak point.** The place it flies to then lies near the edge of the picture. Fly low between trees only in calm air.
-- **Trees with high crowns are the second weak point.** Beside the trunk only the crown is in the way, and it seems further away than it is. Our first network does mark thin trunks down to the grass. If it did so only from 10 m, 41 of 100 flights would hit a tree in calm air instead of 16. Park trees are often pruned that high, so the software has to get better at this before a real tree is in front of the glider.
+- **Trees with high crowns are no longer worse than others in calm air.** Beside the trunk only the crown is in the way, and it seemed two to three times further away than it is. Since 28 December 2026 whatever hangs together with a trunk counts as being as close as that trunk, up to 5 m to each side. In 200 woods that lowered the hits from 35 to 9 in calm air, and from 82 to 43 in 3 m/s of wind. In the normal wood they went from 5 to 7 and from 33 to 24. It only works if the network marks the trunk: if it does so only from 10 m, 30 of 100 flights still hit a tree in calm air.
 - **An error of 2 m in the height already matters.** The distance follows from the height, and air pressure changes during a flight. A hill has the same effect.
 - **It banks 17° while the way is free,** because a steeper turn leads into a part that the camera has not shown yet. To get out of the way of a tree it still banks 30°.
 - **Speed of the network matters less.** With a quarter of the pictures it still gets through most woods.
-- **It misses waypoints.** In 3 minutes it reached 5 of them in the wood, against 6 in an open field.
+- **It misses waypoints.** In 3 minutes it reached 4 of them in the wood, against 6 in an open field.
 
 **This does not show that it works in the air.** The simulator draws what a trained network should find. It recognises half of all trees at 100 m and half of all bare trunks at 50 m. Those distances follow from [our first network](first-network.md), measured on pictures from a car. The mistakes are still guesses: it overlooks one in ten at that distance, and draws rough edges. The ground is flat, and trees have leaves from 20% of their height.
 
