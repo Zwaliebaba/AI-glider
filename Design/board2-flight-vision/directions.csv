@@ -1,0 +1,41 @@
+Parts,Part number,Marked,Source,Checked
+"D1,D6,D41,D42",RB521S30T1G,cathode,"onsemi RB521S30T1/D, package drawing SOD-523",no
+"D2,D5",LTST-C281KGKT,cathode,"Lite-On LTST-C281KGKT data sheet, outline drawing",no
+D3,LTST-C281KSKT,cathode,"Lite-On LTST-C281KSKT data sheet, outline drawing",no
+D4,LTST-C281KRKT,cathode,"Lite-On LTST-C281KRKT data sheet, outline drawing",no
+"D11,D13",LTST-C191KRKT,cathode,"Lite-On LTST-C191KRKT data sheet, outline drawing",no
+D12,LTST-C191KGKT,cathode,"Lite-On LTST-C191KGKT data sheet, outline drawing",no
+J1,BM06B-SRSS-TB,pin 1,"JST SH catalogue, top entry",no
+J2,BM02B-SRSS-TB,pin 1,"JST SH catalogue, top entry",no
+"J3,J4,J5",BM03B-SRSS-TB,pin 1,"JST SH catalogue, top entry",no
+J6,BM04B-SRSS-TB,pin 1,"JST SH catalogue, top entry",no
+"J8,J41",FH12-14S-0.5SH(55),pin 1 and the side of the cable,"Hirose FH12 catalogue",no
+J9,FH26-21S-0.3SHW(98),pin 1 and the side of the cable,"Hirose FH26 catalogue, pages 68, 70 and 78: the cable enters on the side with 11 contacts",cable side only
+J11,1715721,wire side,"Phoenix Contact 1715721 drawing",no
+J12,USB4105-GF-A,opening at the edge of the board,"GCT USB4105 drawing",no
+J13,DM3AT-SF-PEJM5,opening at the edge of the board,"Hirose DM3 catalogue",no
+"J15,J16,J17",FTSH-107-01-L-DV-K,pin 1 and the slot,"Samtec FTSH drawing. Compare with the finished board 1",no
+J23,BM04B-GHS-TBT,pin 1,"JST GH catalogue, top entry",no
+J42,BM28B0.6-30DS/2-0.35V(51),side of the camera head,"Hirose BM28 catalogue page 4, with ST DB5266 figure 1",yes
+Q11,AO3401A,shape allows one way only,"Alpha & Omega AO3401A data sheet",no
+"Q12,Q13",DMG2302U-7,shape allows one way only,"Diodes DS31858",no
+"U1,U6,U7,U22,U32",TLV755xxPDRVR,pin 1,"TI TLV755P data sheet, package DRV",no
+U2,TPS613222ADBVR,pin 1,"TI TPS61322 data sheet, package DBV",no
+U3,STM32G0B1KBU6,pin 1,"ST DS13560, UFQFPN32",no
+"U4,U20",TPS2553DRVR(-1),pin 1,"TI TPS2553 data sheet, package DRV",no
+U5,STM32H743VIH6,ball A1,"ST DS12110, TFBGA100",no
+U8,GD25Q128EQIGR,pin 1,"GigaDevice GD25Q128E data sheet, USON8 4 x 4 mm",no
+U9,LSM6DSV16XTR,pin 1,"ST DS13510, LGA-14",no
+U10,BMP581,pin 1,"Bosch BST-BMP581-DS004-13, section 8",yes
+U11,BMM350,ball A1,"Bosch BST-BMM350-HS000-08, section 5.1",yes
+U12,SDP31-500PA-TR-250PCS,pin 1,"Sensirion SDP3x-Digital data sheet 1.1, sections 4 and 8",yes
+U13,MAX-M10S-00B,pin 1,"u-blox MAX-M10S integration manual",no
+"U14,U23",TLV62569DRLR,pin 1,"TI TLV62569 data sheet, package DRL",no
+U21,STM32N657Z0H3Q,ball A1,"ST DS14791 Rev 12, table 132 and its figure",yes
+U25,GD25LQ128EWIGR,pin 1,"GigaDevice GD25LQ128E data sheet, WSON8 6 x 5 mm",no
+U26,SN74LVC2G17DCKR,pin 1,"TI SN74LVC2G17 data sheet, package DCK",no
+U27,SN74LV1T34DCKR,pin 1,"TI SN74LV1T34 data sheet, package DCK",no
+U31,USBLC6-2SC6,pin 1,"ST USBLC6-2 data sheet, SOT23-6L",no
+"U41,U42,U43",TLV755xxPDBVR,pin 1,"TI TLV755P data sheet, package DBV",no
+X41,ECS-2520MV-120-BN-TR,pin 1,"ECS-2520MV data sheet",no
+"Y1,Y21",ABM11W-24.0000MHZ-8-K1Z-T3,pin 1,"Abracon ABM11W data sheet",no
