@@ -188,6 +188,8 @@ const wchar_t* fault_text(Fault fault)
     return L"barometer stuck";
   case Fault::CompassStuck:
     return L"compass stuck";
+  case Fault::AirspeedLow:
+    return L"airspeed reads 30% too low";
   default:
     return L"all work";
   }
@@ -233,6 +235,8 @@ std::wstring auto_hint(const Flight& f, bool keyboard)
       return L"position unknown: circles until GNSS works, and drifts with the wind";
     if (a.task == TASK_DESCEND)
       return L"circles down with the motor off";
+    if (a.battery_empty)
+      return L"BATTERY EMPTY: glides down without the motor, steer to a good place";
     if (!s.armed || s.motor_locked)
       return L"auto glides down at a safe speed";
     if (a.sticks_took_over && a.chosen != TASK_HOLD)

@@ -27,6 +27,7 @@ enum class Fault
   AirspeedStuck,
   BarometerStuck,
   CompassStuck,
+  AirspeedLow, // half blocked: reads 30% too low
   Count
 };
 
@@ -36,7 +37,8 @@ public:
   explicit Sensors(unsigned seed);
 
   // Call after every simulated millisecond, also before the launch and after the landing.
-  void step(const AircraftState& state, Vec3 start, Vec3 wind, double throttle, std::uint32_t now_ms, Autopilot& autopilot);
+  void step(const AircraftState& state, Vec3 start, Vec3 wind, double throttle, double battery_left, std::uint32_t now_ms,
+            Autopilot& autopilot);
 
   void set_fault(Fault fault)
   {

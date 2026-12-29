@@ -49,6 +49,10 @@ void flight_log(const Autopilot* a, LogField field, void* context)
   field(context, "est_wind_north_m_s", s->wind_north, 2);
   field(context, "est_wind_east_m_s", s->wind_east, 2);
 
+  field(context, "cell_v", a->cell_voltage, 2);
+  field(context, "battery_empty", a->battery_empty ? 1.0f : 0.0f, 0);
+  field(context, "expected_speed_m_s", control_expects_speed(&a->controller) ? a->controller.expected_speed : 0, 2);
+
   field(context, "task", (float)a->task, 0);
   field(context, "next_point", (float)a->next_point, 0);
   field(context, "camera_sees", obstacles_can_see(&a->obstacles, e->now_ms) ? 1.0f : 0.0f, 0);

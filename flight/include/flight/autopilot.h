@@ -82,6 +82,10 @@ typedef struct
   uint16_t pilot_raw[CRSF_CHANNELS];
   bool flying; // this program has control
   bool motor_available;
+
+  float cell_voltage; // V, smoothed, 0 before the first reading
+  uint32_t cell_good_ms;
+  bool battery_empty; // the motor stays off until the next start
   bool radio;
 
   uint16_t centre_raw[2]; // where the roll and pitch stick rested after it got control
@@ -103,6 +107,10 @@ void autopilot_imu(Autopilot* a, const ImuSample* sample, uint32_t now_ms);
 
 // One byte from the supervisor. The other sensors go straight to the estimator.
 void autopilot_supervisor_byte(Autopilot* a, uint8_t byte);
+
+// The voltage of one cell of the flight battery, about 50 times per second. Without it the autopilot takes
+// the battery as full.
+void autopilot_battery(Autopilot* a, float cell_voltage);
 
 // What the vision computer found in one picture, about 20 times per second. From the first one on the
 // autopilot flies around obstacles, and climbs when the pictures stop.
