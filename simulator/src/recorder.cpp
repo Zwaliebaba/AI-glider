@@ -58,6 +58,7 @@ std::string make_line(const Flight& f, bool names)
   line.add("mode", supervisor.mode, 0);
   line.add("armed", supervisor.armed, 0);
   line.add("motor_locked", supervisor.motorLocked, 0);
+  line.add("motor_stopped_battery", supervisor.batteryEmpty, 0);
   line.add("radio", supervisor.radio.up, 0);
   line.add("phase", static_cast<int>(f.phase()), 0);
   line.add("fault", static_cast<int>(f.fault()), 0);
@@ -186,6 +187,7 @@ void Recorder::notice_changes(const Flight& f)
   now.arm_switch = s.armSwitch;
   now.auto_switch = s.modeSwitch;
   now.locked = s.motorLocked;
+  now.empty = s.batteryEmpty;
   now.radio = s.radio.up;
   static const char* const names[SensorCount] = {"GNSS", "barometer", "airspeed", "compass"};
   for (int i = 0; i < SensorCount; ++i)
@@ -233,6 +235,8 @@ void Recorder::notice_changes(const Flight& f)
   }
   if (now.locked != seen_.locked)
     note(now.locked ? "motor locked until the throttle is zero" : "motor unlocked");
+  if (now.empty != seen_.empty)
+    note(now.empty ? "battery empty: the supervisor stops the motor" : "motor available again after the empty battery");
 
   const bool auto_moved = now.auto_switch != seen_.auto_switch;
   if (now.mode != seen_.mode)

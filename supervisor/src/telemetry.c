@@ -84,12 +84,14 @@ static const char* ModeText(const Supervisor* _s, ReportedTask _task)
   case ModeWaiting:
     return "WAITING";
   case ModePilot:
-    return !_s->armed ? "DISARMED" : _s->motorLocked ? "MOTOR LOCKED" : "MANUAL";
+    return !_s->armed ? "DISARMED" : _s->batteryEmpty ? "BATTERY EMPTY" : _s->motorLocked ? "MOTOR LOCKED" : "MANUAL";
   case ModeFallback:
     return "FALLBACK";
   case ModeAutopilot:
     break;
   }
+  if (_s->armed && _s->batteryEmpty)
+    return "BATTERY EMPTY";
   switch (_task)
   {
   case ReportedNothing:

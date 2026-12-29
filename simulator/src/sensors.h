@@ -37,7 +37,7 @@ public:
   explicit Sensors(unsigned seed);
 
   // Call after every simulated millisecond, also before the launch and after the landing.
-  void step(const AircraftState& state, Vec3 start, Vec3 wind, double throttle, double battery_left, std::uint32_t now_ms,
+  void step(const AircraftState& state, Vec3 start, Vec3 wind, double throttle, double cell_voltage, std::uint32_t now_ms,
             Autopilot& autopilot);
 
   void set_fault(Fault fault)

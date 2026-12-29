@@ -29,7 +29,9 @@ enum
   ThrottleLowUs = 1050,
   StickMovedRaw = 240, // 150 microseconds of stick movement
   LinkGapMs = 100,     // a longer gap restarts link confirmation
-  SupplyFilterMs = 100
+  SupplyFilterMs = 100,
+  SupplyBrokenMv = 2000, // the processor could hardly run on this, so the measurement fails
+  CriticalSpeedUp = 6
 };
 
 static const uint8_t STICKS[4] = {Roll, Pitch, Throttle, Yaw};
@@ -81,12 +83,24 @@ SupervisorConfig SupervisorDefaultConfig(void)
   return config;
 }
 
+// The limits are guesses until board 2 has measured how far the motor pulls the cell down.
+SupervisorConfig SupervisorOneCellConfig(void)
+{
+  SupervisorConfig config = SupervisorDefaultConfig();
+  config.lowSupplyMv = 3500;
+  // The autopilot stops the motor after 2 seconds below the same voltage, so on auto it comes first.
+  config.motorLowMv = 3300;
+  config.motorCriticalMv = 3000;
+  config.motorLowMs = 3000;
+  return config;
+}
+
 void SupervisorInit(Supervisor* _s, const SupervisorConfig* _config, uint32_t _nowMs)
 {
   memset(_s, 0, sizeof *_s);
   _s->config = *_config;
   _s->mode = ModeWaiting;
-  _s->supplyGoodMs = _nowMs;
+  _s->supplyGoodMs = _s->batteryMs = _nowMs;
   for (int i = 0; i < CrsfChannels; ++i)
     _s->pilotRaw[i] = 992;
   _s->pilotRaw[Throttle] = 172;
@@ -196,6 +210,36 @@ static void UpdateMotorLock(Supervisor* _s)
   }
 }
 
+// A dip while the motor pulls hard is normal, and losing the motor in a climb is a danger of its own. So
+// it takes time, and only running the motor on enough voltage takes time off again: the voltage that
+// returns when the motor stops says little.
+static void UpdateBattery(Supervisor* _s, uint16_t _supplyMv, uint32_t _now)
+{
+  const SupervisorConfig* k = &_s->config;
+  const uint32_t elapsed = _now - _s->batteryMs;
+  _s->batteryMs = _now;
+  if (k->motorLowMv == 0 || _supplyMv < SupplyBrokenMv)
+    return;
+  const bool low = _supplyMv < k->motorLowMv;
+  if (low)
+    _s->batteryLowMs += _supplyMv < k->motorCriticalMv ? CriticalSpeedUp * elapsed : elapsed;
+  else if (_s->motorRuns)
+    _s->batteryLowMs -= elapsed < _s->batteryLowMs ? elapsed : _s->batteryLowMs;
+  if (_s->batteryLowMs >= k->motorLowMs)
+  {
+    _s->batteryEmpty = true;
+    _s->batteryLowMs = k->motorLowMs;
+  }
+  // The pilot may try again, for a cold cell or a last bit of power before landing. Not while the
+  // autopilot flies: the throttle stick can then lie low all the time.
+  const bool lowered = _s->mode == ModePilot && CrsfRawToUs(_s->pilotRaw[Throttle]) <= ThrottleLowUs;
+  if (_s->batteryEmpty && lowered && !low)
+  {
+    _s->batteryEmpty = false;
+    _s->batteryLowMs = 0;
+  }
+}
+
 static SupervisorMode NextMode(Supervisor* _s)
 {
   const bool pilot = _s->radio.up;
@@ -252,7 +296,8 @@ SupervisorOutput SupervisorUpdate(Supervisor* _s, uint16_t _supplyMv, uint32_t _
     _s->fallbackStickValid = false;
   _s->mode = mode;
   UpdateMotorLock(_s);
-  const bool motorAllowed = _s->armed && !_s->motorLocked;
+  UpdateBattery(_s, _supplyMv, _nowMs);
+  const bool motorAllowed = _s->armed && !_s->motorLocked && !_s->batteryEmpty;
 
   if (_supplyMv >= _s->config.lowSupplyMv)
     _s->supplyGoodMs = _nowMs;
@@ -280,9 +325,11 @@ SupervisorOutput SupervisorUpdate(Supervisor* _s, uint16_t _supplyMv, uint32_t _
       out.motorUs = MotorLimit(CrsfRawToUs(_s->autopilotRaw[AutopilotMotor]));
   }
 
+  _s->motorRuns = out.motorUs > ThrottleLowUs;
+
   out.lightOk = _nowMs / 500 % 2 == 0;
   out.lightPilot = mode == ModePilot;
-  // Steady: fallback. Slow blink: waiting for the radio. Fast blink: 5 V supply is low.
+  // Steady: fallback. Slow blink: waiting for the radio. Fast blink: the supply is low.
   out.lightError = mode == ModeFallback  ? true
                    : _s->lowSupply       ? _nowMs / 100 % 2 == 0
                    : mode == ModeWaiting ? _nowMs / 500 % 2 == 0
@@ -295,7 +342,7 @@ void SupervisorStatusFrame(Supervisor* _s, uint8_t _out[CrsfChannelsFrame])
   uint16_t raw[CrsfChannels];
   memcpy(raw, _s->pilotRaw, sizeof raw);
   raw[14] = (uint16_t)((unsigned)_s->mode | (_s->armed ? 4u : 0u) | (_s->radio.up ? 8u : 0u) | (_s->lowSupply ? 16u : 0u) |
-                       (_s->motorLocked ? 32u : 0u));
+                       (_s->motorLocked || _s->batteryEmpty ? 32u : 0u));
   _s->statusCounter = (uint16_t)((_s->statusCounter + 1u) & CrsfRawMax);
   raw[15] = _s->statusCounter;
   CrsfEncodeChannels(raw, _out);

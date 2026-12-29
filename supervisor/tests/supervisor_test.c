@@ -39,6 +39,7 @@ typedef struct
   uint16_t autopilotUs[6];
   uint16_t counter;
   uint16_t supplyMv;
+  int cellMv, dipMv; // one lithium cell at rest, and how far full throttle pulls it down; 0 for a fixed supply
 } Bench;
 
 static CrsfFrame ChannelsFrame(const uint16_t _raw[CrsfChannels])
@@ -106,6 +107,11 @@ static void Run(Bench* _b, uint32_t _ms)
       const CrsfFrame frame = ChannelsFrame(raw);
       SupervisorAutopilotFrame(&_b->s, &frame, _b->now);
     }
+    if (_b->cellMv > 0)
+    {
+      const int throttle = _b->out.motorUs - SupervisorMotorOffUs;
+      _b->supplyMv = (uint16_t)(_b->cellMv - _b->dipMv * throttle / 1000 * throttle / 1000);
+    }
     _b->out = SupervisorUpdate(&_b->s, _b->supplyMv, _b->now);
   }
 }
@@ -119,6 +125,46 @@ static void Arm(Bench* _b)
   CHECK(_b->s.armed);
   _b->stickUs[2] = 1700;
   Run(_b, 100);
+}
+
+// Armed and at 1700 microseconds, on a board that hangs on one cell.
+static Bench CellBench(bool _autopilotAllowed, int _cellMv, int _dipMv)
+{
+  Bench b = MakeBench(_autopilotAllowed);
+  SupervisorConfig config = SupervisorOneCellConfig();
+  config.autopilotAllowed = _autopilotAllowed;
+  SupervisorInit(&b.s, &config, b.now);
+  b.out.motorUs = SupervisorMotorOffUs;
+  b.cellMv = 4100;
+  Arm(&b);
+  b.cellMv = _cellMv;
+  b.dipMv = _dipMv;
+  return b;
+}
+
+static void Throttle(Bench* _b, uint16_t _us, uint32_t _ms)
+{
+  _b->stickUs[2] = _us;
+  Run(_b, _ms);
+}
+
+static bool MotorOff(const Bench* _b)
+{
+  return _b->out.motorUs == SupervisorMotorOffUs;
+}
+
+static uint16_t StatusBits(Bench* _b)
+{
+  uint8_t wire[CrsfChannelsFrame];
+  SupervisorStatusFrame(&_b->s, wire);
+  CrsfParser parser;
+  CrsfParserInit(&parser);
+  CrsfFrame frame = {0};
+  for (int i = 0; i < CrsfChannelsFrame; ++i)
+    CrsfParserFeed(&parser, wire[i], &frame);
+  uint16_t raw[CrsfChannels] = {0};
+  CHECK(CrsfDecodeChannels(&frame, raw));
+  return raw[14];
 }
 
 static bool NearUs(uint16_t _a, uint16_t _b)
@@ -457,11 +503,155 @@ static void LowSupplyOnlyWarns(void)
   CHECK(!b.s.lowSupply); // a short dip is normal when servos start
   Run(&b, 100);
   CHECK(b.s.lowSupply && b.s.mode == ModePilot);
+  Run(&b, 20000); // this board cannot see the battery, so it must not stop the motor
+  CHECK(!b.s.batteryEmpty && NearUs(b.out.motorUs, 1700));
+}
+
+static void HeldThrottleOnAnEmptyBattery(void)
+{
+  Bench b = CellBench(false, 3400, 200);
+  Throttle(&b, High, 2800);
+  CHECK(!MotorOff(&b));
+  CHECK((StatusBits(&b) & 32) == 0);
+  Run(&b, 400);
+  CHECK(MotorOff(&b) && b.s.armed && b.s.mode == ModePilot);
+  CHECK((StatusBits(&b) & 32) != 0); // tells the autopilot that it has no motor
+  // The voltage rises without a load, but a held stick must not start the motor again and again.
+  for (int i = 0; i < 600; ++i)
+  {
+    Run(&b, 100);
+    CHECK(MotorOff(&b));
+  }
+  b.stickUs[0] = 1200, b.stickUs[1] = 1700, b.stickUs[3] = 1300;
+  Run(&b, 40);
+  CHECK(NearUs(b.out.servoUs[0], 1200) && NearUs(b.out.servoUs[1], 1700) && NearUs(b.out.servoUs[2], 1300));
+  // Lowering the throttle gives a last bit of power, for as long as the first time.
+  Throttle(&b, Low, 100);
+  CHECK((StatusBits(&b) & 32) == 0);
+  Throttle(&b, High, 2800);
+  CHECK(!MotorOff(&b));
+  Run(&b, 400);
+  CHECK(MotorOff(&b));
+}
+
+static void ShortDipsKeepTheMotor(void)
+{
+  Bench b = CellBench(false, 3450, 200); // 3250 mV at full throttle, 3438 at a quarter
+  for (int i = 0; i < 30; ++i)
+  {
+    Throttle(&b, High, 2000);
+    CHECK(!MotorOff(&b));
+    Throttle(&b, 1250, 2500);
+    CHECK(!MotorOff(&b));
+  }
+  // All servos at once can pull the cell far down for a moment.
+  for (int i = 0; i < 30; ++i)
+  {
+    b.cellMv = 2800;
+    Run(&b, 300);
+    CHECK(!MotorOff(&b));
+    b.cellMv = 3450;
+    Run(&b, 2500);
+    CHECK(!MotorOff(&b));
+  }
+}
+
+static void ColdCellStillFliesWithLessPower(void)
+{
+  Bench b = CellBench(false, 3700, 500); // enough energy, but it cannot deliver full power
+  Throttle(&b, High, 3300);
+  CHECK(MotorOff(&b));
+  Throttle(&b, Low, 100);
+  Throttle(&b, 1600, 60000);
+  CHECK(NearUs(b.out.motorUs, 1600) && !b.s.batteryEmpty);
+
+  // A cell that collapses must not take the servos with it.
+  b = CellBench(false, 3700, 900);
+  Throttle(&b, High, 300);
+  CHECK(!MotorOff(&b));
+  Run(&b, 400);
+  CHECK(MotorOff(&b));
+}
+
+static void RepeatedLoadOnAnEmptyBattery(void)
+{
+  // The voltage recovers in every rest, but without the motor that does not count.
+  Bench b = CellBench(false, 3400, 200);
+  int bursts = 0;
+  do
+  {
+    Throttle(&b, Low, 5000);
+    Throttle(&b, High, 900);
+    ++bursts;
+  } while (bursts < 20 && !MotorOff(&b));
+  CHECK(bursts == 4);
+}
+
+static void EmptyAtRestGivesNoMotor(void)
+{
+  Bench b = CellBench(false, 3250, 200);
+  Throttle(&b, Low, 3300);
+  CHECK(b.s.batteryEmpty);
+  Throttle(&b, High, 1000);
+  CHECK(MotorOff(&b) && b.s.mode == ModePilot);
+  Throttle(&b, Low, 1000);
+  Throttle(&b, High, 1000);
+  CHECK(MotorOff(&b));
+}
+
+static void FailedMeasurementKeepsTheMotor(void)
+{
+  Bench b = CellBench(false, 0, 0);
+  b.supplyMv = 0;
+  Run(&b, 60000);
+  CHECK(!MotorOff(&b) && b.out.lightError == (b.now / 100 % 2 == 0));
+}
+
+static void EmptyBatteryOnAutopilot(void)
+{
+  Bench b = CellBench(true, 3600, 200);
+  b.autopilotOn = true;
+  Run(&b, 500);
+  b.stickUs[5] = High;
+  Throttle(&b, Low, 200); // while the autopilot flies the pilot's throttle often lies low
+  CHECK(b.s.mode == ModeAutopilot && NearUs(b.out.motorUs, 1600));
+  b.cellMv = 3350;
+  Run(&b, 3300);
+  CHECK(MotorOff(&b) && b.s.mode == ModeAutopilot);
+  CHECK(NearUs(b.out.servoUs[0], 1600));
+  CHECK((StatusBits(&b) & 32) != 0);
+  Run(&b, 60000);
+  CHECK(MotorOff(&b));
+  b.stickUs[2] = 1700; // the pilot takes over with the throttle up
+  b.stickUs[5] = Low;
+  Run(&b, 5000);
+  CHECK(b.s.mode == ModePilot && MotorOff(&b));
+  Throttle(&b, Low, 100);
+  Throttle(&b, 1500, 100);
+  CHECK(NearUs(b.out.motorUs, 1500));
+}
+
+static void EmptyBatteryAndLostRadio(void)
+{
+  Bench b = CellBench(false, 3400, 200);
+  Throttle(&b, High, 3300);
+  CHECK(MotorOff(&b));
+  b.radioOn = false;
+  Run(&b, 1000);
+  CHECK(b.s.mode == ModeFallback);
+  b.radioOn = true;
+  Run(&b, 5000);
+  CHECK(b.s.mode == ModePilot && MotorOff(&b)); // both locks wait for the throttle
+  Throttle(&b, Low, 100);
+  Throttle(&b, 1300, 100);
+  CHECK(NearUs(b.out.motorUs, 1300));
 }
 
 static void SurvivesTimerWrap(void)
 {
   Bench b = BenchAt(false, UINT32_MAX - 900);
+  b.s.config.motorLowMv = 3300; // must not take the wrap for a long time
+  b.s.config.motorLowMs = 3000;
   Arm(&b);
   Run(&b, 1000);
   CHECK(b.now < 5000 && b.s.mode == ModePilot && b.s.armed);
@@ -499,6 +689,15 @@ static void RandomEventsNeverBreakTheRules(void)
   for (int flight = 0; flight < 200; ++flight)
   {
     Bench b = MakeBench(flight % 2 == 0);
+    const bool cell = flight % 4 < 2;
+    if (cell)
+    {
+      SupervisorConfig config = SupervisorOneCellConfig();
+      config.autopilotAllowed = b.s.config.autopilotAllowed;
+      SupervisorInit(&b.s, &config, b.now);
+      b.supplyMv = 4000;
+    }
+    uint32_t low = 0;    // how long the cell has been too low without a break
     bool lowered = true; // the pilot lowered the throttle since the last fallback
     for (int i = 0; i < 400; ++i)
     {
@@ -531,16 +730,19 @@ static void RandomEventsNeverBreakTheRules(void)
         b.stickUs[r / 9 % 4] = (uint16_t)(988 + r / 36 % 1024);
         break;
       default:
-        b.supplyMv = (uint16_t)(r % 6000);
+        b.supplyMv = (uint16_t)(cell ? 2700 + r % 1500 : r % 6000);
         break;
       }
-      Run(&b, 10 + r / 9 % 300);
+      const uint32_t ms = 10 + r / 9 % 300;
+      Run(&b, ms);
+      low = cell && b.supplyMv < 3300 ? low + ms : 0;
       const bool motor = b.out.motorUs != SupervisorMotorOffUs;
       if (b.s.mode == ModeFallback)
         lowered = false;
       else if (b.stickUs[2] <= 1051)
         lowered = true;
       CHECK(!motor || lowered);
+      CHECK(!motor || low <= 3000);
       const bool flown = b.s.mode == ModePilot || b.s.mode == ModeAutopilot;
       CHECK(!motor || (b.s.armed && flown));
       CHECK(b.s.config.autopilotAllowed || b.s.mode != ModeAutopilot);
@@ -580,6 +782,14 @@ int main(void)
   AutopilotStops();
   AutopilotFliesHomeAfterRadioLoss();
   LowSupplyOnlyWarns();
+  HeldThrottleOnAnEmptyBattery();
+  ShortDipsKeepTheMotor();
+  ColdCellStillFliesWithLessPower();
+  RepeatedLoadOnAnEmptyBattery();
+  EmptyAtRestGivesNoMotor();
+  FailedMeasurementKeepsTheMotor();
+  EmptyBatteryOnAutopilot();
+  EmptyBatteryAndLostRadio();
   SurvivesTimerWrap();
   StatusFrameReportsState();
   RandomEventsNeverBreakTheRules();

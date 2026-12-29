@@ -13,6 +13,8 @@ Build as described in the [main README](../README.md), then run `build\simulator
 3. With the throttle low, switch channel 5 on to arm the motor (key F1 on the keyboard). After a radio loss, or when the autopilot stops, the motor stays locked until you lower the throttle to zero once. **MOTOR LOCKED** then stands on the screen, with the keys to press. You cannot arm while auto flies: switch auto off first.
 4. Press Space to throw the glider into the wind.
 
+With the Ranger 600, **BATTERY EMPTY** means that the supervisor stopped the motor to save power for the servos. Glide down and land. Lowering the throttle to zero once gives [a few more seconds of power](../supervisor/README.md#empty-battery).
+
 | Key | Action |
 | --- | --- |
 | Space, R | Throw the glider; take it back in the hand, with all sensors working and the motor not armed |

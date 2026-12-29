@@ -75,7 +75,7 @@ What it hits and misses is in [avoiding obstacles](../Design/obstacle-avoidance.
 
 **An airspeed tube that reads wrong.** When the tube differs from the predicted airspeed by more than 20% for some seconds, the software ignores it, as if it were blocked. It checks this only from about half throttle up. If the glider sinks at full throttle it checks only when the nose is more than 10° down, because without power the prediction is wrong and the tube right.
 
-**Battery.** When the cell stays below 3.3 V for 2 seconds while the motor pulls, auto stops the motor and glides down. The motor then stays off in auto until the next start, because the voltage rises again without a load. By hand the motor still follows your throttle stick.
+**Battery.** When the cell stays below 3.3 V for 2 seconds while the motor pulls, auto stops the motor and glides down. The motor then stays off in auto until the next start, because the voltage rises again without a load. By hand the [supervisor](../supervisor/README.md#empty-battery) stops it, after 3 seconds, and there you can get it back. **Auto also remembers low voltage from the time you flew by hand:** after 2 seconds of it, auto has no motor for the rest of that flight, so it cannot fly home either.
 
 **Rising air.** When the motor is off and the glider is still too high, it flies up to 60% faster, because a fast glider sinks more: about 2.3 m/s instead of 0.9. It slows down again near its target height or the ground. Air that rises faster than 2 m/s over a large area can still carry it up. In 1.5 m/s it stayed within about 11 m of the height it wanted.
 

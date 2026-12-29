@@ -29,6 +29,8 @@ static void ConsoleStatus(const Supervisor* _s, const SupervisorOutput* _out, ui
   ConsoleWrite(_s->armed ? " armed" : " disarmed");
   if (_s->motorLocked)
     ConsoleWrite(" motor-locked");
+  if (_s->batteryEmpty)
+    ConsoleWrite(" battery-empty");
   ConsoleWrite(_s->radio.up ? " radio" : " no-radio");
   ConsoleWrite(_s->autopilot.up ? " autopilot" : " no-autopilot");
   ConsoleNumber(" supply ", _supplyMv);
@@ -42,11 +44,17 @@ int main(void)
 {
   HardwareInit();
   ConsoleWrite(HardwareRestartedByWatchdog() ? "supervisor: restarted by the watchdog\r\n" : "supervisor: started\r\n");
+#ifdef SUPERVISOR_ONE_CELL
+  const SupervisorConfig config = SupervisorOneCellConfig();
+  ConsoleWrite("supervisor: for one lithium cell\r\n");
+#else
+  const SupervisorConfig config = SupervisorDefaultConfig();
+  ConsoleWrite("supervisor: for a 5 V supply, does not stop the motor on an empty battery\r\n");
+#endif
 
   static Supervisor g_supervisor;
   static CrsfParser g_parser[PortCount];
   static Telemetry g_telemetry;
-  const SupervisorConfig config = SupervisorDefaultConfig();
   uint32_t now = HardwareMillis();
   SupervisorInit(&g_supervisor, &config, now);
   TelemetryInit(&g_telemetry, now);

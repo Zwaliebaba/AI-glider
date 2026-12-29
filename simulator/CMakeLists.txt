@@ -14,6 +14,10 @@ add_executable(autopilot_test tests/autopilot_test.cpp)
 target_link_libraries(autopilot_test PRIVATE glider_flight glider_warnings)
 add_test(NAME autopilot_test COMMAND autopilot_test)
 
+add_executable(battery_test tests/battery_test.cpp)
+target_link_libraries(battery_test PRIVATE glider_flight glider_warnings)
+add_test(NAME battery_test COMMAND battery_test)
+
 add_executable(recorder_test tests/recorder_test.cpp)
 target_link_libraries(recorder_test PRIVATE glider_flight glider_warnings)
 add_test(NAME recorder_test COMMAND recorder_test)
