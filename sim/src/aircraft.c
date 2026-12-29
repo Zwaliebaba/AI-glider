@@ -177,7 +177,7 @@ double AircraftBatteryLeft(const Aircraft* _aircraft)
 
 // The motor turns in proportion to the voltage. This is the typical discharge curve of a lithium
 // polymer cell: 4.2 V full, 3.8 V half full, 3.3 V empty.
-static double Voltage(double _left)
+double AircraftCellVoltage(double _left)
 {
   static const double CURVE[][2] = {{0, 3.3}, {0.1, 3.6}, {0.2, 3.7}, {0.5, 3.8}, {0.8, 4.0}, {1, 4.2}};
   int i = 1;
@@ -191,7 +191,7 @@ double AircraftPropellerSpeed(double _throttle, double _batteryLeft)
 {
   if (_batteryLeft <= 0)
     return 0;
-  return Clamp(_throttle, 0, 1) * Voltage(_batteryLeft) / Voltage(1);
+  return Clamp(_throttle, 0, 1) * AircraftCellVoltage(_batteryLeft) / AircraftCellVoltage(1);
 }
 
 // Thrust grows with the square of the propeller speed and falls as the blades run out of bite.

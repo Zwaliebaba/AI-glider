@@ -147,6 +147,8 @@ const char* fault_name(Fault fault)
     return "barometer repeats its last reading";
   case Fault::CompassStuck:
     return "compass repeats its last reading";
+  case Fault::AirspeedLow:
+    return "airspeed reads 30% too low";
   default:
     return "none";
   }

@@ -18,6 +18,13 @@ typedef struct
   float maxClimb;    // m/s
   float rollTime;    // s, from asking for a bank until the glider has it
 
+  float glideNose; // rad below level, glides 10% faster than cruise speed
+
+  // The airspeed that follows from the nose and the motor in steady flight, from half throttle up.
+  float fullSpeed;        // m/s, at full throttle and a full battery with a level nose
+  float speedPerThrottle; // m/s less for each 1.0 of throttle less
+  float speedPerNose;     // m/s more for each rad of nose down
+
   float cruiseThrottle;   // 0..1, for level flight
   float throttlePerClimb; // extra throttle for each m/s of climb
 
@@ -53,6 +60,9 @@ typedef struct
   float throttleFiltered; // 0..1
   float sinkFiltered;     // m/s, corrected for changes of speed
   float unpowered;        // 0..1, how surely the motor does not pull
+  float noseFiltered;     // rad
+  float expectedSpeed;    // m/s, from the nose and the motor
+  float expectedS;        // s, for how long that has been true
 } Controller;
 
 void ControlInit(Controller* _c, const ControlConfig* _config);
@@ -60,7 +70,17 @@ void ControlInit(Controller* _c, const ControlConfig* _config);
 // Start from the present flight, without a jump.
 void ControlEngage(Controller* _c, const Estimator* _e);
 
-// Call every EstimatorPeriodMs. Without a motor only bank and speed are held.
-ControlOutput ControlUpdate(Controller* _c, const Estimator* _e, const ControlTarget* _target, bool _motorAvailable);
+// Call every EstimatorPeriodMs. The power is how fast full throttle turns the motor now, as a share of
+// a full battery: 1 if that is not known, 0 if the motor may not run. Then only bank and speed are held.
+ControlOutput ControlUpdate(Controller* _c, const Estimator* _e, const ControlTarget* _target, float _power);
+
+// Whether the nose and the motor tell the airspeed now. Rising and sinking air changes it little.
+bool ControlExpectsSpeed(const Controller* _c);
+
+// Whether the motor surely pulls. After a while of sinking at full throttle that is in doubt.
+bool ControlSurelyPowered(const Controller* _c);
+
+// Whether the airspeed tube may be judged by the expected speed.
+bool ControlChecksTube(const Controller* _c);
 
 #endif

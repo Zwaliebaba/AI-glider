@@ -44,6 +44,11 @@ enum
 };
 
 static const float STEP = EstimatorPeriodMs / 1000.0f;
+// Of one lithium polymer cell, also while the motor pulls. Below the lowest one the motor controller soon
+// stops the motor by itself.
+static const float CELL_FULL = 4.2f, CELL_EMPTY = 3.3f, CELL_BROKEN = 2.0f; // V
+static const float CELL_SMOOTHING = 0.05f;                                  // per reading, so over 0.4 seconds
+static const uint32_t EMPTY_AFTER_MS = 2000;
 static const float STICK_CENTRE = 0.08f;                   // smaller movements do nothing
 static const float BANK_PER_SECOND = 60 * FLIGHT_PI / 180; // at full stick
 static const float LEVEL_WITHIN = 5 * FLIGHT_PI / 180;
@@ -456,8 +461,29 @@ void AutopilotImu(Autopilot* _a, const ImuSample* _sample, uint32_t _nowMs)
     TakeControl(_a);
     _a->chosen = ReadTaskSwitch(_a);
   }
-  const bool motor = _a->motorAvailable && _a->task != TaskDescend;
-  _a->output = ControlUpdate(&_a->controller, &_a->estimator, &_a->target, motor);
+  const bool motor = _a->motorAvailable && !_a->batteryEmpty && _a->task != TaskDescend;
+  const float full = _a->cellVoltage > 0 ? _a->cellVoltage / CELL_FULL : 1;
+  _a->output = ControlUpdate(&_a->controller, &_a->estimator, &_a->target, motor ? full : 0);
+  if (!_a->flying)
+    return;
+  if (ControlChecksTube(&_a->controller))
+    EstimatorCheckTube(&_a->estimator, _a->controller.expectedSpeed);
+  if (ControlExpectsSpeed(&_a->controller) && ControlSurelyPowered(&_a->controller))
+    EstimatorExpectedSpeed(&_a->estimator, _a->controller.expectedSpeed);
+}
+
+// The motor makes the voltage dip, and it rises again when the motor stops. So once it is empty, that
+// stays so, or the motor would start again and again.
+void AutopilotBattery(Autopilot* _a, float _cellVoltage)
+{
+  if (_cellVoltage < CELL_BROKEN)
+    return; // no battery can feed this computer so badly, so the measurement fails
+  const float share = _a->cellVoltage > 0 ? CELL_SMOOTHING : 1;
+  _a->cellVoltage += share * (_cellVoltage - _a->cellVoltage);
+  if (_a->cellVoltage > CELL_EMPTY)
+    _a->cellGoodMs = _a->estimator.nowMs;
+  else if (_a->estimator.nowMs - _a->cellGoodMs > EMPTY_AFTER_MS)
+    _a->batteryEmpty = true;
 }
 
 void AutopilotObstacles(Autopilot* _a, const ObstacleScan* _scan)

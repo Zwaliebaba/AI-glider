@@ -58,6 +58,12 @@ static const float NOT_IN_THE_HAND = 10.0f; // m above the starting point
 static const float TUBE_AGREES = 0.8f;     // m/s
 static const float TUBE_SMOOTHING = 0.01f; // per reading, so over two seconds
 static const float TUBE_TURN = 90 * FLIGHT_PI / 180;
+// The speed that follows from the nose and the motor is off by the same amount for a long time, so it may
+// only pull the wind slowly, over about 20 seconds.
+static const float EXPECTED_SPEED_ERROR = 40.0f; // m/s, in every step
+static const float TUBE_WRONG = 0.2f;            // share of that speed
+static const float TUBE_ERROR_SMOOTHING = 4.0f;  // s
+static const float WIND_LOST = 3.0f;             // m/s
 static const float COMPASS_ERROR = 10.0f * FLIGHT_PI / 180.0f;
 
 static const float BELIEVABLE = 5.0f; // times the expected difference
@@ -404,6 +410,50 @@ void EstimatorBarometer(Estimator* _e, float _pressure)
   Judge(_e, SensorBarometer, CorrectOne(_e, Position + 2, -height - _e->state.position.z, BAROMETER_ERROR));
 }
 
+static bool CorrectForwardSpeed(Estimator* _e, float _speed, float _error)
+{
+  const Mat3f r = QuatfMatrix(_e->state.attitude);
+  const Vec3f air = _e->air;
+  // The tube points forward, so it measures the forward part of the movement through the air.
+  float slope[N] = {0};
+  for (int i = 0; i < 3; ++i)
+    slope[Velocity + i] = r.m[i][0];
+  slope[Attitude + 1] = -air.z;
+  slope[Attitude + 2] = air.y;
+  slope[Wind] = -r.m[0][0];
+  slope[Wind + 1] = -r.m[1][0];
+  return Correct(_e, slope, _speed - air.x, _error);
+}
+
+// From here on the tube is ignored. The wind may be wrong already.
+static void TubeFailed(Estimator* _e)
+{
+  _e->sensor[SensorAirspeed].failed = true;
+  _e->tubeFailedMs = _e->tubeWrongMs = _e->nowMs;
+  _e->tubeWrongYaw = _e->yaw;
+  _e->tubeDifference = _e->tubeError = 0;
+  _e->tubeTurned = false;
+}
+
+void EstimatorExpectedSpeed(Estimator* _e, float _speed)
+{
+  if (_e->aligned && !EstimatorSensorOk(_e, SensorAirspeed))
+    CorrectForwardSpeed(_e, _speed, EXPECTED_SPEED_ERROR);
+}
+
+void EstimatorCheckTube(Estimator* _e, float _speed)
+{
+  if (!_e->aligned || !EstimatorSensorOk(_e, SensorAirspeed))
+    return;
+  _e->tubeError += ((_speed - _e->air.x) / _speed - _e->tubeError) * STEP / TUBE_ERROR_SMOOTHING;
+  if (fabsf(_e->tubeError) < TUBE_WRONG)
+    return;
+  TubeFailed(_e);
+  // The wrong reading went into the wind, so that has to be found again.
+  for (int i = Wind; i < N; ++i)
+    _e->covariance[i][i] += WIND_LOST * WIND_LOST;
+}
+
 // A blockage can come loose in flight, but a tube that is still half blocked must not count: its
 // reading would slowly bend the wind. So it must agree for a while with the speed that follows from
 // the satellites and the wind. Without the tube the wind is soon a guess, and on a straight line a
@@ -430,6 +480,7 @@ static bool TubeRecovered(Estimator* _e, float _measured)
     return false;
   h->failed = false;
   h->usedMs = _e->nowMs;
+  _e->tubeError = 0;
   return true;
 }
 
@@ -449,22 +500,11 @@ void EstimatorAirspeed(Estimator* _e, float _pressure)
     Judge(_e, SensorAirspeed, true);
     return;
   }
-  const Mat3f r = QuatfMatrix(_e->state.attitude);
-  const Vec3f air = _e->air;
-  // The tube points forward, so it measures the forward part of the movement through the air.
-  float slope[N] = {0};
-  for (int i = 0; i < 3; ++i)
-    slope[Velocity + i] = r.m[i][0];
-  slope[Attitude + 1] = -air.z;
-  slope[Attitude + 2] = air.y;
-  slope[Wind] = -r.m[0][0];
-  slope[Wind + 1] = -r.m[1][0];
-  Judge(_e, SensorAirspeed, !blocked && Correct(_e, slope, measured - air.x, AIRSPEED_ERROR));
+  Judge(_e, SensorAirspeed, !blocked && CorrectForwardSpeed(_e, measured, AIRSPEED_ERROR));
   SensorHealth* h = &_e->sensor[SensorAirspeed];
   if (_e->nowMs - h->usedMs > FailedAfterMs)
   {
-    h->failed = true;
-    _e->tubeFailedMs = _e->nowMs;
+    TubeFailed(_e);
   }
 }
 

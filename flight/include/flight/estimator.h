@@ -74,6 +74,7 @@ typedef struct
   uint32_t tubeFailedMs, tubeWrongMs;
   float tubeWrongYaw;
   float tubeDifference; // m/s, measured minus expected, smoothed
+  float tubeError;      // share of the expected speed that is missing from the reading, smoothed
   bool tubeTurned;      // since then
 
   // Collected before the start.
@@ -105,6 +106,13 @@ void EstimatorGnss(Estimator* _e, const GnssFix* _fix);
 void EstimatorBarometer(Estimator* _e, float _pressure); // Pa, absolute
 void EstimatorAirspeed(Estimator* _e, float _pressure);  // Pa, tube minus static
 void EstimatorCompass(Estimator* _e, Vec3f _field);      // body axes, any unit
+
+// Compares the tube with the airspeed that follows from the nose and the motor, in m/s. Notices a tube that
+// reads far too low or too high. Call it in every step while that speed is known.
+void EstimatorCheckTube(Estimator* _e, float _speed);
+
+// The same speed stands in for a tube that failed. Call it in every step while the motor surely pulls.
+void EstimatorExpectedSpeed(Estimator* _e, float _speed);
 
 // Whether the sensor delivered a believable reading during the last two seconds.
 // A sensor that keeps repeating exactly the same number counts as silent.

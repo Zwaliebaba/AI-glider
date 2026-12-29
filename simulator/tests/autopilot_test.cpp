@@ -386,9 +386,31 @@ void empty_battery_without_tube()
     if (f.phase() == Phase::Flying)
       steepest = std::max(steepest, std::fabs(roll(f)));
   }
-  check("the battery is empty", f.battery_left() < 0.05);
+  check("the battery is empty", f.battery_left() < 0.1);
+  check("the autopilot knows that", f.autopilot().batteryEmpty);
   check("lands", f.phase() == Phase::Landed);
   between("largest bank, deg", steepest, 0, 30);
+}
+
+// The estimate follows a tube that suddenly reads too low, and takes the difference for wind.
+void half_blocked_tube(Airframe airframe, unsigned seed)
+{
+  if (verbose)
+    std::printf("airspeed tube reads 30%% too low, seed %u\n", seed);
+  Flight f(seed);
+  f.set_airframe(airframe);
+  f.remove_mission(); // no borders
+  f.set_wind(4);
+  f.set_channels(sticks_after_climb(f));
+  f.advance(60);
+  check("a good tube counts", EstimatorSensorOk(&f.autopilot().estimator, SensorAirspeed));
+  f.set_fault(Fault::AirspeedLow);
+  f.advance(40);
+  check("it is noticed", !EstimatorSensorOk(&f.autopilot().estimator, SensorAirspeed));
+  const Watch w = watch(f, 90);
+  check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
+  between("lowest height, m", w.height.low, 15, 35);
+  check("it stays ignored", !EstimatorSensorOk(&f.autopilot().estimator, SensorAirspeed));
 }
 
 // After a long blockage the wind is a guess. On a straight line a wrong wind can hide a wrong tube.
@@ -469,6 +491,8 @@ int main(int count, char** arguments)
       rising_air(airframe, seed);
     for (unsigned seed = 1; seed <= 5; ++seed)
       tube_counts_after_a_turn(airframe, seed);
+    for (unsigned seed = 1; seed <= 5; ++seed)
+      half_blocked_tube(airframe, seed);
     two_broken_sensors(airframe);
     broken_at_start(airframe, Fault::Compass);
     broken_at_start(airframe, Fault::Barometer);

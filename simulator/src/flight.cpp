@@ -376,7 +376,7 @@ void Flight::advance(double seconds)
       if (phase_ == Phase::Flying)
         check_obstacles();
     }
-    sensors_.step(aircraft_.state, hand_position(), wind(), controls_.throttle, now_ms_, autopilot_);
+    sensors_.step(aircraft_.state, hand_position(), wind(), controls_.throttle, battery_left(), now_ms_, autopilot_);
     if (camera_on_)
       camera_.step(aircraft_.state, obstacles_, now_ms_, autopilot_);
   }

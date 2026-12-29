@@ -15,14 +15,14 @@ static const float WITHOUT_TUBE = 0.15f; // extra speed, as a share of cruise sp
 static const float NOSE_PER_THROTTLE = 50 * FLIGHT_PI / 180; // rad below level, for each 1.0 of throttle less
 static const float THROTTLE_SMOOTHING = 1.0f;                // s
 // It can also fly slower than it thinks. Then the nose must not go too high for the present throttle.
-static const float LEVEL_THROTTLE = 0.65f;                 // up to here the nose stays below level
-static const float HIGHEST_AT_IDLE = -6 * FLIGHT_PI / 180; // rad, about the best glide
-// With an empty battery a level nose would lead to a stall. The software does not know the battery, but
-// a glider that keeps sinking at full throttle has no power. It may then lower the nose far enough to
+static const float LEVEL_THROTTLE = 0.65f; // up to here the nose stays below level
+// Without power a level nose would lead to a stall. The battery voltage does not show a broken propeller,
+// but a glider that keeps sinking at full throttle has no power. It may then lower the nose far enough to
 // glide. It believes that at once and forgets it slowly, because a gust can hide the sinking.
-static const float GLIDE_NOSE = 10 * FLIGHT_PI / 180;            // rad below level
-static const float POWERED_SINK = 0.45f;                         // m/s, less means that the motor pulls
-static const float UNPOWERED_SINK = 1.1f;                        // m/s, more means that it does not
+static const float STEEP_GLIDE = 10 * FLIGHT_PI / 180; // rad below level
+static const float POWERED_SINK = 0.45f;               // m/s, less means that the motor pulls
+static const float UNPOWERED_SINK = 1.1f;              // m/s, more means that it does not
+static const float FULL_THROTTLE = 0.9f;
 static const float SINK_SMOOTHING = 2.0f;                        // s
 static const float UNPOWERED_RISE = 0.5f, UNPOWERED_FALL = 8.0f; // s
 // In air that rises too fast for an idle motor it flies up to this much faster. That more than
@@ -44,6 +44,10 @@ ControlConfig Control50cmConfig(void)
     .maxBank = Radians(30),
     .maxClimb = 1.2f,
     .rollTime = 1.5f,
+    .glideNose = Radians(8),
+    .fullSpeed = 9.4f,
+    .speedPerThrottle = 8.9f,
+    .speedPerNose = 9.6f,
     .cruiseThrottle = 0.74f,
     .throttlePerClimb = 0.13f,
     .elevatorPerRate = 0.06f,
@@ -59,6 +63,10 @@ ControlConfig ControlEasystarConfig(void)
     .maxBank = Radians(30),
     .maxClimb = 2.0f,
     .rollTime = 0.8f,
+    .glideNose = Radians(6),
+    .fullSpeed = 15.8f,
+    .speedPerThrottle = 15.9f,
+    .speedPerNose = 15.4f,
     .cruiseThrottle = 0.58f,
     .throttlePerClimb = 0.11f,
     .elevatorPerRate = 0.25f,
@@ -75,19 +83,57 @@ void ControlInit(Controller* _c, const ControlConfig* _config)
   _c->config = *_config;
 }
 
+// In steady flight the nose and the motor decide the airspeed. That fits both flight models to within
+// 0.4 m/s while the motor pulls.
+static const float EXPECTS_FROM = 0.5f;   // of the propeller's speed with a full battery
+static const float EXPECTS_AFTER = 5.0f;  // s
+static const float SPEED_FOLLOWS = 3.0f;  // s, how fast a glider reaches a new speed
+static const float SURELY_POWERED = 0.3f; // less than this of unpowered
+
+static void ExpectSpeed(Controller* _c, const Estimator* _e, float _propeller)
+{
+  const ControlConfig* k = &_c->config;
+  const float steady = k->fullSpeed - k->speedPerThrottle * (1 - _propeller) - k->speedPerNose * _e->pitch;
+  _c->noseFiltered += (_e->pitch - _c->noseFiltered) * STEP / SPEED_FOLLOWS;
+  _c->expectedSpeed += (steady - _c->expectedSpeed) * STEP / SPEED_FOLLOWS;
+  const bool known = _propeller > EXPECTS_FROM && fabsf(_e->pitch) < MAX_PITCH;
+  _c->expectedS = known ? fminf(_c->expectedS + STEP, EXPECTS_AFTER) : 0;
+}
+
+bool ControlExpectsSpeed(const Controller* _c)
+{
+  return _c->expectedS >= EXPECTS_AFTER;
+}
+
+bool ControlSurelyPowered(const Controller* _c)
+{
+  return _c->unpowered < SURELY_POWERED;
+}
+
+// Without power it glides at its normal speed with the nose less than STEEP_GLIDE down. If it needs more, the
+// tube reads too low.
+bool ControlChecksTube(const Controller* _c)
+{
+  return ControlExpectsSpeed(_c) && (ControlSurelyPowered(_c) || _c->noseFiltered < -STEEP_GLIDE);
+}
+
 // The lowest nose that is allowed, in rad.
 static float LowestNose(const Controller* _c, const Estimator* _e)
 {
   if (EstimatorSensorOk(_e, SensorAirspeed))
     return -MAX_PITCH;
-  return fmaxf(fminf(NOSE_PER_THROTTLE * (_c->throttleFiltered - 1), -GLIDE_NOSE * _c->unpowered), -MAX_PITCH);
+  // Coming down through rising air needs a steeper nose than a glide.
+  const float steepest = STEEP_GLIDE + (MAX_PITCH - STEEP_GLIDE) * _c->hurry;
+  return fmaxf(fminf(NOSE_PER_THROTTLE * (_c->throttleFiltered - 1), -STEEP_GLIDE * _c->unpowered), -steepest);
 }
 
 static float HighestNose(const Controller* _c, const Estimator* _e)
 {
   if (EstimatorSensorOk(_e, SensorAirspeed))
     return MAX_PITCH;
-  return Limit(NOSE_PER_THROTTLE * (_c->throttleFiltered - LEVEL_THROTTLE), HIGHEST_AT_IDLE, MAX_PITCH);
+  const ControlConfig* k = &_c->config;
+  const float powered = Limit(NOSE_PER_THROTTLE * (_c->throttleFiltered - LEVEL_THROTTLE), -k->glideNose, MAX_PITCH);
+  return fmaxf(powered + (-k->glideNose - powered) * _c->unpowered, LowestNose(_c, _e));
 }
 
 // Learns from this step for the limits above.
@@ -95,7 +141,8 @@ static void WatchPower(Controller* _c, float _climb, float _throttle)
 {
   _c->throttleFiltered += (_throttle - _c->throttleFiltered) * STEP / THROTTLE_SMOOTHING;
   _c->sinkFiltered += (-_climb - _c->sinkFiltered) * STEP / SINK_SMOOTHING;
-  const float unpowered = Limit((_c->sinkFiltered - POWERED_SINK) / (UNPOWERED_SINK - POWERED_SINK), 0, 1);
+  const float sinking = Limit((_c->sinkFiltered - POWERED_SINK) / (UNPOWERED_SINK - POWERED_SINK), 0, 1);
+  const float unpowered = _c->throttleFiltered > FULL_THROTTLE ? sinking : 0;
   _c->unpowered += (unpowered - _c->unpowered) * STEP / (unpowered > _c->unpowered ? UNPOWERED_RISE : UNPOWERED_FALL);
 }
 
@@ -109,6 +156,9 @@ void ControlEngage(Controller* _c, const Estimator* _e)
   _c->speedRate = 0;
   _c->hurry = 0;
   _c->throttleFiltered = _c->sinkFiltered = _c->unpowered = 0;
+  _c->expectedSpeed = _c->speedFiltered;
+  _c->expectedS = 0;
+  _c->noseFiltered = 0;
 }
 
 static float Toward(float _value, float _goal, float _step)
@@ -116,7 +166,7 @@ static float Toward(float _value, float _goal, float _step)
   return _value + Limit(_goal - _value, -_step, _step);
 }
 
-ControlOutput ControlUpdate(Controller* _c, const Estimator* _e, const ControlTarget* _target, bool _motorAvailable)
+ControlOutput ControlUpdate(Controller* _c, const Estimator* _e, const ControlTarget* _target, float _power)
 {
   const ControlConfig* k = &_c->config;
   const float speed = EstimatorAirspeedNow(_e);
@@ -147,7 +197,7 @@ ControlOutput ControlUpdate(Controller* _c, const Estimator* _e, const ControlTa
   const float climb = -_e->state.velocity.z + _c->speedFiltered * _c->speedRate / FLIGHT_GRAVITY;
   const float missingClimb = climbGoal - climb;
   float throttle = k->cruiseThrottle + _c->throttleSum + k->throttlePerClimb * (climbGoal + 0.5f * missingClimb);
-  if (!_motorAvailable)
+  if (_power <= 0)
   {
     throttle = 0;
     _c->throttleSum = 0;
@@ -182,5 +232,6 @@ ControlOutput ControlUpdate(Controller* _c, const Estimator* _e, const ControlTa
   out.rudder = Limit(k->rudderPerRoll * roll + strength * k->rudderPerYaw * missingYaw, -1, 1);
   out.throttle = Limit(throttle, 0, 1);
   WatchPower(_c, climb, out.throttle);
+  ExpectSpeed(_c, _e, out.throttle * _power);
   return out;
 }

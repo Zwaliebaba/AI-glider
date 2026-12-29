@@ -126,6 +126,9 @@ void AircraftStep(Aircraft* _aircraft, const Controls* _controls, Vec3 _wind, do
 // Share of the energy that is left in the battery, 0..1. The motor stops when it is empty.
 double AircraftBatteryLeft(const Aircraft* _aircraft);
 
+// Voltage of one cell without a load, with this share of the energy left.
+double AircraftCellVoltage(double _batteryLeft);
+
 // Propeller speed at this throttle, as a share of its speed with a full battery.
 double AircraftPropellerSpeed(double _throttle, double _batteryLeft);
 
