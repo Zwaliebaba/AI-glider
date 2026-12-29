@@ -35,8 +35,8 @@ Watch watch(Flight& flight, double seconds)
     w.speed.add(flight.airspeed());
     w.bank.add(roll(flight));
     const double tilt =
-      std::hypot(static_cast<double>(e.roll) - quat_roll(s.attitude), static_cast<double>(e.pitch) - quat_pitch(s.attitude));
-    w.attitude_error = std::max(w.attitude_error, rad_to_deg(tilt));
+      std::hypot(static_cast<double>(e.roll) - QuatRoll(s.attitude), static_cast<double>(e.pitch) - QuatPitch(s.attitude));
+    w.attitude_error = std::max(w.attitude_error, RadToDeg(tilt));
     w.height_error = std::max(w.height_error, std::fabs(static_cast<double>(estimator_height(&e)) - height(flight)));
     w.speed_error = std::max(w.speed_error, std::fabs(static_cast<double>(estimator_airspeed_now(&e)) - flight.airspeed()));
     w.position_error = std::max(w.position_error, std::hypot(static_cast<double>(e.state.position.x) - s.position.x,

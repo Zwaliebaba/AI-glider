@@ -264,7 +264,7 @@ std::wstring auto_text(const Flight& f)
   const Autopilot& a = f.autopilot();
   if (f.supervisor().mode == MODE_AUTOPILOT)
   {
-    const int bank = static_cast<int>(std::lround(rad_to_deg(static_cast<double>(a.target.bank))));
+    const int bank = static_cast<int>(std::lround(RadToDeg(static_cast<double>(a.target.bank))));
     const wchar_t* side = bank < 0 ? L"left" : L"right";
     const double height = static_cast<double>(a.target.height) + Flight::kLaunchHeight;
     switch (a.task)
@@ -418,7 +418,7 @@ float draw_map(Renderer& r, const Flight& f)
   }
   dot(0, 0, 5, kDim); // the pilot
   const AircraftState& s = f.aircraft().state;
-  const float yaw = static_cast<float>(quat_yaw(s.attitude));
+  const float yaw = static_cast<float>(QuatYaw(s.attitude));
   const float at_north = static_cast<float>(s.position.x), at_east = static_cast<float>(s.position.y);
   dot(at_north, at_east, 7, kBlue);
   dot(at_north + 11 * std::cos(yaw), at_east + 11 * std::sin(yaw), 4, kBlue);
@@ -590,8 +590,8 @@ Channels demo_sticks(const Flight& flight, double time)
   c[TASK] = 1;
   c[ARM] = time > 0.5 ? 1 : -1;
   c[THROTTLE] = time > 1 ? (flight.airframe() == Airframe::Span50 ? 0.9 : 0.5) : -1;
-  c[YAW] = clamp(-0.5 * (quat_roll(s.attitude) + 0.35), -0.35, 0.35);
-  c[PITCH] = clamp(quat_pitch(s.attitude) - 0.12 + 0.1 * s.rates.y, -0.5, 0.5);
+  c[YAW] = Clamp(-0.5 * (QuatRoll(s.attitude) + 0.35), -0.35, 0.35);
+  c[PITCH] = Clamp(QuatPitch(s.attitude) - 0.12 + 0.1 * s.rates.y, -0.5, 0.5);
   return c;
 }
 
@@ -829,7 +829,7 @@ void run(App& app)
     }
     // Averaged over about a second, so that one hitch does not count.
     app.pace += (seconds / passed - app.pace) * std::min(1.0, passed);
-    const bool ailerons = app.flight.aircraft().config.aileron_effectiveness > 0;
+    const bool ailerons = app.flight.aircraft().config.aileronEffectiveness > 0;
     frame(app, seconds, app.transmitter->read(seconds, ailerons));
   }
 }

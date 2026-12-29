@@ -93,7 +93,7 @@ inline Flight at_a_row(Airframe airframe, double wind, unsigned seed, const Came
   f.set_channels(sticks);
   f.advance(8);
   const Vec3 p = f.aircraft().state.position, v = f.aircraft().state.velocity;
-  const double course = std::atan2(v.y, v.x), along = course + deg_to_rad(90 + angle);
+  const double course = std::atan2(v.y, v.x), along = course + DegToRad(90 + angle);
   Noise noise(seed + 77);
   std::vector<Obstacle> row;
   for (double at = -120; at <= 120; at += 8)
