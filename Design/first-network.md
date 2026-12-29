@@ -2,7 +2,7 @@
 
 27 December 2026 · Stefan
 
-**Our first network recognises trees and bare trunks far enough away: on real pictures it recognised free-standing trunks between 20 and 41 m in 35 of 37 cases, and nearly every tree with leaves at a size that matches more than 200 m.** We had guessed that it would see half of the trees at 50 m, and that thin trunks would be unreliable. With the measured distances, the simulated glider hits a tree in 3 of 100 flights through a wood in calm air. The pictures come from a car, not from the air, and not from our own camera. So this shows that the network can do the job, not yet that it will do so in flight.
+**Our first network recognises trees and bare trunks far enough away: on real pictures it recognised free-standing trunks between 20 and 41 m in 35 of 37 cases, and nearly every tree with leaves at a size that matches more than 200 m.** We had guessed that it would see half of the trees at 50 m, and that thin trunks would be unreliable. With the measured distances, the simulated glider hit a tree in 3 of 100 flights through a wood in calm air. The pictures come from a car, not from the air, and not from our own camera. So this shows that the network can do the job, not yet that it will do so in flight.
 
 ![What the network marks as an obstacle](first-network.png)
 
@@ -46,6 +46,8 @@ It has the same kind of encoder as the [network that ST publishes](https://huggi
 
 The simulator now uses 100 m for leaves and 50 m for bare trunks of 40 cm, and treats them separately. Before, it recognised a trunk whenever it saw the leaves. It also draws thin trunks without gaps now, as the network marks them.
 
+**The table shows the flights of 27 December 2026.** A day later the software that turns the picture into distances was improved: see [the present results](obstacle-avoidance.md#what-the-simulator-shows).
+
 | Flights that hit a tree, out of 100 | Calm | 3 m/s wind |
 | --- | --- | --- |
 | 10 trees per hectare | 3 | 15 |
@@ -55,7 +57,7 @@ The simulator now uses 100 m for leaves and 50 m for bare trunks of 40 cm, and t
 | Lens of 80° | 0 | 9 |
 | Lens of 116° | 1 | 7 |
 
-- **Recognising trunks matters for trees with high crowns.** It lowers the hits from 41 to 16. The rest has to come from the software that turns the picture into distances. The table shows the flights of 27 December 2026. A day later that software was improved, which lowers the 16 to 4: see [the present results](obstacle-avoidance.md#what-the-simulator-shows).
+- **Recognising trunks matters for trees with high crowns.** It lowers the hits from 41 to 16. The improved software lowers the 16 to 4.
 - **A wider lens looks better, not worse.** Our [earlier comparison](obstacle-avoidance.md) had an error: it made trees smaller twice, once in the picture and once in the recognition distance. Without it, a lens of 80° or more has fewer hits in wind.
 - **Wind stays the weak point** with our present lens.
 
@@ -64,7 +66,6 @@ A few hits more or less is chance. All cases are in [Avoiding obstacles with one
 ## Next steps
 
 1. **Our own pictures.** When the camera arrives, film trees on a meadow with the bench setup, from the ground and from a window or a pole at 5 to 12 m. A few hundred pictures are enough to repeat this measurement.
-2. **Low trunks in software.** Teach the distance calculation that a trunk belongs to the leaves above it.
-3. **The 116° camera as a spare.** ST sells it on the same plug, so trying it costs one module and no new board.
+2. **The 116° camera as a spare.** ST sells it on the same plug, so trying it costs one module and no new board.
 
 The programs are in [vision/training](../vision/training/README.md). KITTI and its labels may not be used commercially, and that may well hold for this network too.

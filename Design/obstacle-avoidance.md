@@ -1,6 +1,6 @@
 # Avoiding obstacles with one camera
 
-25 December 2026 · Stefan
+25 December 2026, updated 28 December · Stefan
 
 **The glider can probably learn to turn away from trees and buildings with one forward camera, but not from bare branches, power lines or masts.** In the simulator it does, with the code meant for the real chips and an imitated neural network. It has to recognise an obstacle about 30 m ahead; we design for 40 m. Stefan chose this as the first job for the vision system on 25 December 2026.
 

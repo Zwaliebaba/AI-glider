@@ -124,7 +124,7 @@ This board of 17 × 29 mm goes in the nose. The [camera module](https://www.st.c
 
 We order it together with board 2, so it costs no extra round, and it can fly later.
 
-**Chosen on 26 December:** Stefan orders four camera modules CAM-5G0-079CLR, one to fly, one for the desk and two spares.
+**Ordered on 26 December:** four camera modules CAM-5G0-079CLR, one to fly, one for the desk and two spares.
 
 ## Files and checks
 
@@ -198,4 +198,4 @@ We order it together with board 2, so it costs no extra round, and it can fly la
 2. Compare the direction of every part with the maker's drawing, and complete the table.
 3. Check stock again, then make the order files.
 
-**On the bench now:** Stefan approved a NUCLEO-N657X0-Q, [about $75](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), on 26 December. It holds the same vision chip in its largest package, so we can try start-up, camera link and network speed before our board exists.
+**For the bench:** a [NUCLEO-N657X0-Q](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), ordered on 26 December. It holds the same vision chip in its largest package, so we can try start-up, camera link and network speed before our board exists.

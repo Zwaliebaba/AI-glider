@@ -23,7 +23,7 @@
 
 - **Plugs take more than we had estimated.** They fill about a third of side B, because every plug also needs solder tabs and room for the hand.
 - **More layers barely help, so the holes are the bottleneck.** An ordinary hole goes through all layers, and JLCPCB wants [0.2 mm](https://jlcpcb.com/capabilities/Capabilities) between it and other copper. Between two contacts of the vision chip no track fits past such holes. A first attempt that ignored this rule reached 89% at best.
-- **What would solve it:** a better arrangement by hand, laser-drilled holes that go through one layer only, which JLCPCB offers at a higher price, or a few millimetres more board. The program stopped after two to three rounds and worked with a rough arrangement, so this is not the limit. We choose once we know the space in the Ranger 600.
+- **What would solve it:** a better arrangement by hand, laser-drilled holes that go through one layer only, which JLCPCB offers at a higher price, or a few millimetres more board. The program stopped after two to three rounds and worked with a rough arrangement, so this is not the limit. We choose once we know the space in the Ranger 600. The [first readings](../small-glider.md#the-space-inside) are rough and do not decide it yet.
 - **This is not a layout.** A script put the small parts close to the pins they serve. The supply tracks are still far too thin, and nobody has looked at heat, noise near the GNSS receiver or the camera signals.
 - The final outline follows from the space inside the Ranger 600.
 

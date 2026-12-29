@@ -1,10 +1,10 @@
 # Micro glider version 1 design
 
-25 December 2026 · Stefan
+25 December 2026, updated 29 December · Stefan
 
 This project is about building the electronics and software ourselves; the finished glider is the reward, not the measure. Each stage therefore ends with something new that works. The first two boards stay on the bench; the third one flies.
 
-The final aircraft is a bought Volantex Ranger 600, stripped to its foam and fitted with our own computer, onboard vision and an independent manual override: 60 cm span and about 85 g. It cruises at about 6 m/s for an estimated 41 to 64 minutes in calm air with vision running. Stefan chose this on 25 December 2026 over an airframe of our own design. The [aircraft design](small-glider.md) has the details. **It is the only aircraft.** On 26 December 2026 Stefan dropped the larger test aircraft, because it would be thrown away afterwards.
+The final aircraft is a bought Volantex Ranger 600, stripped to its foam and fitted with our own electronics, onboard vision and an independent manual override: 60 cm span and about 85 g. It cruises at about 6 m/s for an estimated 41 to 64 minutes in calm air with vision running. Stefan chose this on 25 December 2026 over an airframe of our own design. The [aircraft design](small-glider.md) has the details. **It is the only aircraft.** On 26 December 2026 Stefan dropped the larger test aircraft, because it would be thrown away afterwards.
 
 ## Requirements
 
@@ -45,23 +45,25 @@ Three processors split the work so that a crash in the flight or vision software
 | Vision computer | STM32N6 | Built-in AI accelerator; a [published test](https://derekmolloy.ie/the-openmv-n6-a-micropython-camera-with-a-real-npu/) of this chip reports 0.75 W and about 27 frames per second |
 | Camera | One, facing forward, about 0.6 megapixel with a global shutter | No image skew while the aircraft moves |
 | Position | [u-blox MAX-M10S](https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf) | 25 mW tracking, 0.5 g, up to 10 Hz by default |
-| Airspeed | [Sensirion SDP31](https://www.allaboutcircuits.com/news/sensirion-sdp3x-differential-pressure-sensor-vtol-functionality-drones/) | ±500 Pa range; cruise produces only about 30 Pa, so sensitivity matters |
+| Airspeed | On the front board: [Sensirion SDP31](https://www.allaboutcircuits.com/news/sensirion-sdp3x-differential-pressure-sensor-vtol-functionality-drones/) | ±500 Pa range; cruise produces only about 30 Pa, so sensitivity matters |
 | Battery | 1100 mAh lithium polymer, one high-voltage cell | About 3.7 Wh, 22 g |
 | Supervisor | Small STM32, own regulator | Little code, tested exhaustively, rarely changed |
 
-The inertial sensor, compass and barometer are chosen in the [design of board 2](board2-flight-vision/README.md). The small board uses the same chips.
+The inertial sensor, compass and barometer are chosen in the [design of board 2](board2-flight-vision/README.md). The small board uses the same chips. The compass sits on the front board, away from the motor wires.
 
 ### Our circuit boards
 
-Two roomy boards come first and stay on the bench. They are too large and heavy for the Ranger 600, which gets one small board with all three processors. Board 1 was ordered at JLCPCB on 25 December 2026. On 26 December Stefan combined the flight and vision computers on board 2, which saves a production round.
+Two roomy boards come first and stay on the bench. They are too large and heavy for the Ranger 600, which gets a small board with all three processors and a front board in the nose. Board 1 was ordered at JLCPCB on 25 December 2026. On 26 December Stefan combined the flight and vision computers on board 2, which saves a production round.
+
+**Camera, airspeed sensor and compass sit on a front board in the nose.** Stefan chose this on 29 December 2026; everything else, including the GNSS receiver, stays on the main board. The reasons are in [one board or two](small-board/split.md). Board 2 gets the same front board, on the same flat cable.
 
 **Board 2 is a large copy of the small board.** Stefan chose this on 26 December 2026. It has the same circuit, the same chips, one lithium cell and the supervisor, spread out so that every signal can be measured. What board 2 does not try is otherwise first tried in the air. The [design of board 2](board2-flight-vision/README.md) has the details.
 
 | Board | What it teaches | Difficulty |
 | --- | --- | --- |
 | 1. Supervisor | Power supply, radio input, servo and motor output | Low: two layers, delivered fully assembled. Bench only |
-| 2. [Large copy of the small board](board2-flight-vision/README.md) | Power from one cell; sensors, logging and GNSS; camera link, external memory and fast signals | High: six layers, delivered fully assembled; expect a second version. Bench only |
-| 3. Small board | Supervisor, flight and vision on 35 × 22 mm, running from one lithium cell | High: six layers, parts on both sides, contacts hidden under the chips; the only one that flies |
+| 2. [Large copy of the small board](board2-flight-vision/README.md) | Power from one cell; sensors, logging and GNSS; camera link, external memory and fast signals; the front board and its cable | High: six layers, delivered fully assembled; expect a second version. Bench only |
+| 3. [Small board](small-board/README.md), with a front board | Supervisor, flight and vision on 35 × 22 mm, running from one lithium cell | High: six layers, parts on both sides, contacts hidden under the chips; the only one that flies |
 
 Every board follows our [board rules](board-rules.md). The first one: the print and the order files show the direction of every part that can be turned the wrong way.
 
@@ -69,7 +71,7 @@ Every board follows our [board rules](board-rules.md). The first one: the print 
 
 | Build | Buy |
 | --- | --- |
-| All circuit boards, schematic and layout | Radio transmitter, receiver and telemetry radio |
+| All circuit boards, schematic and layout | Radio transmitter and receiver |
 | Sensor drivers and logging | Motor controller, at first |
 | State estimation, control, guidance, mission | GNSS module and sensor chips |
 | Simulator and ground station | Chip start-up code and compiler tools |
@@ -85,9 +87,11 @@ These never fly. A known-good board shows whether a fault is in our code or in o
 | --- | --- | --- |
 | [STLINK-V3MINIE](https://www.st.com/en/development-tools/stlink-v3minie.html) | Loads and debugs software on our boards; its cable fits the plug on board 1 | Board 1 |
 | [NUCLEO-G0B1RE](https://estore.st.com/en/nucleo-g0b1re-cpn.html), optional | Same processor family as the supervisor | Board 1 |
-| [NUCLEO-N657X0-Q](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), approved 26 December | Vision software before board 2 exists | Now |
+| [NUCLEO-N657X0-Q](https://estore.st.com/en/nucleo-n657x0-q-cpn.html) | Vision software before board 2 exists | Now |
 | [STEVAL-CAM-M0I1](https://estore.st.com/en/steval-cam-m0i1-cpn.html), $39, with flat cable | Connects the camera module to that Nucleo | Now |
 | [NUCLEO-H753ZI](https://www.digikey.com/en/products/detail/stmicroelectronics/NUCLEO-H743ZI2/10130892) | Reference for the flight computer; replaces the discontinued NUCLEO-H743ZI2. Its STM32H753 is an STM32H743 with added encryption | Board 2 |
+
+Stefan ordered all of these on 26 December 2026, except the optional one, together with four camera modules.
 
 ### Simulated sensors on the bench
 
@@ -101,7 +105,7 @@ The flight software can be tested against simulated sensors in three steps. Each
 
 Step 3 has a limit: a microcontroller cannot reliably imitate the fast inertial sensor at full bus speed. That driver is tested at reduced speed and with the real sensor.
 
-Two design rules keep this possible: all sensor access goes through one interface, and board 2 gets a test plug for simulated data.
+Two design rules keep this possible: all sensor access goes through one interface, and board 2 has a test plug for simulated data.
 
 ## Flight software
 
@@ -111,12 +115,12 @@ Everything that can run on a board is written in C, and the PC simulation compil
 | --- | --- | --- |
 | Attitude control | Bank and pitch from ailerons, rudder and elevator | 200 Hz |
 | State estimation | Fuse inertial, GNSS, pressure and airspeed data; estimate wind | 200 Hz |
-| Energy control | Trade throttle and pitch to hold height and airspeed | 50 Hz |
-| Guidance | Follow waypoints, circle, return home | 10 Hz |
-| Mission | Modes, geofence, height limit, battery reserve | 10 Hz |
-| Vision interface | Accept or reject requests from the vision computer | On message |
+| Speed and height | Hold airspeed with the nose and height with the motor | 200 Hz |
+| Guidance | Follow waypoints, circle, return home | 200 Hz |
+| Mission | Modes, geofence, height limit. The battery reserve is not built yet | 200 Hz |
+| Obstacles | Remember where they stand and choose a way around them | 20 Hz |
 
-Vision has one first job: [avoiding obstacles](obstacle-avoidance.md) such as trees and buildings. It reports which directions are blocked and may ask for a turn. The flight computer checks each request against the geofence, height, airspeed and battery limits before acting.
+Vision has one first job: [avoiding obstacles](obstacle-avoidance.md) such as trees and buildings. The vision computer only measures: it reports the distance to the nearest obstacle in 40 directions. The flight computer remembers them on a map and decides itself whether and how to turn. It also decides what counts for more: to miss a tree it may leave the flight area by some metres.
 
 Failure behaviour:
 
@@ -151,8 +155,8 @@ Every stage has its own result, so stopping after any of them still leaves somet
 3. **Logger on the ground.** Carry board 2 on foot and on a bicycle, with the airspeed tube on a stick out in front. At 23 km/h the bicycle moves as fast as the Ranger cruises. Done when: our estimate of position, heading, height and airspeed matches the route, replayed on the PC.
 4. **Simulated sensors.** Run the flight software on the bench board while the PC supplies simulated sensor values and the real servos move. Done when: 100 simulated flights, including sensor failures and radio loss, run in real time without a missed control step.
 5. **Power from one cell.** Motor with propeller, servos, receiver and all three computers run from the flight battery, also a cold and a nearly empty one. Done when: full throttle with all servos moving never restarts a processor, and GNSS and compass stay usable.
-6. **Vision on the ground.** Record trees and buildings on foot and by bicycle, train the network, then move towards a row of trees. Done when: it asks for a turn in time in 20 out of 20 approaches, with at most one false alarm in 30 minutes.
-7. **Small board.** Put the proven circuits on one board of 35 × 22 mm. Done when: it passes the bench tests of stages 1 and 3 to 6 again, runs an hour without a fault, and weighs at most 5 g.
+6. **Vision on the ground.** Record trees and buildings on foot and by bicycle, train the network, then move towards a row of trees. Done when: the software chooses a turn in time in 20 out of 20 approaches, with at most one false alarm in 30 minutes.
+7. **Small board.** Put the proven circuits on a board of 35 × 22 mm, with the front board in the nose. Done when: it passes the bench tests of stages 1 and 3 to 6 again, runs an hour without a fault, and the 35 × 22 mm board weighs at most 5 g.
 8. **First flights, by hand.** Fit the small board, motor and battery in the Ranger 600 and fly it through the supervisor. The autopilot and vision only record. Done when: ten flights pass without a control fault, the estimate matches the flight, and the glide ratio is at least 7.
 9. **Stabilised flight.** Let the flight computer hold bank, height and airspeed, first for a few seconds at a time and at a safe height. Done when: it holds a circle hands-off, and manual control works with the flight computer halted.
 10. **Waypoints.** Add guidance, geofence and return home. Done when: ten flights in a row need no pilot correction, after 100 clean simulated missions with wind and faults.
@@ -171,7 +175,7 @@ The bench covers software faults, sensor drivers, power dips, radio loss and mos
 | Air pressure at the tube and the barometer in flight | Compare with GNSS speed in both directions in stage 8, before the autopilot uses it |
 | Vibration and turbulence | Run the motor in the real shell on the bench and compare the sensors with the motor off |
 | Tuning of the autopilot | Start with small control movements at 40 m or higher; the pilot takes over with one switch |
-| The camera's view from the air, with bank and pitch | Record as a passenger before it may ask for turns |
+| The camera's view from the air, with bank and pitch | Record as a passenger before it may cause turns |
 | The small board as a whole | It carries supervisor and computers together, so one short circuit can end manual control. Repeat all bench tests, also after shaking and warming it, and order five |
 
 **Rules for the first flights:** wind below 2 m/s, an open field with long grass, and a range check on the ground first. Change one thing per flight, and read the log before the next one. Stefan flies a stage only when the unmodified Ranger has become routine. Keep a second Ranger 600 and at least two finished small boards ready, so that a crash costs days and not a production round.
@@ -192,12 +196,13 @@ Assembly is the package most likely to be forgotten. Converting, balancing and t
 - **Our own code will crash an aircraft.** The simulator, the separate override and a spare aircraft keep that affordable.
 - **The hardest board makes the first flight.** Board 2 tries its circuit first, but its layout and our autopilot then meet the air together. See [what only a flight can show](#what-only-a-flight-can-show).
 - **Contracting makes iteration slow.** Order at least five boards per round, and keep a second Ranger 600.
-- **The Ranger 600 needs everything to fit.** The space inside is unknown, the small board cannot be measured or repaired by hand, only 6 g is spare, and no suitable motor has been found yet. If it does not work out, there is no other aircraft to fall back on: we would then look for a larger shell that carries board 2.
-- **Thin obstacles stay invisible.** At 30 m a tree is 61 pixels wide for the network, but a branch or a power line is less than half a pixel. Flying above obstacles, forbidden zones on the map and the pilot remain the real protection.
+- **The Ranger 600 needs everything to fit.** The first measurements from photos are [tight](small-glider.md#the-space-inside), the small board cannot be measured or repaired by hand, only 6 g is spare, and no suitable motor has been found yet. If it does not work out, there is no other aircraft to fall back on: we would then look for a larger shell that carries board 2.
+- **Thin obstacles stay invisible.** At 30 m a tree is 70 pixels wide for the network, but a branch or a power line is less than half a pixel. Flying above obstacles, forbidden zones on the map and the pilot remain the real protection.
 - **Endurance is an estimate.** It covers level flight in calm air, without climbs. Drag and propeller efficiency are unmeasured.
 
 ## Open decisions
 
+- [ ] How do live flight data reach the ground? The first plan had a separate telemetry radio, but the small board has no plug for one, and board 2 only its test plug. The radio receiver is connected in both directions, so it could send them back to the transmitter. The software for that does not exist.
 - [ ] Which field will be used, and who holds the manual control during tests?
 
 The calculations are in the [sizing script](../sizing/sizing.py). Board drawings are in the subfolders here.
