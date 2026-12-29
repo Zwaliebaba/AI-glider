@@ -2,7 +2,7 @@
 
 Rules for everyone who changes this repository, people and AI agents alike. What the glider is and why it is built this way is in the [README](README.md) and in [`Design/`](Design/).
 
-**The C and C++ code follows the layout rules below, but not the naming rules yet.** Python follows neither its layout nor its line length yet. Until a file is converted:
+**The C and C++ code follows the layout rules below. Only `sim/` follows the naming rules yet;** the other folders still have their old names. Python follows neither its layout nor its line length yet. Until a file is converted:
 
 - A new file follows them.
 - In an existing file, use the names and, in Python, the layout of the code around your change. Do not rename along the way.
@@ -46,7 +46,7 @@ Rules for everyone who changes this repository, people and AI agents alike. What
 
 Before you choose a name, check two things that clang-tidy does not report:
 
-- **C has one set of names for functions, types and enum values.** A function cannot be called `Vec3()` next to the type `Vec3`.
+- **C has one set of names for functions, types and enum values.** A function cannot be called `Vec3()` next to the type `Vec3`, so it is `MakeVec3()`.
 - **`windows.h` replaces some names,** such as `CreateWindow`, `CreateFont` and `TEXT`.
 
 ## Layout

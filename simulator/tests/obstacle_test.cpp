@@ -29,8 +29,8 @@ void finds_distance(double distance, double height_of_tree, float own_height, bo
   a.estimator.aligned = true;
   a.estimator.state.position = vec3f(0, 0, 1.5f - own_height); // the hand is 1.5 m above the ground
   AircraftState state{};
-  state.attitude = quat_from_euler(0, 0, 0);
-  state.position = vec3(0, 0, -static_cast<double>(own_height));
+  state.attitude = QuatFromEuler(0, 0, 0);
+  state.position = MakeVec3(0, 0, -static_cast<double>(own_height));
   const std::vector<Obstacle> trees{{Obstacle::Kind::Tree, distance, 0, height_of_tree, radius, bare_trunk}};
   for (std::uint32_t ms = 0; ms <= 100; ++ms)
     camera.step(state, trees, ms, a);

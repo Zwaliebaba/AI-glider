@@ -24,7 +24,7 @@ inline void check(const char* what, bool ok)
 
 inline double roll(const Flight& f)
 {
-  return rad_to_deg(quat_roll(f.aircraft().state.attitude));
+  return RadToDeg(QuatRoll(f.aircraft().state.attitude));
 }
 // The flight computer counts height from the pilot's hand.
 inline double height(const Flight& f)
@@ -48,7 +48,7 @@ inline Channels sticks_after_climb(Flight& flight, double seconds_in_hand = 3)
   flight.set_channels(c);
   flight.advance(seconds_in_hand);
   const double power = flight.airframe() == Airframe::Span50 ? 1 : 0.7;
-  const double heading = quat_yaw(flight.aircraft().state.attitude);
+  const double heading = QuatYaw(flight.aircraft().state.attitude);
   c[ARM] = 1;
   flight.set_channels(c);
   flight.advance(0.1);
@@ -57,8 +57,8 @@ inline Channels sticks_after_climb(Flight& flight, double seconds_in_hand = 3)
   {
     const AircraftState& s = flight.aircraft().state;
     c[THROTTLE] = power;
-    c[YAW] = clamp(-0.4 * std::remainder(quat_yaw(s.attitude) - heading, 2 * SIM_PI) - 0.5 * quat_roll(s.attitude), -0.4, 0.4);
-    c[PITCH] = clamp(quat_pitch(s.attitude) - 0.15 + 0.1 * s.rates.y, -0.5, 0.5);
+    c[YAW] = Clamp(-0.4 * std::remainder(QuatYaw(s.attitude) - heading, 2 * SIM_PI) - 0.5 * QuatRoll(s.attitude), -0.4, 0.4);
+    c[PITCH] = Clamp(QuatPitch(s.attitude) - 0.15 + 0.1 * s.rates.y, -0.5, 0.5);
     flight.set_channels(c);
     flight.advance(0.02);
   }

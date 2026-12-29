@@ -14,11 +14,11 @@ typedef struct
 {
   Vec3 velocity;
   Vec3 acceleration;
-  Vec3 angular_acceleration;
-  Quat attitude_rate;
+  Vec3 angularAcceleration;
+  Quat attitudeRate;
 } Derivative;
 
-AircraftConfig aircraft_50cm_config(void)
+AircraftConfig Aircraft50cmConfig(void)
 {
   const AircraftConfig config = {
     .mass = 0.081,
@@ -26,32 +26,32 @@ AircraftConfig aircraft_50cm_config(void)
 
     .span = 0.50,
     .chord = 0.11,
-    .inner_dihedral = deg_to_rad(4),
-    .outer_dihedral = deg_to_rad(16),
-    .wing_incidence = deg_to_rad(2),
-    .wing_ahead_of_cg = 0.006,
-    .max_lift = 0.95,
-    .wing_profile_drag = 0.028, // midway between the sizing script's cases
-    .body_drag_area = 0.016 * 0.055,
+    .innerDihedral = DegToRad(4),
+    .outerDihedral = DegToRad(16),
+    .wingIncidence = DegToRad(2),
+    .wingAheadOfCg = 0.006,
+    .maxLift = 0.95,
+    .wingProfileDrag = 0.028, // midway between the sizing script's cases
+    .bodyDragArea = 0.016 * 0.055,
 
-    .tail_arm = 0.25,
-    .horizontal_tail_area = 0.0125, // with less, two degrees of elevator led to a dive
-    .vertical_tail_area = 0.0044,
-    .tail_incidence = deg_to_rad(1.4), // trims near 5.9 m/s with neutral elevator
-    .control_effectiveness = 0.55,
-    .max_deflection = deg_to_rad(25),
+    .tailArm = 0.25,
+    .horizontalTailArea = 0.0125, // with less, two degrees of elevator led to a dive
+    .verticalTailArea = 0.0044,
+    .tailIncidence = DegToRad(1.4), // trims near 5.9 m/s with neutral elevator
+    .controlEffectiveness = 0.55,
+    .maxDeflection = DegToRad(25),
 
-    .static_thrust = 0.75,
-    .zero_thrust_speed = 13.0,
-    .propeller_diameter = 0.065, // as on the Ranger 600
-    .drive_efficiency = 0.48,
-    .avionics_power = 1.35,
-    .battery_energy = 3.7 * 3600, // one cell of 1100 mAh, with some reserve
+    .staticThrust = 0.75,
+    .zeroThrustSpeed = 13.0,
+    .propellerDiameter = 0.065, // as on the Ranger 600
+    .driveEfficiency = 0.48,
+    .avionicsPower = 1.35,
+    .batteryEnergy = 3.7 * 3600, // one cell of 1100 mAh, with some reserve
   };
   return config;
 }
 
-AircraftConfig aircraft_easystar_config(void)
+AircraftConfig AircraftEasystarConfig(void)
 {
   const AircraftConfig config = {
     .mass = 0.76, // 700 g and 60 g of our boards
@@ -59,88 +59,88 @@ AircraftConfig aircraft_easystar_config(void)
 
     .span = 1.366,
     .chord = 0.205, // 28 dm^2
-    .inner_dihedral = deg_to_rad(4),
-    .outer_dihedral = deg_to_rad(8),
-    .wing_incidence = deg_to_rad(2),
-    .wing_ahead_of_cg = 0.020,
-    .max_lift = 1.0,
-    .wing_profile_drag = 0.028,
-    .body_drag_area = 0.018 * 0.28,
-    .aileron_effectiveness = 0.35,
+    .innerDihedral = DegToRad(4),
+    .outerDihedral = DegToRad(8),
+    .wingIncidence = DegToRad(2),
+    .wingAheadOfCg = 0.020,
+    .maxLift = 1.0,
+    .wingProfileDrag = 0.028,
+    .bodyDragArea = 0.018 * 0.28,
+    .aileronEffectiveness = 0.35,
 
-    .tail_arm = 0.55,
-    .horizontal_tail_area = 0.045,
-    .vertical_tail_area = 0.020,
-    .tail_incidence = deg_to_rad(1.4), // trims near 8 m/s with neutral elevator
-    .control_effectiveness = 0.55,
-    .max_deflection = deg_to_rad(25),
+    .tailArm = 0.55,
+    .horizontalTailArea = 0.045,
+    .verticalTailArea = 0.020,
+    .tailIncidence = DegToRad(1.4), // trims near 8 m/s with neutral elevator
+    .controlEffectiveness = 0.55,
+    .maxDeflection = DegToRad(25),
 
-    .static_thrust = 8.0, // 150 W, 14 A from three cells
-    .zero_thrust_speed = 22.0,
-    .propeller_diameter = 0.178,
+    .staticThrust = 8.0, // 150 W, 14 A from three cells
+    .zeroThrustSpeed = 22.0,
+    .propellerDiameter = 0.178,
     // Full power then needs 4 degrees of elevator. The maker allows about 8 on the EasyStar II.
-    .thrust_height = 0.04,
-    .drive_efficiency = 0.60,
-    .avionics_power = 1.35,
-    .battery_energy = 24.4 * 3600, // three cells of 2200 mAh
+    .thrustHeight = 0.04,
+    .driveEfficiency = 0.60,
+    .avionicsPower = 1.35,
+    .batteryEnergy = 24.4 * 3600, // three cells of 2200 mAh
   };
   return config;
 }
 
-static double finite_lift_slope(double aspect_ratio)
+static double FiniteLiftSlope(double _aspectRatio)
 {
-  return 2 * SIM_PI / (1 + 2 / aspect_ratio);
+  return 2 * SIM_PI / (1 + 2 / _aspectRatio);
 }
 
-static Panel tail_panel(PanelKind kind, double area, double aspect_ratio, Vec3 position, Vec3 up, double incidence)
+static Panel TailPanel(PanelKind _kind, double _area, double _aspectRatio, Vec3 _position, Vec3 _up, double _incidence)
 {
   const Panel panel = {
-    .kind = kind,
-    .position = position,
-    .up = up,
-    .area = area,
-    .chord = sqrt(area / aspect_ratio),
-    .incidence = incidence,
-    .section = {.lift_slope = finite_lift_slope(aspect_ratio),
-                .max_lift = 0.8,
-                .profile_drag = 0.025,
-                .induced_factor = 1 / (SIM_PI * aspect_ratio * 0.8)},
+    .kind = _kind,
+    .position = _position,
+    .up = _up,
+    .area = _area,
+    .chord = sqrt(_area / _aspectRatio),
+    .incidence = _incidence,
+    .section = {.liftSlope = FiniteLiftSlope(_aspectRatio),
+                .maxLift = 0.8,
+                .profileDrag = 0.025,
+                .inducedFactor = 1 / (SIM_PI * _aspectRatio * 0.8)},
   };
   return panel;
 }
 
-void aircraft_init(Aircraft* aircraft, const AircraftConfig* config)
+void AircraftInit(Aircraft* _aircraft, const AircraftConfig* _config)
 {
-  const AircraftConfig* c = config;
-  memset(aircraft, 0, sizeof *aircraft);
-  aircraft->config = *c;
-  aircraft->state.attitude.w = 1;
+  const AircraftConfig* c = _config;
+  memset(_aircraft, 0, sizeof *_aircraft);
+  _aircraft->config = *c;
+  _aircraft->state.attitude.w = 1;
 
-  const double aspect_ratio = c->span / c->chord;
+  const double aspectRatio = c->span / c->chord;
   const Section wing = {
-    .lift_slope = finite_lift_slope(aspect_ratio),
-    .zero_lift_angle = deg_to_rad(-4),
-    .max_lift = c->max_lift,
-    .profile_drag = c->wing_profile_drag,
-    .induced_factor = 1 / (SIM_PI * aspect_ratio * 0.85),
-    .pitching_moment = -0.08,
+    .liftSlope = FiniteLiftSlope(aspectRatio),
+    .zeroLiftAngle = DegToRad(-4),
+    .maxLift = c->maxLift,
+    .profileDrag = c->wingProfileDrag,
+    .inducedFactor = 1 / (SIM_PI * aspectRatio * 0.85),
+    .pitchingMoment = -0.08,
   };
-  const double width = c->span / 2 / WING_PANELS_PER_HALF;
-  Panel* next = aircraft->panels;
+  const double width = c->span / 2 / WingPanelsPerHalf;
+  Panel* next = _aircraft->panels;
   for (int side = -1; side <= 1; side += 2)
   {
     double y = 0, z = 0;
-    for (int i = 0; i < WING_PANELS_PER_HALF; ++i)
+    for (int i = 0; i < WingPanelsPerHalf; ++i)
     {
-      const double dihedral = 2 * i < WING_PANELS_PER_HALF ? c->inner_dihedral : c->outer_dihedral;
+      const double dihedral = 2 * i < WingPanelsPerHalf ? c->innerDihedral : c->outerDihedral;
       const double dy = width * cos(dihedral), dz = -width * sin(dihedral);
       const Panel panel = {
-        .kind = PANEL_WING,
-        .position = vec3(c->wing_ahead_of_cg, side * (y + dy / 2), z + dz / 2),
-        .up = vec3(0, -side * sin(dihedral), -cos(dihedral)),
+        .kind = PanelWing,
+        .position = MakeVec3(c->wingAheadOfCg, side * (y + dy / 2), z + dz / 2),
+        .up = MakeVec3(0, -side * sin(dihedral), -cos(dihedral)),
         .area = width * c->chord,
         .chord = c->chord,
-        .incidence = c->wing_incidence - side * c->wing_twist / 2,
+        .incidence = c->wingIncidence - side * c->wingTwist / 2,
         .section = wing,
       };
       *next++ = panel;
@@ -148,180 +148,181 @@ void aircraft_init(Aircraft* aircraft, const AircraftConfig* config)
       z += dz;
     }
   }
-  *next++ = tail_panel(PANEL_ELEVATOR, c->horizontal_tail_area, 4.0, vec3(-c->tail_arm, 0, 0), vec3(0, 0, -1), c->tail_incidence);
-  *next = tail_panel(PANEL_RUDDER, c->vertical_tail_area, 1.8, vec3(-c->tail_arm, 0, -0.05), vec3(0, 1, 0), -c->fin_angle);
+  *next++ = TailPanel(PanelElevator, c->horizontalTailArea, 4.0, MakeVec3(-c->tailArm, 0, 0), MakeVec3(0, 0, -1), c->tailIncidence);
+  *next = TailPanel(PanelRudder, c->verticalTailArea, 1.8, MakeVec3(-c->tailArm, 0, -0.05), MakeVec3(0, 1, 0), -c->finAngle);
 }
 
-// Linear lift up to max_lift, then a gentle fall into flat-plate behaviour, as thin foam wings of
+// Linear lift up to maxLift, then a gentle fall into flat-plate behaviour, as thin foam wings of
 // this size show. The width of that fall is a guess until a real stall has been logged.
-static Coefficients coefficients(const Section* s, double alpha, double reynolds)
+static Coefficients ComputeCoefficients(const Section* _s, double _alpha, double _reynolds)
 {
-  const double linear = s->lift_slope * (alpha - s->zero_lift_angle);
-  const double plate = clamp(1.1 * sin(2 * alpha), -0.8, 0.8);
-  const double excess = (fabs(linear) - s->max_lift) / (s->lift_slope * deg_to_rad(12));
-  const double past = clamp(excess, 0.0, 1.0);
+  const double linear = _s->liftSlope * (_alpha - _s->zeroLiftAngle);
+  const double plate = Clamp(1.1 * sin(2 * _alpha), -0.8, 0.8);
+  const double excess = (fabs(linear) - _s->maxLift) / (_s->liftSlope * DegToRad(12));
+  const double past = Clamp(excess, 0.0, 1.0);
   const double stalled = past * past * (3 - 2 * past);
-  const double attached = clamp(linear, -s->max_lift, s->max_lift);
-  const double sine = sin(alpha);
+  const double attached = Clamp(linear, -_s->maxLift, _s->maxLift);
+  const double sine = sin(_alpha);
 
   Coefficients k;
   k.lift = (1 - stalled) * attached + stalled * plate;
-  k.drag = s->profile_drag * sqrt(50e3 / fmax(reynolds, 10e3)) + s->induced_factor * k.lift * k.lift + stalled * 1.8 * sine * sine;
+  k.drag = _s->profileDrag * sqrt(50e3 / fmax(_reynolds, 10e3)) + _s->inducedFactor * k.lift * k.lift + stalled * 1.8 * sine * sine;
   return k;
 }
 
-double aircraft_battery_left(const Aircraft* aircraft)
+double AircraftBatteryLeft(const Aircraft* _aircraft)
 {
-  return fmax(0, 1 - aircraft->state.energy_used / aircraft->config.battery_energy);
+  return fmax(0, 1 - _aircraft->state.energyUsed / _aircraft->config.batteryEnergy);
 }
 
 // The motor turns in proportion to the voltage. This is the typical discharge curve of a lithium
 // polymer cell: 4.2 V full, 3.8 V half full, 3.3 V empty.
-static double voltage(double left)
+static double Voltage(double _left)
 {
-  static const double curve[][2] = {{0, 3.3}, {0.1, 3.6}, {0.2, 3.7}, {0.5, 3.8}, {0.8, 4.0}, {1, 4.2}};
+  static const double CURVE[][2] = {{0, 3.3}, {0.1, 3.6}, {0.2, 3.7}, {0.5, 3.8}, {0.8, 4.0}, {1, 4.2}};
   int i = 1;
-  while (i < 5 && left > curve[i][0])
+  while (i < 5 && _left > CURVE[i][0])
     ++i;
-  const double share = (left - curve[i - 1][0]) / (curve[i][0] - curve[i - 1][0]);
-  return curve[i - 1][1] + share * (curve[i][1] - curve[i - 1][1]);
+  const double share = (_left - CURVE[i - 1][0]) / (CURVE[i][0] - CURVE[i - 1][0]);
+  return CURVE[i - 1][1] + share * (CURVE[i][1] - CURVE[i - 1][1]);
 }
 
-double aircraft_propeller_speed(double throttle, double battery_left)
+double AircraftPropellerSpeed(double _throttle, double _batteryLeft)
 {
-  if (battery_left <= 0)
+  if (_batteryLeft <= 0)
     return 0;
-  return clamp(throttle, 0, 1) * voltage(battery_left) / voltage(1);
+  return Clamp(_throttle, 0, 1) * Voltage(_batteryLeft) / Voltage(1);
 }
 
 // Thrust grows with the square of the propeller speed and falls as the blades run out of bite.
 // Turning too slowly for the airspeed, the propeller brakes. Stopped, it folds.
-double aircraft_thrust(const AircraftConfig* c, double propeller_speed, double airspeed)
+double AircraftThrust(const AircraftConfig* _c, double _propellerSpeed, double _airspeed)
 {
-  return c->static_thrust * propeller_speed * (propeller_speed - airspeed / c->zero_thrust_speed);
+  return _c->staticThrust * _propellerSpeed * (_propellerSpeed - _airspeed / _c->zeroThrustSpeed);
 }
 
-double aircraft_power(const AircraftConfig* c, double propeller_speed, double airspeed)
+double AircraftPower(const AircraftConfig* _c, double _propellerSpeed, double _airspeed)
 {
-  const double force = fmax(0, aircraft_thrust(c, propeller_speed, airspeed));
-  const double disc = SIM_PI / 4 * c->propeller_diameter * c->propeller_diameter;
-  const double half = airspeed / 2;
+  const double force = fmax(0, AircraftThrust(_c, _propellerSpeed, _airspeed));
+  const double disc = SIM_PI / 4 * _c->propellerDiameter * _c->propellerDiameter;
+  const double half = _airspeed / 2;
   const double wake = half + sqrt(half * half + force / (2 * SIM_AIR_DENSITY * disc));
-  return force * wake / c->drive_efficiency + c->avionics_power;
+  return force * wake / _c->driveEfficiency + _c->avionicsPower;
 }
 
-static Derivative derivative(const Aircraft* aircraft, const AircraftState* s, const Controls* controls, double propeller_speed, Vec3 wind)
+static Derivative ComputeDerivative(const Aircraft* _aircraft, const AircraftState* _s, const Controls* _controls, double _propellerSpeed,
+                                    Vec3 _wind)
 {
-  const AircraftConfig* c = &aircraft->config;
-  const Vec3 forward_axis = vec3(1, 0, 0);
-  const Vec3 air = quat_unrotate(s->attitude, vec3_sub(s->velocity, wind));
-  const double airspeed = vec3_norm(air);
-  const double elevator = clamp(controls->elevator, -c->max_deflection, c->max_deflection);
-  const double aileron = clamp(controls->aileron, -c->max_deflection, c->max_deflection);
-  const double rudder = clamp(controls->rudder, -c->max_deflection, c->max_deflection);
+  const AircraftConfig* c = &_aircraft->config;
+  const Vec3 forwardAxis = MakeVec3(1, 0, 0);
+  const Vec3 air = QuatUnrotate(_s->attitude, Vec3Sub(_s->velocity, _wind));
+  const double airspeed = Vec3Norm(air);
+  const double elevator = Clamp(_controls->elevator, -c->maxDeflection, c->maxDeflection);
+  const double aileron = Clamp(_controls->aileron, -c->maxDeflection, c->maxDeflection);
+  const double rudder = Clamp(_controls->rudder, -c->maxDeflection, c->maxDeflection);
 
-  const double thrust = aircraft_thrust(c, propeller_speed, air.x);
-  Vec3 force = vec3(thrust, 0, 0);
-  force = vec3_add(force, vec3_scale(air, -0.5 * SIM_AIR_DENSITY * airspeed * c->body_drag_area));
+  const double thrust = AircraftThrust(c, _propellerSpeed, air.x);
+  Vec3 force = MakeVec3(thrust, 0, 0);
+  force = Vec3Add(force, Vec3Scale(air, -0.5 * SIM_AIR_DENSITY * airspeed * c->bodyDragArea));
   // A shaft above the centre of gravity pushes the nose down. The propeller turns clockwise seen
   // from behind, so the glider wants to roll left.
-  const double torque = TORQUE_PER_THRUST * c->propeller_diameter * fmax(0, thrust);
-  Vec3 moment = vec3(-torque, -c->thrust_height * thrust, 0);
+  const double torque = TORQUE_PER_THRUST * c->propellerDiameter * fmax(0, thrust);
+  Vec3 moment = MakeVec3(-torque, -c->thrustHeight * thrust, 0);
 
   // Wing panels come first, so their mean lift gives the downwash at the tail.
-  double wing_lift = 0;
-  for (int i = 0; i < PANEL_COUNT; ++i)
+  double wingLift = 0;
+  for (int i = 0; i < PanelCount; ++i)
   {
-    const Panel* p = &aircraft->panels[i];
-    const Vec3 local = vec3_add(air, vec3_cross(s->rates, p->position));
-    const double forward = local.x, normal = vec3_dot(local, p->up);
-    const double speed_squared = forward * forward + normal * normal;
-    if (speed_squared < 1e-6)
+    const Panel* p = &_aircraft->panels[i];
+    const Vec3 local = Vec3Add(air, Vec3Cross(_s->rates, p->position));
+    const double forward = local.x, normal = Vec3Dot(local, p->up);
+    const double speedSquared = forward * forward + normal * normal;
+    if (speedSquared < 1e-6)
       continue;
-    const double speed = sqrt(speed_squared);
+    const double speed = sqrt(speedSquared);
 
     double alpha = atan2(-normal, forward) + p->incidence;
     // Ailerons span the outer half of each wing.
-    if (p->kind == PANEL_WING && i % WING_PANELS_PER_HALF >= WING_PANELS_PER_HALF / 2)
+    if (p->kind == PanelWing && i % WingPanelsPerHalf >= WingPanelsPerHalf / 2)
     {
-      alpha += (p->position.y < 0 ? 1 : -1) * c->aileron_effectiveness * aileron;
+      alpha += (p->position.y < 0 ? 1 : -1) * c->aileronEffectiveness * aileron;
     }
-    if (p->kind == PANEL_ELEVATOR)
+    if (p->kind == PanelElevator)
     {
-      const double downwash = 2 * wing_lift / (SIM_PI * c->span / c->chord);
-      alpha -= downwash + c->control_effectiveness * elevator;
+      const double downwash = 2 * wingLift / (SIM_PI * c->span / c->chord);
+      alpha -= downwash + c->controlEffectiveness * elevator;
     }
-    else if (p->kind == PANEL_RUDDER)
+    else if (p->kind == PanelRudder)
     {
       // Right rudder pushes the tail left, against the panel's "up" direction.
-      alpha -= c->control_effectiveness * rudder;
+      alpha -= c->controlEffectiveness * rudder;
     }
 
     const double reynolds = SIM_AIR_DENSITY * speed * p->chord / SIM_AIR_VISCOSITY;
-    const Coefficients k = coefficients(&p->section, alpha, reynolds);
-    if (p->kind == PANEL_WING)
-      wing_lift += k.lift / (2 * WING_PANELS_PER_HALF);
+    const Coefficients k = ComputeCoefficients(&p->section, alpha, reynolds);
+    if (p->kind == PanelWing)
+      wingLift += k.lift / (2 * WingPanelsPerHalf);
 
-    const double pressure = 0.5 * SIM_AIR_DENSITY * speed_squared * p->area;
-    const Vec3 along = vec3_add(vec3_scale(forward_axis, forward / speed), vec3_scale(p->up, normal / speed));
-    const Vec3 lift_direction = vec3_sub(vec3_scale(p->up, forward / speed), vec3_scale(forward_axis, normal / speed));
-    const Vec3 f = vec3_sub(vec3_scale(lift_direction, pressure * k.lift), vec3_scale(along, pressure * k.drag));
-    force = vec3_add(force, f);
-    moment = vec3_add(moment, vec3_cross(p->position, f));
+    const double pressure = 0.5 * SIM_AIR_DENSITY * speedSquared * p->area;
+    const Vec3 along = Vec3Add(Vec3Scale(forwardAxis, forward / speed), Vec3Scale(p->up, normal / speed));
+    const Vec3 liftDirection = Vec3Sub(Vec3Scale(p->up, forward / speed), Vec3Scale(forwardAxis, normal / speed));
+    const Vec3 f = Vec3Sub(Vec3Scale(liftDirection, pressure * k.lift), Vec3Scale(along, pressure * k.drag));
+    force = Vec3Add(force, f);
+    moment = Vec3Add(moment, Vec3Cross(p->position, f));
     // Nose-up axis of the panel: for a level wing this is body +y.
-    const Vec3 pitch_axis = vec3_cross(forward_axis, p->up);
-    const double pitching = pressure * p->chord * p->section.pitching_moment;
-    moment = vec3_add(moment, vec3_scale(pitch_axis, pitching));
+    const Vec3 pitchAxis = Vec3Cross(forwardAxis, p->up);
+    const double pitching = pressure * p->chord * p->section.pitchingMoment;
+    moment = Vec3Add(moment, Vec3Scale(pitchAxis, pitching));
   }
 
-  const Vec3 inertia = c->inertia, w = s->rates;
-  const Vec3 momentum = vec3(inertia.x * w.x, inertia.y * w.y, inertia.z * w.z);
-  const Vec3 net = vec3_sub(moment, vec3_cross(w, momentum));
-  const Quat q = s->attitude;
+  const Vec3 inertia = c->inertia, w = _s->rates;
+  const Vec3 momentum = MakeVec3(inertia.x * w.x, inertia.y * w.y, inertia.z * w.z);
+  const Vec3 net = Vec3Sub(moment, Vec3Cross(w, momentum));
+  const Quat q = _s->attitude;
 
   Derivative d;
-  d.velocity = s->velocity;
-  d.acceleration = vec3_add(vec3_scale(quat_rotate(q, force), 1 / c->mass), vec3(0, 0, SIM_GRAVITY));
-  d.angular_acceleration = vec3(net.x / inertia.x, net.y / inertia.y, net.z / inertia.z);
-  d.attitude_rate.w = 0.5 * (-q.x * w.x - q.y * w.y - q.z * w.z);
-  d.attitude_rate.x = 0.5 * (q.w * w.x + q.y * w.z - q.z * w.y);
-  d.attitude_rate.y = 0.5 * (q.w * w.y - q.x * w.z + q.z * w.x);
-  d.attitude_rate.z = 0.5 * (q.w * w.z + q.x * w.y - q.y * w.x);
+  d.velocity = _s->velocity;
+  d.acceleration = Vec3Add(Vec3Scale(QuatRotate(q, force), 1 / c->mass), MakeVec3(0, 0, SIM_GRAVITY));
+  d.angularAcceleration = MakeVec3(net.x / inertia.x, net.y / inertia.y, net.z / inertia.z);
+  d.attitudeRate.w = 0.5 * (-q.x * w.x - q.y * w.y - q.z * w.z);
+  d.attitudeRate.x = 0.5 * (q.w * w.x + q.y * w.z - q.z * w.y);
+  d.attitudeRate.y = 0.5 * (q.w * w.y - q.x * w.z + q.z * w.x);
+  d.attitudeRate.z = 0.5 * (q.w * w.z + q.x * w.y - q.y * w.x);
   return d;
 }
 
-static AircraftState advance(AircraftState s, const Derivative* d, double h)
+static AircraftState Advance(AircraftState _s, const Derivative* _d, double _h)
 {
-  s.position = vec3_add(s.position, vec3_scale(d->velocity, h));
-  s.velocity = vec3_add(s.velocity, vec3_scale(d->acceleration, h));
-  s.rates = vec3_add(s.rates, vec3_scale(d->angular_acceleration, h));
-  s.attitude.w += d->attitude_rate.w * h;
-  s.attitude.x += d->attitude_rate.x * h;
-  s.attitude.y += d->attitude_rate.y * h;
-  s.attitude.z += d->attitude_rate.z * h;
-  return s;
+  _s.position = Vec3Add(_s.position, Vec3Scale(_d->velocity, _h));
+  _s.velocity = Vec3Add(_s.velocity, Vec3Scale(_d->acceleration, _h));
+  _s.rates = Vec3Add(_s.rates, Vec3Scale(_d->angularAcceleration, _h));
+  _s.attitude.w += _d->attitudeRate.w * _h;
+  _s.attitude.x += _d->attitudeRate.x * _h;
+  _s.attitude.y += _d->attitudeRate.y * _h;
+  _s.attitude.z += _d->attitudeRate.z * _h;
+  return _s;
 }
 
-void aircraft_step(Aircraft* aircraft, const Controls* controls, Vec3 wind, double dt)
+void AircraftStep(Aircraft* _aircraft, const Controls* _controls, Vec3 _wind, double _dt)
 {
   // Classic fourth-order Runge-Kutta.
-  const AircraftState start = aircraft->state;
-  const double propeller_speed = aircraft_propeller_speed(controls->throttle, aircraft_battery_left(aircraft));
-  const Derivative k1 = derivative(aircraft, &start, controls, propeller_speed, wind);
-  const AircraftState s2 = advance(start, &k1, dt / 2);
-  const Derivative k2 = derivative(aircraft, &s2, controls, propeller_speed, wind);
-  const AircraftState s3 = advance(start, &k2, dt / 2);
-  const Derivative k3 = derivative(aircraft, &s3, controls, propeller_speed, wind);
-  const AircraftState s4 = advance(start, &k3, dt);
-  const Derivative k4 = derivative(aircraft, &s4, controls, propeller_speed, wind);
+  const AircraftState start = _aircraft->state;
+  const double propellerSpeed = AircraftPropellerSpeed(_controls->throttle, AircraftBatteryLeft(_aircraft));
+  const Derivative k1 = ComputeDerivative(_aircraft, &start, _controls, propellerSpeed, _wind);
+  const AircraftState s2 = Advance(start, &k1, _dt / 2);
+  const Derivative k2 = ComputeDerivative(_aircraft, &s2, _controls, propellerSpeed, _wind);
+  const AircraftState s3 = Advance(start, &k2, _dt / 2);
+  const Derivative k3 = ComputeDerivative(_aircraft, &s3, _controls, propellerSpeed, _wind);
+  const AircraftState s4 = Advance(start, &k3, _dt);
+  const Derivative k4 = ComputeDerivative(_aircraft, &s4, _controls, propellerSpeed, _wind);
 
-  AircraftState next = advance(start, &k1, dt / 6);
-  next = advance(next, &k2, dt / 3);
-  next = advance(next, &k3, dt / 3);
-  next = advance(next, &k4, dt / 6);
-  next.attitude = quat_normalize(next.attitude);
+  AircraftState next = Advance(start, &k1, _dt / 6);
+  next = Advance(next, &k2, _dt / 3);
+  next = Advance(next, &k3, _dt / 3);
+  next = Advance(next, &k4, _dt / 6);
+  next.attitude = QuatNormalize(next.attitude);
 
-  const double airspeed = vec3_norm(vec3_sub(start.velocity, wind));
-  next.energy_used += aircraft_power(&aircraft->config, propeller_speed, airspeed) * dt;
-  aircraft->state = next;
+  const double airspeed = Vec3Norm(Vec3Sub(start.velocity, _wind));
+  next.energyUsed += AircraftPower(&_aircraft->config, propellerSpeed, airspeed) * _dt;
+  _aircraft->state = next;
 }

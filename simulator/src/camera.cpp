@@ -17,14 +17,14 @@ struct View
 {
   Vec3 forward, right, down;
   explicit View(Quat attitude)
-    : forward(quat_rotate(attitude, vec3(1, 0, 0))),
-      right(quat_rotate(attitude, vec3(0, 1, 0))),
-      down(quat_rotate(attitude, vec3(0, 0, 1)))
+    : forward(QuatRotate(attitude, MakeVec3(1, 0, 0))),
+      right(QuatRotate(attitude, MakeVec3(0, 1, 0))),
+      down(QuatRotate(attitude, MakeVec3(0, 0, 1)))
   {
   }
   Vec3 at(double across, double below) const
   {
-    return vec3_add(forward, vec3_add(vec3_scale(right, across), vec3_scale(down, below)));
+    return Vec3Add(forward, Vec3Add(Vec3Scale(right, across), Vec3Scale(down, below)));
   }
 };
 
@@ -44,8 +44,8 @@ void ForwardCamera::restart()
 bool ForwardCamera::recognises(double width, double range, double normal_width, double sight, const Memory& memory, bool& overlooked)
 {
   const double fade = std::exp(-1 / quality_.pictures / kMemory);
-  const double pixels = kNetworkPixels / (2 * std::tan(deg_to_rad(quality_.view / 2))) * width / range;
-  const double needed = kNetworkPixels / (2 * std::tan(deg_to_rad(63.0 / 2))) * normal_width / sight * memory.luck;
+  const double pixels = kNetworkPixels / (2 * std::tan(DegToRad(quality_.view / 2))) * width / range;
+  const double needed = kNetworkPixels / (2 * std::tan(DegToRad(63.0 / 2))) * normal_width / sight * memory.luck;
   // Something that fills much of the picture is seldom overlooked.
   if (noise_.uniform(0, 1) > fade)
     overlooked = noise_.uniform(0, 1) < quality_.missed * std::min(1.0, needed / pixels);
@@ -58,8 +58,8 @@ void ForwardCamera::draw_obstacle(const AircraftState& state, const Obstacle& o,
   memory.shift_across = fade * memory.shift_across + noise_(0.7 * quality_.edge * kick);
   memory.shift_down = fade * memory.shift_down + noise_(0.7 * quality_.edge * kick);
 
-  const double tangent = std::tan(deg_to_rad(quality_.view / 2));
-  const Vec3 eye = vec3_add(state.position, quat_rotate(state.attitude, vec3(kNose, 0, 0)));
+  const double tangent = std::tan(DegToRad(quality_.view / 2));
+  const Vec3 eye = Vec3Add(state.position, QuatRotate(state.attitude, MakeVec3(kNose, 0, 0)));
   const double range = std::hypot(o.north - eye.x, o.east - eye.y);
   if (range > 150 || range < o.radius)
     return;
@@ -89,15 +89,15 @@ void ForwardCamera::draw_obstacle(const AircraftState& state, const Obstacle& o,
     {
       for (const double e : {-corner, corner})
       {
-        const Vec3 body = quat_unrotate(state.attitude, vec3_sub(vec3(o.north + n, o.east + e, -up), eye));
+        const Vec3 body = QuatUnrotate(state.attitude, Vec3Sub(MakeVec3(o.north + n, o.east + e, -up), eye));
         if (body.x < 0.5)
         {
           behind = true;
           continue;
         }
         ahead = true;
-        const int column = static_cast<int>(clamp((body.y / body.x / tangent + 1) / 2 * kSize, -10, kSize + 10));
-        const int row = static_cast<int>(clamp((body.z / body.x / (tangent * kAspect) + 1) / 2 * kSize, -10, kSize + 10));
+        const int column = static_cast<int>(Clamp((body.y / body.x / tangent + 1) / 2 * kSize, -10, kSize + 10));
+        const int row = static_cast<int>(Clamp((body.z / body.x / (tangent * kAspect) + 1) / 2 * kSize, -10, kSize + 10));
         left = std::min(left, column), right = std::max(right, column);
         top = std::min(top, row), bottom = std::max(bottom, row);
       }
@@ -125,7 +125,7 @@ void ForwardCamera::draw_obstacle(const AircraftState& state, const Obstacle& o,
 
 void ForwardCamera::draw(const AircraftState& state, const std::vector<Obstacle>& obstacles, std::uint32_t now_ms)
 {
-  const double tangent = std::tan(deg_to_rad(quality_.view / 2));
+  const double tangent = std::tan(DegToRad(quality_.view / 2));
   const View view(state.attitude);
   for (int row = 0; row < kSize; ++row)
   {
@@ -180,7 +180,7 @@ void ForwardCamera::step(const AircraftState& state, const std::vector<Obstacle>
     {
       draw(state, obstacles, now_ms);
     }
-    const float tangent = static_cast<float>(std::tan(deg_to_rad(quality_.view / 2)));
+    const float tangent = static_cast<float>(std::tan(DegToRad(quality_.view / 2)));
     const ClassPicture picture{picture_.data(), kSize, kSize, tangent, tangent * static_cast<float>(kAspect)};
     // The flight computer knows its height above the start, and assumes that the field is flat.
     const float height = estimator_height(&e) + static_cast<float>(kHandAboveGround + quality_.ground_error);

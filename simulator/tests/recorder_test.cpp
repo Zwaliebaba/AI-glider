@@ -96,8 +96,8 @@ int main()
   while (f.height() < 20 && f.phase() == Phase::Flying)
   {
     const AircraftState& s = f.aircraft().state;
-    c[YAW] = clamp(-0.4 * quat_yaw(s.attitude) - 0.5 * quat_roll(s.attitude), -0.4, 0.4);
-    c[PITCH] = clamp(quat_pitch(s.attitude) - 0.15 + 0.1 * s.rates.y, -0.5, 0.5);
+    c[YAW] = Clamp(-0.4 * QuatYaw(s.attitude) - 0.5 * QuatRoll(s.attitude), -0.4, 0.4);
+    c[PITCH] = Clamp(QuatPitch(s.attitude) - 0.15 + 0.1 * s.rates.y, -0.5, 0.5);
     f.set_channels(c);
     advance(f, recorder, 1.0 / 60);
   }
