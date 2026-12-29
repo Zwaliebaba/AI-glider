@@ -1,4 +1,4 @@
-add_library(supervisor_logic src/crsf.c src/supervisor.c)
+add_library(supervisor_logic src/crsf.c src/supervisor.c src/telemetry.c)
 target_include_directories(supervisor_logic PUBLIC include)
 target_link_libraries(supervisor_logic PRIVATE glider_warnings)
 
@@ -8,4 +8,7 @@ else()
   add_executable(supervisor_test tests/supervisor_test.c)
   target_link_libraries(supervisor_test PRIVATE supervisor_logic glider_warnings)
   add_test(NAME supervisor_test COMMAND supervisor_test)
+  add_executable(telemetry_test tests/telemetry_test.c)
+  target_link_libraries(telemetry_test PRIVATE supervisor_logic glider_warnings)
+  add_test(NAME telemetry_test COMMAND telemetry_test)
 endif()

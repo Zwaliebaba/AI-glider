@@ -70,6 +70,19 @@ bool CrsfParserFeed(CrsfParser* _parser, uint8_t _byte, CrsfFrame* _frame)
   }
 }
 
+size_t CrsfEncodeFrame(const CrsfFrame* _frame, uint8_t _out[CrsfMaxFrame])
+{
+  const size_t length = _frame->size + 2u;
+  if (length > LengthMax)
+    return 0;
+  _out[0] = CrsfSync;
+  _out[1] = (uint8_t)length;
+  _out[2] = _frame->type;
+  memcpy(_out + 3, _frame->payload, _frame->size);
+  _out[length + 1] = Crc8(_out + 2, length - 1);
+  return length + 2;
+}
+
 bool CrsfDecodeChannels(const CrsfFrame* _frame, uint16_t _raw[CrsfChannels])
 {
   if (_frame->type != CrsfTypeChannels || _frame->size != ChannelsPayload)

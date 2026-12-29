@@ -13,9 +13,11 @@ extern "C"
 {
 #include "sim/aircraft.h"
 #include "supervisor/supervisor.h"
+#include "supervisor/telemetry.h"
 }
 
 #include "camera.h"
+#include "pilot_screen.h"
 #include "sensors.h"
 
 // Transmitter channels from -1 to 1, in the order the supervisor expects.
@@ -205,6 +207,11 @@ public:
   {
     return output_;
   }
+  // What the pilot reads on the transmitter.
+  const PilotScreen& screen() const
+  {
+    return screen_;
+  }
   const Autopilot& autopilot() const
   {
     return autopilot_;
@@ -235,6 +242,8 @@ private:
   Supervisor supervisor_{};
   SupervisorOutput output_{};
   CrsfParser autopilot_parser_{};
+  Telemetry telemetry_{};
+  PilotScreen screen_;
   Autopilot autopilot_{};
   Sensors sensors_;
   ForwardCamera camera_;

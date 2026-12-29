@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "supervisor/telemetry.h"
+
 // Pilot channels in the supervisor's status frame, then its own status.
 enum
 {
@@ -509,6 +511,42 @@ static uint16_t surface_raw(float value)
   return CrsfUsToRaw((uint16_t)(1500.5f + 500 * value));
 }
 
+static ReportedTask reported_task(AutopilotTask task)
+{
+  switch (task)
+  {
+  case TASK_HOLD:
+    return ReportedHold;
+  case TASK_ROUTE:
+    return ReportedRoute;
+  case TASK_HOME:
+    return ReportedHome;
+  case TASK_TURN_BACK:
+    return ReportedTurnBack;
+  case TASK_NO_POSITION:
+    return ReportedNoPosition;
+  case TASK_DESCEND:
+    return ReportedDescend;
+  }
+  return ReportedNothing;
+}
+
+// What the pilot sees on the transmitter. An estimate that is too poor to fly on is not shown.
+static FlightReport report(const Autopilot* a)
+{
+  const Estimator* e = &a->estimator;
+  FlightReport r = {.task = reported_task(a->task)};
+  r.cellKnown = a->cell_voltage > 0;
+  r.cellMv = (int32_t)(limit(a->cell_voltage, 0, 100) * 1000 + 0.5f);
+  r.heightKnown = r.airspeedKnown = estimator_healthy(e);
+  if (r.heightKnown)
+  {
+    r.heightDm = (int32_t)(limit(estimator_height(e), -1000, 1000) * 10);
+    r.airspeedDms = (int32_t)(limit(estimator_airspeed_now(e), 0, 1000) * 10 + 0.5f);
+  }
+  return r;
+}
+
 void autopilot_frame(Autopilot* a, uint8_t out[CrsfChannelsFrame])
 {
   uint16_t raw[CrsfChannels];
@@ -518,6 +556,8 @@ void autopilot_frame(Autopilot* a, uint8_t out[CrsfChannelsFrame])
   raw[1] = surface_raw(a->output.aileron);
   raw[2] = surface_raw(-a->output.elevator); // longer pulses lower the nose
   raw[3] = surface_raw(a->output.rudder);
+  const FlightReport for_pilot = report(a);
+  TelemetryPackReport(&for_pilot, raw);
   raw[14] = CrsfUsToRaw(a->status == AUTOPILOT_READY ? 2000 : 1000);
   a->counter = (uint16_t)((a->counter + 1u) & CrsfRawMax);
   raw[15] = a->counter;

@@ -1,4 +1,4 @@
-add_library(glider_flight STATIC src/camera.cpp src/flight.cpp src/obstacle.cpp src/recorder.cpp src/sensors.cpp)
+add_library(glider_flight STATIC src/camera.cpp src/flight.cpp src/obstacle.cpp src/pilot_screen.cpp src/recorder.cpp src/sensors.cpp)
 target_include_directories(glider_flight PUBLIC src)
 if(MSVC)
   # Its replacements for functions such as localtime do not exist elsewhere.
@@ -17,6 +17,10 @@ add_test(NAME autopilot_test COMMAND autopilot_test)
 add_executable(recorder_test tests/recorder_test.cpp)
 target_link_libraries(recorder_test PRIVATE glider_flight glider_warnings)
 add_test(NAME recorder_test COMMAND recorder_test)
+
+add_executable(screen_test tests/screen_test.cpp)
+target_link_libraries(screen_test PRIVATE glider_flight glider_warnings)
+add_test(NAME screen_test COMMAND screen_test)
 
 add_executable(mission_test tests/mission_test.cpp)
 target_link_libraries(mission_test PRIVATE glider_flight glider_warnings)
