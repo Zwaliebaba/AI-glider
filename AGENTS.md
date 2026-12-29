@@ -2,7 +2,7 @@
 
 Rules for everyone who changes this repository, people and AI agents alike. What the glider is and why it is built this way is in the [README](README.md) and in [`Design/`](Design/).
 
-**The C and C++ code follows the layout rules below. Only `sim/` and `supervisor/` follow the naming rules yet;** the other folders still have their old names. Python follows neither its layout nor its line length yet. Until a file is converted:
+**The C and C++ code follows the layout rules below. The naming rules hold in `sim/`, `supervisor/` and `flight/`;** the other folders still have their old names. Python follows neither its layout nor its line length yet. Until a file is converted:
 
 - A new file follows them.
 - In an existing file, use the names and, in Python, the layout of the code around your change. Do not rename along the way.
@@ -59,7 +59,7 @@ Before you choose a name, check three things that clang-tidy does not report:
 - **Formatting never reorders includes.** `windows.h` comes before the other Windows headers.
 - **Line endings** are in [`.gitattributes`](.gitattributes). Git stores LF. Your working folder gets CRLF for C and C++, and LF for Python, shell scripts, YAML and Markdown.
 - C headers use an include guard, C++ headers `#pragma once`.
-- State the unit of a physical value in its comment: `float cruise_speed;  // m/s`.
+- State the unit of a physical value in its comment: `float cruiseSpeed;  // m/s`.
 
 ## Build and test
 
