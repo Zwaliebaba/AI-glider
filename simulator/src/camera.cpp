@@ -65,7 +65,7 @@ void ForwardCamera::draw_obstacle(const AircraftState &state, const Obstacle &o,
     // Only the part of the picture around it has to be drawn.
     const double corner = std::hypot(1.5, 1.0) * o.radius;
     int left = kSize, right = -1, top = kSize, bottom = -1;
-    bool behind = false;
+    bool ahead = false, behind = false;
     for (const double up : {-1.0, o.height + 1}) {
         for (const double n : {-corner, corner}) {
             for (const double e : {-corner, corner}) {
@@ -74,6 +74,7 @@ void ForwardCamera::draw_obstacle(const AircraftState &state, const Obstacle &o,
                     behind = true;
                     continue;
                 }
+                ahead = true;
                 const int column = static_cast<int>(clamp((body.y / body.x / tangent + 1) / 2 * kSize, -10, kSize + 10));
                 const int row = static_cast<int>(clamp((body.z / body.x / (tangent * kAspect) + 1) / 2 * kSize, -10, kSize + 10));
                 left = std::min(left, column), right = std::max(right, column);
@@ -81,14 +82,16 @@ void ForwardCamera::draw_obstacle(const AircraftState &state, const Obstacle &o,
             }
         }
     }
-    if (right < 0 && !behind) return;
+    if (!ahead || (right < 0 && !behind)) return;
     const View view(state.attitude);
     if (behind) left = top = 0, right = bottom = kSize - 1;
     for (int row = std::max(0, top - 3); row <= std::min(kSize - 1, bottom + 3); ++row) {
         for (int column = std::max(0, left - 3); column <= std::min(kSize - 1, right + 3); ++column) {
+            std::uint8_t &part = picture_[static_cast<std::size_t>(row * kSize + column)];
+            if (part == CLASS_OBSTACLE) continue;
             const double across = (2 * (column + 0.5 - memory.shift_across - ragged_[static_cast<std::size_t>(row)]) / kSize - 1) * tangent;
             const double down = (2 * (row + 0.5 - memory.shift_down - ragged_[static_cast<std::size_t>(column)]) / kSize - 1) * tangent * kAspect;
-            if (seen(view.at(across, down))) picture_[static_cast<std::size_t>(row * kSize + column)] = CLASS_OBSTACLE;
+            if (seen(view.at(across, down))) part = CLASS_OBSTACLE;
         }
     }
 }
