@@ -14,8 +14,8 @@
 
 enum
 {
-  SCAN_SECTORS = 40,
-  MAP_CELLS = 72
+  ScanSectors = 40,
+  MapCells = 72
 };
 
 #define SCAN_RANGE 60.0f // m, the camera does not look for anything further away
@@ -27,45 +27,45 @@ enum
 
 typedef enum
 {
-  SECTOR_UNKNOWN, // outside the picture
-  SECTOR_FREE,    // nothing as high as the glider within the scan range
-  SECTOR_BLOCKED
+  SectorUnknown, // outside the picture
+  SectorFree,    // nothing as high as the glider within the scan range
+  SectorBlocked
 } SectorState;
 
 typedef struct
 {
   uint8_t state;  // SectorState
   float from, to; // m, the obstacle starts somewhere between these
-  bool foot_seen; // otherwise its foot is below the picture, and it may be even closer
+  bool footSeen;  // otherwise its foot is below the picture, and it may be even closer
 } Sector;
 
 // What the vision computer sends for each picture. The sectors run from left to right.
 typedef struct
 {
-  uint32_t taken_ms;
-  bool can_see;                      // false in fog, dusk or low sun
-  GroundPoint at;                    // where the glider was
-  float first_bearing, sector_width; // rad; the bearing is the left edge of the first sector
-  Sector sector[SCAN_SECTORS];
+  uint32_t takenMs;
+  bool canSee;                     // false in fog, dusk or low sun
+  GroundPoint at;                  // where the glider was
+  float firstBearing, sectorWidth; // rad; the bearing is the left edge of the first sector
+  Sector sector[ScanSectors];
 } ObstacleScan;
 
 typedef struct
 {
-  int8_t cell[MAP_CELLS][MAP_CELLS]; // above zero: probably an obstacle, below zero: probably free
-  int north, east;                   // lowest cell inside the map, counted from the starting point
+  int8_t cell[MapCells][MapCells]; // above zero: probably an obstacle, below zero: probably free
+  int north, east;                 // lowest cell inside the map, counted from the starting point
   bool started;
-  uint32_t seen_ms; // when the last useful picture was taken
+  uint32_t seenMs; // when the last useful picture was taken
 } ObstacleMap;
 
-void obstacles_init(ObstacleMap* map);
-void obstacles_scan(ObstacleMap* map, const ObstacleScan* scan);
+void ObstaclesInit(ObstacleMap* _map);
+void ObstaclesScan(ObstacleMap* _map, const ObstacleScan* _scan);
 
 // Whether the camera has ever worked, and whether it has during the last second.
-bool obstacles_camera(const ObstacleMap* map);
-bool obstacles_can_see(const ObstacleMap* map, uint32_t now_ms);
+bool ObstaclesCamera(const ObstacleMap* _map);
+bool ObstaclesCanSee(const ObstacleMap* _map, uint32_t _nowMs);
 
 // Metres from this point to the nearest obstacle, or a large number.
-float obstacles_room(const ObstacleMap* map, GroundPoint at);
+float ObstaclesRoom(const ObstacleMap* _map, GroundPoint _at);
 
 // The path the autopilot would fly without obstacles.
 typedef struct
@@ -78,15 +78,15 @@ typedef struct
 
 typedef struct
 {
-  bool needed;     // the wanted path is blocked
-  float bank;      // rad, what to fly instead
-  float free_time; // s until the chosen path comes too close to an obstacle
-  float seen_time; // s until it leaves the part that the camera has seen
+  bool needed;    // the wanted path is blocked
+  float bank;     // rad, what to fly instead
+  float freeTime; // s until the chosen path comes too close to an obstacle
+  float seenTime; // s until it leaves the part that the camera has seen
 } Detour;
 
 // The mission may be null. Its border counts as an obstacle, but trees count for more. Before is the
 // answer of the previous call.
-Detour obstacles_detour(const ObstacleMap* map, const Mission* mission, const Estimator* e, const ControlConfig* config,
-                        const WantedPath* wanted, const Detour* before);
+Detour ObstaclesDetour(const ObstacleMap* _map, const Mission* _mission, const Estimator* _e, const ControlConfig* _config,
+                       const WantedPath* _wanted, const Detour* _before);
 
 #endif

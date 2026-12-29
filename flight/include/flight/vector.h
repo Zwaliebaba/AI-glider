@@ -26,90 +26,92 @@ typedef struct
   float m[3][3];
 } Mat3f;
 
-static inline float radians(float degrees)
+static inline float Radians(float _degrees)
 {
-  return degrees * (FLIGHT_PI / 180.0f);
+  return _degrees * (FLIGHT_PI / 180.0f);
 }
-static inline float degrees(float radian)
+static inline float Degrees(float _radian)
 {
-  return radian * (180.0f / FLIGHT_PI);
+  return _radian * (180.0f / FLIGHT_PI);
 }
 
-static inline float limit(float value, float low, float high)
+static inline float Limit(float _value, float _low, float _high)
 {
-  return value < low ? low : value > high ? high : value;
+  return _value < _low ? _low : _value > _high ? _high : _value;
 }
 
 // The same angle between -pi and pi.
-static inline float wrap_angle(float angle)
+static inline float WrapAngle(float _angle)
 {
-  while (angle > FLIGHT_PI)
-    angle -= 2 * FLIGHT_PI;
-  while (angle < -FLIGHT_PI)
-    angle += 2 * FLIGHT_PI;
-  return angle;
+  while (_angle > FLIGHT_PI)
+    _angle -= 2 * FLIGHT_PI;
+  while (_angle < -FLIGHT_PI)
+    _angle += 2 * FLIGHT_PI;
+  return _angle;
 }
 
-static inline Vec3f vec3f(float x, float y, float z)
+static inline Vec3f MakeVec3f(float _x, float _y, float _z)
 {
-  const Vec3f v = {x, y, z};
+  const Vec3f v = {_x, _y, _z};
   return v;
 }
-static inline Vec3f vec3f_add(Vec3f a, Vec3f b)
+static inline Vec3f Vec3fAdd(Vec3f _a, Vec3f _b)
 {
-  return vec3f(a.x + b.x, a.y + b.y, a.z + b.z);
+  return MakeVec3f(_a.x + _b.x, _a.y + _b.y, _a.z + _b.z);
 }
-static inline Vec3f vec3f_sub(Vec3f a, Vec3f b)
+static inline Vec3f Vec3fSub(Vec3f _a, Vec3f _b)
 {
-  return vec3f(a.x - b.x, a.y - b.y, a.z - b.z);
+  return MakeVec3f(_a.x - _b.x, _a.y - _b.y, _a.z - _b.z);
 }
-static inline Vec3f vec3f_scale(Vec3f a, float s)
+static inline Vec3f Vec3fScale(Vec3f _a, float _s)
 {
-  return vec3f(a.x * s, a.y * s, a.z * s);
+  return MakeVec3f(_a.x * _s, _a.y * _s, _a.z * _s);
 }
-static inline float vec3f_norm(Vec3f a)
+static inline float Vec3fNorm(Vec3f _a)
 {
-  return sqrtf(a.x * a.x + a.y * a.y + a.z * a.z);
+  return sqrtf(_a.x * _a.x + _a.y * _a.y + _a.z * _a.z);
 }
 
-static inline Quatf quatf_from_euler(float roll, float pitch, float yaw)
+static inline Quatf QuatfFromEuler(float _roll, float _pitch, float _yaw)
 {
-  const float cr = cosf(roll / 2), sr = sinf(roll / 2);
-  const float cp = cosf(pitch / 2), sp = sinf(pitch / 2);
-  const float cy = cosf(yaw / 2), sy = sinf(yaw / 2);
+  const float cr = cosf(_roll / 2), sr = sinf(_roll / 2);
+  const float cp = cosf(_pitch / 2), sp = sinf(_pitch / 2);
+  const float cy = cosf(_yaw / 2), sy = sinf(_yaw / 2);
   const Quatf q = {cr * cp * cy + sr * sp * sy, sr * cp * cy - cr * sp * sy, cr * sp * cy + sr * cp * sy, cr * cp * sy - sr * sp * cy};
   return q;
 }
 
 // Turns q by a small rotation, given as an angle vector in body axes.
-static inline Quatf quatf_turn(Quatf q, Vec3f angle)
+static inline Quatf QuatfTurn(Quatf _q, Vec3f _angle)
 {
-  const float x = angle.x / 2, y = angle.y / 2, z = angle.z / 2;
-  const Quatf r = {q.w - q.x * x - q.y * y - q.z * z, q.x + q.w * x + q.y * z - q.z * y, q.y + q.w * y - q.x * z + q.z * x,
-                   q.z + q.w * z + q.x * y - q.y * x};
+  const float x = _angle.x / 2, y = _angle.y / 2, z = _angle.z / 2;
+  const Quatf r = {_q.w - _q.x * x - _q.y * y - _q.z * z, _q.x + _q.w * x + _q.y * z - _q.z * y, _q.y + _q.w * y - _q.x * z + _q.z * x,
+                   _q.z + _q.w * z + _q.x * y - _q.y * x};
   const float n = sqrtf(r.w * r.w + r.x * r.x + r.y * r.y + r.z * r.z);
   const Quatf unit = {r.w / n, r.x / n, r.y / n, r.z / n};
   return unit;
 }
 
-static inline Mat3f quatf_matrix(Quatf q)
+static inline Mat3f QuatfMatrix(Quatf _q)
 {
-  const Mat3f r = {{{1 - 2 * (q.y * q.y + q.z * q.z), 2 * (q.x * q.y - q.w * q.z), 2 * (q.x * q.z + q.w * q.y)},
-                    {2 * (q.x * q.y + q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z), 2 * (q.y * q.z - q.w * q.x)},
-                    {2 * (q.x * q.z - q.w * q.y), 2 * (q.y * q.z + q.w * q.x), 1 - 2 * (q.x * q.x + q.y * q.y)}}};
+  const Mat3f r = {{{1 - 2 * (_q.y * _q.y + _q.z * _q.z), 2 * (_q.x * _q.y - _q.w * _q.z), 2 * (_q.x * _q.z + _q.w * _q.y)},
+                    {2 * (_q.x * _q.y + _q.w * _q.z), 1 - 2 * (_q.x * _q.x + _q.z * _q.z), 2 * (_q.y * _q.z - _q.w * _q.x)},
+                    {2 * (_q.x * _q.z - _q.w * _q.y), 2 * (_q.y * _q.z + _q.w * _q.x), 1 - 2 * (_q.x * _q.x + _q.y * _q.y)}}};
   return r;
 }
 
-static inline Vec3f to_earth(const Mat3f* r, Vec3f b)
+static inline Vec3f ToEarth(const Mat3f* _r, Vec3f _b)
 {
-  return vec3f(r->m[0][0] * b.x + r->m[0][1] * b.y + r->m[0][2] * b.z, r->m[1][0] * b.x + r->m[1][1] * b.y + r->m[1][2] * b.z,
-               r->m[2][0] * b.x + r->m[2][1] * b.y + r->m[2][2] * b.z);
+  return MakeVec3f(_r->m[0][0] * _b.x + _r->m[0][1] * _b.y + _r->m[0][2] * _b.z,
+                   _r->m[1][0] * _b.x + _r->m[1][1] * _b.y + _r->m[1][2] * _b.z,
+                   _r->m[2][0] * _b.x + _r->m[2][1] * _b.y + _r->m[2][2] * _b.z);
 }
 
-static inline Vec3f to_body(const Mat3f* r, Vec3f e)
+static inline Vec3f ToBody(const Mat3f* _r, Vec3f _e)
 {
-  return vec3f(r->m[0][0] * e.x + r->m[1][0] * e.y + r->m[2][0] * e.z, r->m[0][1] * e.x + r->m[1][1] * e.y + r->m[2][1] * e.z,
-               r->m[0][2] * e.x + r->m[1][2] * e.y + r->m[2][2] * e.z);
+  return MakeVec3f(_r->m[0][0] * _e.x + _r->m[1][0] * _e.y + _r->m[2][0] * _e.z,
+                   _r->m[0][1] * _e.x + _r->m[1][1] * _e.y + _r->m[2][1] * _e.z,
+                   _r->m[0][2] * _e.x + _r->m[1][2] * _e.y + _r->m[2][2] * _e.z);
 }
 
 #endif

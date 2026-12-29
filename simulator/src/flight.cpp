@@ -52,9 +52,9 @@ Mission example_mission()
   Mission m{};
   const Waypoint route[] = {{{115, -80}, 35}, {{120, 60}, 45}, {{40, 80}, 40}, {{-15, -70}, 30}};
   const GroundPoint area[] = {{170, -130}, {170, 130}, {-70, 130}, {-70, -130}};
-  m.route_count = static_cast<int>(std::size(route));
+  m.routeCount = static_cast<int>(std::size(route));
   std::copy(std::begin(route), std::end(route), m.route);
-  m.area_count = static_cast<int>(std::size(area));
+  m.areaCount = static_cast<int>(std::size(area));
   std::copy(std::begin(area), std::end(area), m.area);
   m.home = {{50, 0}, 30};
   return m;
@@ -63,7 +63,7 @@ Mission example_mission()
 Mission low_mission()
 {
   Mission m = example_mission();
-  for (int i = 0; i < m.route_count; ++i)
+  for (int i = 0; i < m.routeCount; ++i)
     m.route[i].height = 12;
   return m;
 }
@@ -98,10 +98,10 @@ void Flight::reset()
   const SupervisorConfig supervisor = supervisor_.config;
   SupervisorInit(&supervisor_, &supervisor, now_ms_);
   CrsfParserInit(&autopilot_parser_);
-  const ControlConfig control = airframe_ == Airframe::Span50 ? control_50cm_config() : control_easystar_config();
-  autopilot_init(&autopilot_, &control);
+  const ControlConfig control = airframe_ == Airframe::Span50 ? Control50cmConfig() : ControlEasystarConfig();
+  AutopilotInit(&autopilot_, &control);
   if (has_mission_)
-    autopilot_set_mission(&autopilot_, &mission_);
+    AutopilotSetMission(&autopilot_, &mission_);
   sensors_.set_fault(Fault::None);
   camera_.restart();
   phase_ = Phase::Ready;
@@ -112,7 +112,7 @@ void Flight::reset()
 
 bool Flight::set_mission(const Mission& mission)
 {
-  if (!autopilot_set_mission(&autopilot_, &mission))
+  if (!AutopilotSetMission(&autopilot_, &mission))
     return false;
   mission_ = mission;
   has_mission_ = true;
@@ -241,12 +241,12 @@ void Flight::step_autopilot_link()
   {
     SupervisorStatusFrame(&supervisor_, wire);
     for (const std::uint8_t byte : wire)
-      autopilot_supervisor_byte(&autopilot_, byte);
+      AutopilotSupervisorByte(&autopilot_, byte);
   }
   // The flight computer sends from its control loop, so a silent inertial sensor silences it.
   if (now_ms_ % kAutopilotPeriodMs == 0 && fault() != Fault::Inertial)
   {
-    autopilot_frame(&autopilot_, wire);
+    AutopilotFrame(&autopilot_, wire);
     CrsfFrame frame;
     for (const std::uint8_t byte : wire)
     {
