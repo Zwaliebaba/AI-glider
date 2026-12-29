@@ -41,17 +41,19 @@ static const float ACCEL_BIAS_WALK = 2e-3f; // m/s^2
 static const float WIND_WALK = 0.15f;       // m/s
 
 // Typical error of each reading.
-static const float GNSS_POSITION_ERROR = 2.5f;   // m
-static const float GNSS_HEIGHT_ERROR = 5.0f;     // m
-static const float GNSS_VELOCITY_ERROR = 0.25f;  // m/s
-static const float GNSS_CLIMB_ERROR = 0.5f;      // m/s
-static const float BAROMETER_ERROR = 0.5f;       // m
-static const float AIRSPEED_ERROR = 0.5f;        // m/s
-static const float SIDESLIP_ERROR = 1.0f;        // m/s
-static const float SIDESLIP_ERROR_ALONE = 10.0f; // m/s
+static const float GNSS_POSITION_ERROR = 2.5f;  // m
+static const float GNSS_HEIGHT_ERROR = 5.0f;    // m
+static const float GNSS_VELOCITY_ERROR = 0.25f; // m/s
+static const float GNSS_CLIMB_ERROR = 0.5f;     // m/s
+static const float BAROMETER_ERROR = 0.5f;      // m
+static const float AIRSPEED_ERROR = 0.5f;       // m/s
+static const float SIDESLIP_ERROR = 1.0f;       // m/s
 // Lying in the hand the tube reads almost nothing, also when the wind comes from behind. Taken as
 // "no wind", that made the filter reject the true speed after a downwind throw.
 static const float TUBE_STARTS_AT = 3.0f, SURELY_FLYING = 4.0f; // m/s
+// In the air it never flies that slowly, so there a tube that reads almost nothing is blocked. Without
+// this, a gust that made the estimate too slow kept a blocked tube in use.
+static const float NOT_IN_THE_HAND = 10.0f; // m above the starting point
 // A failed tube must agree this closely with the satellites and the wind before it counts again.
 static const float TUBE_AGREES = 0.8f;     // m/s
 static const float TUBE_SMOOTHING = 0.01f; // per reading, so over two seconds
@@ -278,10 +280,11 @@ static bool correct_one(Estimator* e, int state, float difference, float error)
 }
 
 // A glider flies nearly straight into its own airflow. That is not a sensor, but it helps to find
-// heading and wind, also when the airspeed tube is blocked.
+// heading and wind. Only with the airspeed tube: without it nothing else corrects the wind, and small
+// lasting errors in this assumption slowly bent it by several m/s.
 static void assume_no_sideslip(Estimator* e)
 {
-  if (e->air.x < SURELY_FLYING)
+  if (e->air.x < SURELY_FLYING || !estimator_sensor_ok(e, SENSOR_AIRSPEED))
     return;
   const Mat3f now = quatf_matrix(e->state.attitude);
   float sideways[N] = {0};
@@ -291,9 +294,7 @@ static void assume_no_sideslip(Estimator* e)
   sideways[ATTITUDE + 2] = -e->air.x;
   sideways[WIND] = -now.m[0][1];
   sideways[WIND + 1] = -now.m[1][1];
-  // Real sideslip lasts longer than noise. Without the tube nothing else corrects the wind, so
-  // trusting this too much would bend it.
-  correct(e, sideways, -e->air.y, !estimator_sensor_ok(e, SENSOR_AIRSPEED) ? SIDESLIP_ERROR_ALONE : SIDESLIP_ERROR);
+  correct(e, sideways, -e->air.y, SIDESLIP_ERROR);
 }
 
 void estimator_imu(Estimator* e, const ImuSample* sample, uint32_t now_ms)
@@ -442,7 +443,8 @@ void estimator_airspeed(Estimator* e, float pressure)
     return;
   if (!usable)
     return;
-  if (measured < TUBE_STARTS_AT && e->air.x < SURELY_FLYING)
+  const bool blocked = measured < TUBE_STARTS_AT && estimator_height(e) > NOT_IN_THE_HAND;
+  if (!blocked && measured < TUBE_STARTS_AT && e->air.x < SURELY_FLYING)
   {
     judge(e, SENSOR_AIRSPEED, true);
     return;
@@ -457,7 +459,7 @@ void estimator_airspeed(Estimator* e, float pressure)
   slope[ATTITUDE + 2] = air.y;
   slope[WIND] = -r.m[0][0];
   slope[WIND + 1] = -r.m[1][0];
-  judge(e, SENSOR_AIRSPEED, correct(e, slope, measured - air.x, AIRSPEED_ERROR));
+  judge(e, SENSOR_AIRSPEED, !blocked && correct(e, slope, measured - air.x, AIRSPEED_ERROR));
   SensorHealth* h = &e->sensor[SENSOR_AIRSPEED];
   if (e->now_ms - h->used_ms > FAILED_AFTER_MS)
   {

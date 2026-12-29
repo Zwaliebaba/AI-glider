@@ -49,7 +49,10 @@ typedef struct
   float pitch_sum, elevator_sum, roll_sum, throttle_sum; // what lasting errors have taught
   float pitch_target;                                    // rad
   float speed_filtered, speed_rate;
-  float hurry; // 0..1, extra speed to come down through rising air
+  float hurry;             // 0..1, extra speed to come down through rising air
+  float throttle_filtered; // 0..1
+  float sink_filtered;     // m/s, corrected for changes of speed
+  float unpowered;         // 0..1, how surely the motor does not pull
 } Controller;
 
 void control_init(Controller* c, const ControlConfig* config);
