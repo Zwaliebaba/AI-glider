@@ -2,10 +2,11 @@
 
 Rules for everyone who changes this repository, people and AI agents alike. What the glider is and why it is built this way is in the [README](README.md) and in [`Design/`](Design/).
 
-**The existing code does not follow the naming and layout rules below yet.** Until it is converted:
+**The C and C++ code follows the layout rules below, but not the naming rules yet.** Python follows neither its layout nor its line length yet. Until a file is converted:
 
 - A new file follows them.
-- In an existing file, match the code around your change. Do not reformat or rename along the way.
+- In an existing file, use the names and, in Python, the layout of the code around your change. Do not rename along the way.
+- Format every C and C++ file you change.
 - Converting a file is a change of its own, without any change in behaviour.
 
 ## What runs where
@@ -69,7 +70,7 @@ Every compiler warning is an error. Fix the cause instead of silencing the warni
 
 [CI](.github/workflows/build.yml) does this on Linux and Windows. It also analyzes the C code, builds the firmware of the supervisor, compiles the flight and vision software for a Cortex-M7, and flies the demo. **CI does not check names or layout yet,** so run these yourself.
 
-Layout of one file. Different versions of clang-format give different results, so mention the version you used:
+Layout of one file. The code was formatted with clang-format 23.1.7, and other versions can give a different result:
 
 ```
 clang-format --dry-run --Werror path/to/file.c

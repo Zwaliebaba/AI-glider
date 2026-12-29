@@ -2,8 +2,8 @@
 #
 # This file is about whitespace only. Names are in /.clang-tidy.
 #
-# The existing code is not formatted with this yet, and CI does not check it (AGENTS.md).
-# The output differs between versions of clang-format, so a check in CI must use one fixed version.
+# The code was formatted with clang-format 23.1.7. CI does not check it yet. The output differs
+# between versions, so a check in CI must use one fixed version.
 #
 # Leave simulator/realism-review-probes/ alone: it is a record of an older commit.
 #
