@@ -2,9 +2,11 @@
 
 29 December 2026 · for Stefan
 
+**Decided on 29 December: split, and the GPS stays in the back.** The drawings of the [small board](README.md) and of [board 2 with its front board](../board2-flight-vision/README.md#front-board) now follow this page. Nothing is ordered.
+
 **Splitting is a good idea, but not because it makes the small board easier to draw. It hardly does.** It is worth doing because the compass gets away from the motor wires and the airspeed sensor sits where the air is. **The GPS should stay in the back:** if it sits in front and the cable comes loose, the glider can no longer fly itself.
 
-This is a proposal. Nothing is ordered, and the outline of the front board waits until the nose is measured.
+The outline of the front board waits until the nose is measured.
 
 ![Both boards at the same scale](split.png)
 
@@ -22,7 +24,7 @@ This is a proposal. Nothing is ordered, and the outline of the front board waits
 
 **How much the compass gains, by calculation:** motor wires with 5 A, 2 mm apart, at 1 cm from the compass disturb it by about as much as the horizontal part of the Earth's field, so the heading can be tens of degrees wrong. At 3 cm that is about 7 degrees, at 5 cm about 2. In front, the battery and its wires are the nearest source. They must run backwards, twisted together, and stay at least 3 cm from the front board. What the battery itself does to the compass has to be measured.
 
-**The front board** then measures about 17 × 22 mm, against 17 × 21 mm for the camera board we had. A trial placement holds all its parts, and the routing program drew all but a few of its connections. There is no room for screw holes at this size.
+**The front board** then measures about 17 × 22 mm, against 17 × 21 mm for the camera board we had. A trial placement holds all its parts, and the routing program drew all but a few of its connections. There is no room for screw holes at this size, so the one for the bench is 7 mm longer. In that layout every connection is drawn.
 
 ## Does the back board get easier to draw?
 
@@ -84,13 +86,13 @@ We let the simulator lose the cable in the middle of a flight: 8 flights each at
 
 About 0.3 g more than before: 0.2 g for the wider cable, the rest for a slightly larger front board and one regulator. That is calculated, not weighed. The reserve is 6 g.
 
-## What would change on board 2
+## What changed on board 2
 
-Board 2 is not ordered, so this costs only drawing work:
+Board 2 is not ordered, so this cost only drawing work. Points 1 to 4 are drawn, point 5 is not written yet:
 
 1. The camera board becomes the front board, with airspeed sensor and compass.
 2. The camera plug grows from 14 to 20 contacts, in the order above.
-3. The airspeed sensor, the compass and its 1.8 V regulator leave the main board. The plug for the larger airspeed sensor stays.
+3. The airspeed sensor, the compass and its 1.8 V regulator leave the main board. The plug for the larger airspeed sensor stays, and now also hangs on the switched supply.
 4. One regulator with an on/off line to pin PD7 of the flight processor, which is free on both boards, is added.
 5. The software reads the compass on the airspeed bus and switches the front sensors off and on when they are silent.
 
@@ -98,7 +100,7 @@ GPS, processors and power stay as they are. Board 2 can then show what a study c
 
 ## Not checked
 
-- The layout of either board. These are trial placements, without room for noise or heat.
+- The layout of the back board for the glider. It is a trial placement, without room for noise or heat.
 - The hose adapter for the airspeed sensor.
 - Camera signals over the longer flat cable. The limit of about 20 cm stays.
 - Whether the back board fits behind the servos.

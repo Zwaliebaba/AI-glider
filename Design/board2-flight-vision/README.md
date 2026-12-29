@@ -1,10 +1,12 @@
 # Board 2: large copy of the small board
 
-28 December 2026 · Stefan
+29 December 2026 · Stefan
 
 **This board carries the complete circuit of the [35 × 22 mm board](../small-board/README.md), with room to measure and repair.** Supervisor, flight computer and vision run from one lithium cell, as in the Ranger 600. It stays on the bench and on the bicycle, and does not fly. Stefan chose this on 26 December 2026, after dropping the test aircraft: whatever this board does not try is otherwise first tried in the air.
 
-**Schematic and layout are drawn: [schematic](schematic.pdf), [parts](parts.csv) and [layout](layout.pdf).** The small camera board has its own [schematic](camera-board.pdf), [parts](camera-parts.csv) and [layout](camera-layout.pdf). **Not ready to order:** first the camera and the network must run on the Nucleo board. Power values are estimates.
+**New on 29 December: a front board.** Stefan chose to put camera, airspeed sensor and compass on a small board in the nose. The GPS receiver stays on the main board. The reasons are in [One board or two](../small-board/split.md).
+
+**Schematic and layout are drawn: [schematic](schematic.pdf), [parts](parts.csv) and [layout](layout.pdf).** The [front board](#front-board) with camera, airspeed sensor and compass has its own [schematic](front-board.pdf), [parts](front-parts.csv) and [layout](front-layout.pdf). **Not ready to order:** first the camera and the network must run on the Nucleo board. Power values are estimates.
 
 ![The shared circuit, and what connects to it](blocks.png)
 
@@ -12,14 +14,15 @@
 
 | | Here | On the small board |
 | --- | --- | --- |
-| Circuit | 182 parts | The same 182 parts, checked by a script |
+| Circuit | 176 parts, and the front board | The same 176 parts, checked by a script |
+| Loose cable to the nose | **Tried here:** pull it while everything runs | The same cable and plugs |
 | Voltage dips of one cell when the motor runs | **Measured here, with the real motor and battery** | The same circuit |
 | Finest contacts, 0.5 mm apart under the vision chip | Tried here, with room around the chip | The same |
 | Program memory with four data lines | Tried here | The same |
 | Resistors and capacitors | 1.0 × 0.5 mm | 0.6 × 0.3 mm |
-| Extra parts for the bench | 55, and 57 measuring points | None |
+| Extra parts for the bench | 57, and 58 measuring points | None |
 
-**It cannot show** whether all connections fit on 35 × 22 mm, how warm three processors get in a closed shell, or whether GNSS and compass work so close to the converters.
+**It cannot show** whether all connections fit on 35 × 22 mm, how warm three processors get in a closed shell, or whether GNSS works so close to the converters.
 
 **The price:** more is new at once, so a fault is harder to find, and a second version stays likely. That is why each processor can be switched on alone, and board 1 remains a supervisor that works by itself.
 
@@ -37,7 +40,7 @@ Page 3 of the schematic holds everything the small board does not have:
 | Test plug | A second Nucleo imitates the sensors on separate pins, so the real ones stay connected |
 | Three programmer plugs | One per processor, same type as on board 1. The one for vision works at 1.8 V, which the [STLINK-V3MINIE](https://www.st.com/en/development-tools/stlink-v3minie.html) supports. The 21-pin cable of the small board is also there, to try it with its adapter |
 | Ordinary plugs | For normal servos, the receiver and a motor controller, beside the small ones |
-| Plug for an SDP810 | Airspeed sensor with hose connections, to compare with the small one |
+| Plug for an SDP810 | Airspeed sensor with hose connections, to compare with the small one. Works with and without the front board |
 | Fourth jumper | Starts the vision chip without its program, to load the first software |
 
 **Pictures reach the memory card after all.** This version of the vision chip has no connection for a card, but it can send pictures over the serial link to the flight processor, which writes them to its card. At 2 million bits per second that is about two pictures of 320 × 320 points per second. That is enough to collect training pictures outdoors without a laptop, but not to record film. The software for it is not written yet.
@@ -53,10 +56,10 @@ Two small differences remain in the shared circuit: the jumpers, and a separate 
 | Vision processor | STM32N657Z0H3Q, 8 × 8 mm | 1,058 at Mouser earlier; [1,560 expected at DigiKey](https://www.digikey.com/en/products/detail/stmicroelectronics/STM32N657Z0H3Q/25935643) on 7 January |
 | Inertial sensor | ST LSM6DSV16X | [20,530 at Newark, 11,017 at Mouser](https://www.findchips.com/search/LSM6DSV16X) |
 | Barometer | Bosch BMP581 | [55,518 at Mouser](https://www.findchips.com/search/BMP581) |
-| Compass | Bosch BMM350, runs on 1.8 V | [2,624 at LCSC](https://www.lcsc.com/product-detail/C17225907.html) |
+| Compass, on the front board | Bosch BMM350, runs on 1.8 V | [2,624 at LCSC](https://www.lcsc.com/product-detail/C17225907.html) |
 | GNSS receiver | u-blox MAX-M10S, antenna on a cable | [1,107 at LCSC](https://www.lcsc.com/product-detail/C4153167.html) |
 | Log chip | 16 MB, GigaDevice GD25Q128EQIGR | [4,420 at Mouser](https://www.findchips.com/search/GD25Q128) |
-| Airspeed sensor | Sensirion SDP31 | [85 at Mouser](https://www.findchips.com/search/SDP31), seen in October |
+| Airspeed sensor, on the front board | Sensirion SDP31 | [85 at Mouser](https://www.findchips.com/search/SDP31), seen in October |
 | Program memory for vision | 16 MB with four data lines, GigaDevice GD25LQ128EWIGR | [4,887 at LCSC](https://www.lcsc.com/product-detail/C2928889.html) |
 | Camera | ST VD55G0, 644 × 604 pixels, 63° across, module CAM-5G0-079CLR | [16 at DigiKey](https://www.digikey.com/en/products/detail/stmicroelectronics/CAM-5G0-079CLR/24737792), [37 at Farnell](https://jp.farnell.com/en-JP/stmicroelectronics/cam-5g0-079clr/promodule-79deg-fov-lens-image/dp/4538917) |
 
@@ -90,7 +93,8 @@ Everything hangs on one cell of 3.3 to 4.35 V.
 | Servos | Straight from the cell | |
 | Receiver | 5 V from a small converter | If it fails, radio control is lost |
 | Flight computer | Behind a current limiter, 0.79 to 0.95 A | The limiter tries again by itself |
-| Vision | Behind a second limiter, 1.09 to 1.25 A, switched by the flight processor | Stays off until the flight processor switches it on again |
+| Airspeed sensor and compass | Behind the limiter of the flight computer, with a regulator of their own | A short in the cable takes at most about 0.36 A. The flight processor can switch them off and on |
+| Vision and camera | Behind a second limiter, 1.09 to 1.25 A, switched by the flight processor | Stays off until the flight processor switches it on again |
 
 - **The vision limiter is higher than in the first drawing of the small board**, which allowed 0.91 to 1.08 A. At 3.3 V vision takes an estimated 0.92 A at its peak, so it could have switched itself off with a nearly empty battery. Both boards have the new value.
 - The core of the vision chip takes about [1.5 W at worst](https://www.st.com/resource/en/application_note/an6000-how-to-build-the-discrete-power-supply-for-stm32n6-mcus-stmicroelectronics.pdf). That needs copper under the chip to spread the heat.
@@ -100,16 +104,25 @@ Everything hangs on one cell of 3.3 to 4.35 V.
 
 ## Pins
 
-[pins.csv](pins.csv) lists all 90 signal pins of the three processors. [check_pins.py](check_pins.py) confirmed that each pin exists, is used once and supports its function. Pins marked "test board only" stay free on the small board.
+[pins.csv](pins.csv) lists all 91 signal pins of the three processors. [check_pins.py](check_pins.py) confirmed that each pin exists, is used once and supports its function. Pins marked "test board only" stay free on the small board.
 
 - **Inertial sensor:** its own fast connection, with a signal when a reading is ready.
-- **Barometer and compass** share a bus. **Airspeed** has another, so a stuck sensor cannot silence all three.
+- **Airspeed and compass** share a bus on the front board. **The barometer** has its own, so a fault in the nose cannot silence it. Pin PD7 switches the two front sensors off and on, which restarts one that hangs.
 - **Supervisor to flight processor:** serial at 420,000 baud, as the supervisor software already expects.
 - **Flight processor to vision:** serial, plus a common time pulse, so that each picture can be matched with bank and pitch. Two small chips translate between 3.0 V and 1.8 V, and keep an unpowered vision chip from loading the flight processor.
 
-## Camera board
+## Front board
 
-The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is under 12 mm long, plugs straight onto a board and must look out of the nose. A board of 17 × 21 mm holds the module and its supplies. A flat cable with 14 contacts connects it, at most about 20 cm long. It now gets the cell's voltage, as in the Ranger 600. We order it together with board 2, so it costs no extra round, and it can fly later.
+This board of 17 × 29 mm goes in the nose. The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is under 12 mm long, plugs straight onto its front and must look out of the nose. On the back are the camera's supplies and clock, the airspeed sensor, the compass and the plug for the cable.
+
+![Both sides of the front board](front-board.png)
+
+- **One flat cable with 20 contacts** connects it, at most about 20 cm long. The [order of the contacts](../small-board/split.md#the-cable) is the same as in the Ranger 600.
+- **The upper 5 mm hold only two screw holes, for the bench.** The version for the glider can end there, at 17 × 24 mm, or at 22 mm with the parts closer together.
+- **Use brass or plastic screws.** Steel ones would sit 6 mm from the compass and disturb it.
+- **The software must follow:** read the compass on the airspeed bus, switch the two sensors on at the start, and off and on again when they are silent. While they are off, the two lines of their bus must be low. This is not written yet.
+
+We order it together with board 2, so it costs no extra round, and it can fly later.
 
 **Chosen on 26 December:** Stefan orders four camera modules CAM-5G0-079CLR, one to fly, one for the desk and two spares.
 
@@ -119,13 +132,13 @@ The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is u
 | --- | --- |
 | [schematic.pdf](schematic.pdf) | Page 2 the shared circuit, A1; page 3 the bench parts, A2 |
 | [parts.csv](parts.csv) | Every part with its order number |
-| [camera-board.pdf](camera-board.pdf), [camera-parts.csv](camera-parts.csv) | The same for the camera board |
-| [layout.pdf](layout.pdf), [camera-layout.pdf](camera-layout.pdf) | Parts, print and copper layers |
+| [front-board.pdf](front-board.pdf), [front-parts.csv](front-parts.csv) | The same for the front board |
+| [layout.pdf](layout.pdf), [front-layout.pdf](front-layout.pdf) | Parts, print and copper layers |
 | [directions.csv](directions.csv), [check_directions.py](check_directions.py) | Direction of every part that can be turned, and the script that checks its mark |
-| `board2.*`, `camera-board.*`, `*.kicad_sch` | The same drawings for KiCad 10 |
+| `board2.*`, `front-board.*`, `*.kicad_sch` | The same drawings for KiCad 10 |
 | `AI_Glider.kicad_sym`, `AI_Glider.pretty` | Parts that KiCad's own library lacks |
 
-**Checked:** KiCad's electrical check reports no errors or warnings. Scripts compared all processor pins with [pins.csv](pins.csv), the pins of every part with its footprint, and the shared circuit with the small board: only the jumpers, the USB supply and the pins for bench signals differ. An independent check against the makers' data sheets found five faults, among them open pins on the program memory and 3.0 V on the reset of the vision chip. All five are corrected in these drawings. That still does not prove that the circuit works: only the real board does.
+**Checked:** KiCad's electrical check reports no errors or warnings on any of the three schematics. Scripts compared all processor pins with [pins.csv](pins.csv), the pins of every part with its footprint, and the shared circuit with the small board: only the jumpers, the USB supply and the pins for bench signals differ. An independent check against the makers' data sheets found five faults, among them open pins on the program memory and 3.0 V on the reset of the vision chip. All five are corrected in these drawings. **The split into two boards came later and that check does not cover it:** the parts are the same, but the 20-contact cable, the extra regulator and the shared sensor bus are new. That still does not prove that the circuit works: only the real board does.
 
 **Look at these first:**
 
@@ -144,7 +157,7 @@ The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is u
 
 ![Board 2 from above](board2-top.png)
 
-**100 × 80 mm, six layers, all parts on one side, holes for M3 screws in the corners.** The camera board is 17 × 21 mm, also with six layers: the module in front, everything else on the back. [layout.pdf](layout.pdf) and [camera-layout.pdf](camera-layout.pdf) show the parts and every copper layer.
+**100 × 80 mm, six layers, all parts on one side, holes for M3 screws in the corners.** The front board is 17 × 29 mm, also with six layers: the module in front, everything else on the back. [layout.pdf](layout.pdf) and [front-layout.pdf](front-layout.pdf) show the parts and every copper layer.
 
 | Layer of board 2 | Use |
 | --- | --- |
@@ -153,13 +166,13 @@ The [camera module](https://www.st.com/resource/en/data_brief/cam-55g0.pdf) is u
 | 3 | Supplies: cell, 3.0 V, 2.8 V, 1.8 V and the core of the vision chip |
 | 4 and 6 | Other connections |
 
-- **Left vision, middle supervisor and flight computer, right the sensors and GNSS,** as far as possible from the converters. The camera, bench and USB plugs are on the lower edge, power and servos on the upper edge.
+- **Left vision, middle supervisor and flight computer, right the sensors and GNSS,** as far as possible from the converters. The front board, bench and USB plugs are on the lower edge, power and servos on the upper edge.
 - **A routing program drew most connections, our own scripts the rest.** The camera lines, the coils of the converters and the antenna line were drawn first and by hand.
 - **Holes lie inside contacts,** filled and capped. JLCPCB does that [as standard from six layers](https://jlcpcb.com/capabilities/Capabilities).
-- **The flat cable for the camera needs contacts on opposite sides at its two ends:** 14 contacts, 0.5 mm apart. A cable with both on the same side reverses the order and puts the cell's voltage on ground.
+- **The flat cable needs contacts on opposite sides at its two ends:** 20 contacts, 0.5 mm apart. A cable with both on the same side reverses the order. Then nothing in front works, but no supply meets ground, because the order of supplies and grounds is the same from both ends.
 - **Print:** every plug has its name and signals, every measuring point its name, and every part that can be turned a triangle at pin 1 or the cathode.
 
-**Checked:** KiCad's rule check, set to JLCPCB's limits, finds no short, no wrong distance and no open connection on either board. What it still reports is intended or harmless, such as measuring points close to parts and the bare area under the barometer. By calculation the copper from the cell to the jumpers has about 5 milliohm. [check_directions.py](check_directions.py) finds a mark at every part in the [direction table](directions.csv). For most parts that table still says "no" in its last column: we must compare the direction with the maker's drawing before ordering.
+**Checked:** KiCad's rule check, set to JLCPCB's limits, finds no short, no wrong distance and no open connection on either board. What it still reports is intended or harmless, such as measuring points close to parts and the bare area under the barometer. By calculation the copper from the cell to the jumpers has 3 to 4 milliohm. [check_directions.py](check_directions.py) finds a mark at every part in the [direction table](directions.csv). For most parts that table still says "no" in its last column: we must compare the direction with the maker's drawing before ordering.
 
 **Not checked:** heat, dips under load and signal quality are not calculated. Only the real board shows those.
 

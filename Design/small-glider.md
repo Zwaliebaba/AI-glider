@@ -56,7 +56,7 @@ Climbing takes about 3 A from one cell, which a small brushless motor can handle
 
 ## One board of 35 × 22 mm
 
-**All computers fit on one board of about 4 g, half the area of the two boards we planned before and slightly smaller than the all-in-one unit of a small bought aircraft.** Stefan chose this version on 25 December 2026. The sizes in the table come from adding up part areas. For version C we also [placed the real parts](small-board/README.md) on 26 December: they fit, but it is not certain yet that all connections do. On 29 December we studied [moving camera, airspeed sensor and compass to a front board](small-board/split.md).
+**All computers fit on one board of about 4 g, half the area of the two boards we planned before and slightly smaller than the all-in-one unit of a small bought aircraft.** Stefan chose this version on 25 December 2026. The sizes in the table come from adding up part areas. For version C we also [placed the real parts](small-board/README.md) on 26 December: they fit, but it is not certain yet that all connections do. On 29 December Stefan chose to move [camera, airspeed sensor and compass to a front board](small-board/split.md) in the nose.
 
 ![The boards at the same scale](electronics-size.png)
 
