@@ -5,313 +5,313 @@
 // Radio channels, counted from 0. ExpressLRS expects the arm switch on channel 5.
 enum
 {
-  ROLL = 0,
-  PITCH = 1,
-  THROTTLE = 2,
-  YAW = 3,
-  ARM = 4,
-  MODE = 5
+  Roll = 0,
+  Pitch = 1,
+  Throttle = 2,
+  Yaw = 3,
+  Arm = 4,
+  Mode = 5
 };
 
 // Channels in the frames from the flight computer: motor, five servos, then these.
 enum
 {
-  AUTOPILOT_MOTOR = 0,
-  AUTOPILOT_SERVO = 1,
-  AUTOPILOT_READY = 14,
-  AUTOPILOT_COUNTER = 15
+  AutopilotMotor = 0,
+  AutopilotServo = 1,
+  AutopilotReady = 14,
+  AutopilotCounter = 15
 };
 
 enum
 {
-  SWITCH_ON_US = 1700,
-  SWITCH_OFF_US = 1300,
-  THROTTLE_LOW_US = 1050,
-  STICK_MOVED_RAW = 240, // 150 microseconds of stick movement
-  LINK_GAP_MS = 100,     // a longer gap restarts link confirmation
-  SUPPLY_FILTER_MS = 100
+  SwitchOnUs = 1700,
+  SwitchOffUs = 1300,
+  ThrottleLowUs = 1050,
+  StickMovedRaw = 240, // 150 microseconds of stick movement
+  LinkGapMs = 100,     // a longer gap restarts link confirmation
+  SupplyFilterMs = 100
 };
 
-static const uint8_t sticks[4] = {ROLL, PITCH, THROTTLE, YAW};
+static const uint8_t STICKS[4] = {Roll, Pitch, Throttle, Yaw};
 
-static bool link_alive(const LinkMonitor* link, uint32_t now, uint32_t timeout)
+static bool LinkAlive(const LinkMonitor* _link, uint32_t _now, uint32_t _timeout)
 {
-  return link->seen && now - link->last_ms <= timeout;
+  return _link->seen && _now - _link->lastMs <= _timeout;
 }
 
-static void link_received(LinkMonitor* link, uint32_t now, uint32_t confirm_ms)
+static void LinkReceived(LinkMonitor* _link, uint32_t _now, uint32_t _confirmMs)
 {
-  if (!link->seen || now - link->last_ms > LINK_GAP_MS)
-    link->since_ms = now;
-  link->seen = true;
-  link->last_ms = now;
-  if (now - link->since_ms >= confirm_ms)
-    link->up = true;
+  if (!_link->seen || _now - _link->lastMs > LinkGapMs)
+    _link->sinceMs = _now;
+  _link->seen = true;
+  _link->lastMs = _now;
+  if (_now - _link->sinceMs >= _confirmMs)
+    _link->up = true;
 }
 
-static void link_expire(LinkMonitor* link, uint32_t now, uint32_t timeout)
+static void LinkExpire(LinkMonitor* _link, uint32_t _now, uint32_t _timeout)
 {
-  if (!link_alive(link, now, timeout))
+  if (!LinkAlive(_link, _now, _timeout))
   {
-    link->up = false;
-    link->seen = false;
+    _link->up = false;
+    _link->seen = false;
   }
 }
 
 // Switches have a dead band, so a value in between keeps the old position.
-static bool switch_position(uint16_t raw, bool previous)
+static bool SwitchPosition(uint16_t _raw, bool _previous)
 {
-  const uint16_t us = crsf_raw_to_us(raw);
-  return us >= SWITCH_ON_US || (previous && us > SWITCH_OFF_US);
+  const uint16_t us = CrsfRawToUs(_raw);
+  return us >= SwitchOnUs || (_previous && us > SwitchOffUs);
 }
 
-SupervisorConfig supervisor_default_config(void)
+SupervisorConfig SupervisorDefaultConfig(void)
 {
   const SupervisorConfig config = {
-    .autopilot_allowed = false,
-    .radio_timeout_ms = 500,
-    .autopilot_timeout_ms = 100,
-    .confirm_ms = 200,
-    .low_supply_mv = 4500,
+    .autopilotAllowed = false,
+    .radioTimeoutMs = 500,
+    .autopilotTimeoutMs = 100,
+    .confirmMs = 200,
+    .lowSupplyMv = 4500,
     // Outputs S1 to S5: roll, pitch, yaw, then two free channels.
-    .servo_channel = {ROLL, PITCH, YAW, 6, 7},
+    .servoChannel = {Roll, Pitch, Yaw, 6, 7},
     // About 1 degree of rudder on S3. Set this per aircraft on the bench.
-    .fallback_us = {1500, 1500, 1511, 1500, 1500},
+    .fallbackUs = {1500, 1500, 1511, 1500, 1500},
   };
   return config;
 }
 
-void supervisor_init(Supervisor* s, const SupervisorConfig* config, uint32_t now_ms)
+void SupervisorInit(Supervisor* _s, const SupervisorConfig* _config, uint32_t _nowMs)
 {
-  memset(s, 0, sizeof *s);
-  s->config = *config;
-  s->mode = MODE_WAITING;
-  s->supply_good_ms = now_ms;
-  for (int i = 0; i < CRSF_CHANNELS; ++i)
-    s->pilot_raw[i] = 992;
-  s->pilot_raw[THROTTLE] = 172;
+  memset(_s, 0, sizeof *_s);
+  _s->config = *_config;
+  _s->mode = ModeWaiting;
+  _s->supplyGoodMs = _nowMs;
+  for (int i = 0; i < CrsfChannels; ++i)
+    _s->pilotRaw[i] = 992;
+  _s->pilotRaw[Throttle] = 172;
 }
 
-void supervisor_radio_frame(Supervisor* s, const CrsfFrame* frame, uint32_t now_ms)
+void SupervisorRadioFrame(Supervisor* _s, const CrsfFrame* _frame, uint32_t _nowMs)
 {
   uint8_t quality;
-  if (crsf_decode_link_quality(frame, &quality))
+  if (CrsfDecodeLinkQuality(_frame, &quality))
   {
-    s->quality_zero = quality == 0;
+    _s->qualityZero = quality == 0;
     return;
   }
-  uint16_t raw[CRSF_CHANNELS];
-  if (!crsf_decode_channels(frame, raw))
+  uint16_t raw[CrsfChannels];
+  if (!CrsfDecodeChannels(_frame, raw))
     return;
   // Some receivers keep repeating the last channels after the radio link is gone.
   // Only a report of a working link ends this, not the absence of reports.
-  if (s->quality_zero)
+  if (_s->qualityZero)
     return;
-  memcpy(s->pilot_raw, raw, sizeof raw);
-  link_received(&s->radio, now_ms, s->config.confirm_ms);
+  memcpy(_s->pilotRaw, raw, sizeof raw);
+  LinkReceived(&_s->radio, _nowMs, _s->config.confirmMs);
 }
 
-void supervisor_autopilot_frame(Supervisor* s, const CrsfFrame* frame, uint32_t now_ms)
+void SupervisorAutopilotFrame(Supervisor* _s, const CrsfFrame* _frame, uint32_t _nowMs)
 {
-  uint16_t raw[CRSF_CHANNELS];
-  if (!crsf_decode_channels(frame, raw))
+  uint16_t raw[CrsfChannels];
+  if (!CrsfDecodeChannels(_frame, raw))
     return;
   // A crashed flight computer can keep sending its last frame. Only a changing
   // counter proves that its control loop still runs.
-  const bool running = raw[AUTOPILOT_COUNTER] != s->autopilot_raw[AUTOPILOT_COUNTER];
-  const bool ready = crsf_raw_to_us(raw[AUTOPILOT_READY]) >= SWITCH_ON_US;
+  const bool running = raw[AutopilotCounter] != _s->autopilotRaw[AutopilotCounter];
+  const bool ready = CrsfRawToUs(raw[AutopilotReady]) >= SwitchOnUs;
   if (!ready)
-    s->autopilot.up = s->autopilot.seen = false; // its own report counts at once
+    _s->autopilot.up = _s->autopilot.seen = false; // its own report counts at once
   if (!running || !ready)
   {
-    s->autopilot_raw[AUTOPILOT_COUNTER] = raw[AUTOPILOT_COUNTER];
+    _s->autopilotRaw[AutopilotCounter] = raw[AutopilotCounter];
     return;
   }
-  memcpy(s->autopilot_raw, raw, sizeof raw);
-  link_received(&s->autopilot, now_ms, s->config.confirm_ms);
+  memcpy(_s->autopilotRaw, raw, sizeof raw);
+  LinkReceived(&_s->autopilot, _nowMs, _s->config.confirmMs);
 }
 
-static bool stick_moved(Supervisor* s)
+static bool StickMoved(Supervisor* _s)
 {
-  if (!s->fallback_stick_valid)
+  if (!_s->fallbackStickValid)
   {
     for (int i = 0; i < 4; ++i)
-      s->fallback_stick_raw[i] = s->pilot_raw[sticks[i]];
-    s->fallback_stick_valid = true;
+      _s->fallbackStickRaw[i] = _s->pilotRaw[STICKS[i]];
+    _s->fallbackStickValid = true;
     return false;
   }
   for (int i = 0; i < 4; ++i)
   {
-    const int moved = (int)s->pilot_raw[sticks[i]] - (int)s->fallback_stick_raw[i];
-    if (moved > STICK_MOVED_RAW || moved < -STICK_MOVED_RAW)
+    const int moved = (int)_s->pilotRaw[STICKS[i]] - (int)_s->fallbackStickRaw[i];
+    if (moved > StickMovedRaw || moved < -StickMovedRaw)
       return true;
   }
   return false;
 }
 
-static void update_arming(Supervisor* s)
+static void UpdateArming(Supervisor* _s)
 {
   // Without radio contact the last decision stands; the mode decides about the motor.
-  if (!s->radio.up)
+  if (!_s->radio.up)
     return;
-  s->arm_switch = switch_position(s->pilot_raw[ARM], s->arm_switch);
-  if (!s->arm_switch)
+  _s->armSwitch = SwitchPosition(_s->pilotRaw[Arm], _s->armSwitch);
+  if (!_s->armSwitch)
   {
-    s->armed = false;
-    s->arm_primed = true;
+    _s->armed = false;
+    _s->armPrimed = true;
     return;
   }
-  if (s->armed || !s->arm_primed)
+  if (_s->armed || !_s->armPrimed)
     return;
   // Arming hands the motor to the pilot's throttle, never to an autopilot that already flies.
-  if (s->mode == MODE_AUTOPILOT)
+  if (_s->mode == ModeAutopilot)
     return;
   // Switching on with the throttle up does not arm; switch off and on again.
-  s->armed = crsf_raw_to_us(s->pilot_raw[THROTTLE]) <= THROTTLE_LOW_US;
-  s->arm_primed = false;
+  _s->armed = CrsfRawToUs(_s->pilotRaw[Throttle]) <= ThrottleLowUs;
+  _s->armPrimed = false;
 }
 
 // After a fallback the motor stays off until the pilot lowers the throttle. Steering returns at
 // once, but a returning radio never restarts the propeller by itself. The same holds when the
 // autopilot flew without a radio: by then the glider may lie on the ground.
-static void update_motor_lock(Supervisor* s)
+static void UpdateMotorLock(Supervisor* _s)
 {
-  const bool lowered = s->radio.up && crsf_raw_to_us(s->pilot_raw[THROTTLE]) <= THROTTLE_LOW_US;
-  if (s->mode == MODE_FALLBACK)
+  const bool lowered = _s->radio.up && CrsfRawToUs(_s->pilotRaw[Throttle]) <= ThrottleLowUs;
+  if (_s->mode == ModeFallback)
   {
-    s->motor_locked = true;
+    _s->motorLocked = true;
   }
   else if (lowered)
   {
-    s->motor_locked = s->flown_without_pilot = false;
+    _s->motorLocked = _s->flownWithoutPilot = false;
   }
-  else if (s->mode == MODE_AUTOPILOT && !s->radio.up)
+  else if (_s->mode == ModeAutopilot && !_s->radio.up)
   {
-    s->flown_without_pilot = true;
+    _s->flownWithoutPilot = true;
   }
-  else if (s->mode == MODE_PILOT && s->flown_without_pilot)
+  else if (_s->mode == ModePilot && _s->flownWithoutPilot)
   {
-    s->motor_locked = true;
-    s->flown_without_pilot = false;
+    _s->motorLocked = true;
+    _s->flownWithoutPilot = false;
   }
 }
 
-static SupervisorMode next_mode(Supervisor* s)
+static SupervisorMode NextMode(Supervisor* _s)
 {
-  const bool pilot = s->radio.up;
-  const bool autopilot = s->config.autopilot_allowed && s->autopilot.up;
+  const bool pilot = _s->radio.up;
+  const bool autopilot = _s->config.autopilotAllowed && _s->autopilot.up;
 
-  bool switched_on = false;
+  bool switchedOn = false;
   if (pilot)
   {
-    const bool before = s->mode_switch;
-    s->mode_switch = switch_position(s->pilot_raw[MODE], before);
-    switched_on = s->mode_switch && !before;
+    const bool before = _s->modeSwitch;
+    _s->modeSwitch = SwitchPosition(_s->pilotRaw[Mode], before);
+    switchedOn = _s->modeSwitch && !before;
   }
 
-  switch (s->mode)
+  switch (_s->mode)
   {
-  case MODE_WAITING:
+  case ModeWaiting:
     // Ignores a mode switch that is already on at power-up.
-    return pilot ? MODE_PILOT : MODE_WAITING;
-  case MODE_PILOT:
+    return pilot ? ModePilot : ModeWaiting;
+  case ModePilot:
     if (!pilot)
-      return autopilot ? MODE_AUTOPILOT : MODE_FALLBACK;
-    return switched_on && autopilot ? MODE_AUTOPILOT : MODE_PILOT;
-  case MODE_AUTOPILOT:
-    if (pilot && !s->mode_switch)
-      return MODE_PILOT;
-    return autopilot ? MODE_AUTOPILOT : MODE_FALLBACK;
-  case MODE_FALLBACK:
+      return autopilot ? ModeAutopilot : ModeFallback;
+    return switchedOn && autopilot ? ModeAutopilot : ModePilot;
+  case ModeAutopilot:
+    if (pilot && !_s->modeSwitch)
+      return ModePilot;
+    return autopilot ? ModeAutopilot : ModeFallback;
+  case ModeFallback:
     // The autopilot does not get control back by itself: it may have restarted in flight.
     if (!pilot)
     {
-      s->fallback_stick_valid = false;
-      return MODE_FALLBACK;
+      _s->fallbackStickValid = false;
+      return ModeFallback;
     }
-    if (!s->config.autopilot_allowed || !s->mode_switch || stick_moved(s))
-      return MODE_PILOT;
-    return MODE_FALLBACK;
+    if (!_s->config.autopilotAllowed || !_s->modeSwitch || StickMoved(_s))
+      return ModePilot;
+    return ModeFallback;
   }
-  return MODE_FALLBACK;
+  return ModeFallback;
 }
 
-static uint16_t motor_limit(uint16_t us)
+static uint16_t MotorLimit(uint16_t _us)
 {
-  return us < SUPERVISOR_MOTOR_OFF_US ? SUPERVISOR_MOTOR_OFF_US : us > SUPERVISOR_MOTOR_FULL_US ? SUPERVISOR_MOTOR_FULL_US : us;
+  return _us < SupervisorMotorOffUs ? SupervisorMotorOffUs : _us > SupervisorMotorFullUs ? SupervisorMotorFullUs : _us;
 }
 
-SupervisorOutput supervisor_update(Supervisor* s, uint16_t supply_mv, uint32_t now_ms)
+SupervisorOutput SupervisorUpdate(Supervisor* _s, uint16_t _supplyMv, uint32_t _nowMs)
 {
-  link_expire(&s->radio, now_ms, s->config.radio_timeout_ms);
-  link_expire(&s->autopilot, now_ms, s->config.autopilot_timeout_ms);
-  update_arming(s);
+  LinkExpire(&_s->radio, _nowMs, _s->config.radioTimeoutMs);
+  LinkExpire(&_s->autopilot, _nowMs, _s->config.autopilotTimeoutMs);
+  UpdateArming(_s);
 
-  const SupervisorMode mode = next_mode(s);
-  if (mode == MODE_FALLBACK && s->mode != MODE_FALLBACK)
-    s->fallback_stick_valid = false;
-  s->mode = mode;
-  update_motor_lock(s);
-  const bool motor_allowed = s->armed && !s->motor_locked;
+  const SupervisorMode mode = NextMode(_s);
+  if (mode == ModeFallback && _s->mode != ModeFallback)
+    _s->fallbackStickValid = false;
+  _s->mode = mode;
+  UpdateMotorLock(_s);
+  const bool motorAllowed = _s->armed && !_s->motorLocked;
 
-  if (supply_mv >= s->config.low_supply_mv)
-    s->supply_good_ms = now_ms;
-  s->low_supply = now_ms - s->supply_good_ms > SUPPLY_FILTER_MS;
+  if (_supplyMv >= _s->config.lowSupplyMv)
+    _s->supplyGoodMs = _nowMs;
+  _s->lowSupply = _nowMs - _s->supplyGoodMs > SupplyFilterMs;
 
-  SupervisorOutput out = {.motor_us = SUPERVISOR_MOTOR_OFF_US};
-  for (int i = 0; i < SUPERVISOR_SERVOS; ++i)
-    out.servo_us[i] = s->config.fallback_us[i];
-  if (mode == MODE_PILOT)
+  SupervisorOutput out = {.motorUs = SupervisorMotorOffUs};
+  for (int i = 0; i < SupervisorServos; ++i)
+    out.servoUs[i] = _s->config.fallbackUs[i];
+  if (mode == ModePilot)
   {
-    for (int i = 0; i < SUPERVISOR_SERVOS; ++i)
+    for (int i = 0; i < SupervisorServos; ++i)
     {
-      out.servo_us[i] = crsf_raw_to_us(s->pilot_raw[s->config.servo_channel[i]]);
+      out.servoUs[i] = CrsfRawToUs(_s->pilotRaw[_s->config.servoChannel[i]]);
     }
-    if (motor_allowed)
-      out.motor_us = motor_limit(crsf_raw_to_us(s->pilot_raw[THROTTLE]));
+    if (motorAllowed)
+      out.motorUs = MotorLimit(CrsfRawToUs(_s->pilotRaw[Throttle]));
   }
-  else if (mode == MODE_AUTOPILOT)
+  else if (mode == ModeAutopilot)
   {
-    for (int i = 0; i < SUPERVISOR_SERVOS; ++i)
+    for (int i = 0; i < SupervisorServos; ++i)
     {
-      out.servo_us[i] = crsf_raw_to_us(s->autopilot_raw[AUTOPILOT_SERVO + i]);
+      out.servoUs[i] = CrsfRawToUs(_s->autopilotRaw[AutopilotServo + i]);
     }
-    if (motor_allowed)
-      out.motor_us = motor_limit(crsf_raw_to_us(s->autopilot_raw[AUTOPILOT_MOTOR]));
+    if (motorAllowed)
+      out.motorUs = MotorLimit(CrsfRawToUs(_s->autopilotRaw[AutopilotMotor]));
   }
 
-  out.light_ok = now_ms / 500 % 2 == 0;
-  out.light_pilot = mode == MODE_PILOT;
+  out.lightOk = _nowMs / 500 % 2 == 0;
+  out.lightPilot = mode == ModePilot;
   // Steady: fallback. Slow blink: waiting for the radio. Fast blink: 5 V supply is low.
-  out.light_error = mode == MODE_FALLBACK  ? true
-                    : s->low_supply        ? now_ms / 100 % 2 == 0
-                    : mode == MODE_WAITING ? now_ms / 500 % 2 == 0
-                                           : false;
+  out.lightError = mode == ModeFallback  ? true
+                   : _s->lowSupply       ? _nowMs / 100 % 2 == 0
+                   : mode == ModeWaiting ? _nowMs / 500 % 2 == 0
+                                         : false;
   return out;
 }
 
-void supervisor_status_frame(Supervisor* s, uint8_t out[CRSF_CHANNELS_FRAME])
+void SupervisorStatusFrame(Supervisor* _s, uint8_t _out[CrsfChannelsFrame])
 {
-  uint16_t raw[CRSF_CHANNELS];
-  memcpy(raw, s->pilot_raw, sizeof raw);
-  raw[14] = (uint16_t)((unsigned)s->mode | (s->armed ? 4u : 0u) | (s->radio.up ? 8u : 0u) | (s->low_supply ? 16u : 0u) |
-                       (s->motor_locked ? 32u : 0u));
-  s->status_counter = (uint16_t)((s->status_counter + 1u) & CRSF_RAW_MAX);
-  raw[15] = s->status_counter;
-  crsf_encode_channels(raw, out);
+  uint16_t raw[CrsfChannels];
+  memcpy(raw, _s->pilotRaw, sizeof raw);
+  raw[14] = (uint16_t)((unsigned)_s->mode | (_s->armed ? 4u : 0u) | (_s->radio.up ? 8u : 0u) | (_s->lowSupply ? 16u : 0u) |
+                       (_s->motorLocked ? 32u : 0u));
+  _s->statusCounter = (uint16_t)((_s->statusCounter + 1u) & CrsfRawMax);
+  raw[15] = _s->statusCounter;
+  CrsfEncodeChannels(raw, _out);
 }
 
-const char* supervisor_mode_name(SupervisorMode mode)
+const char* SupervisorModeName(SupervisorMode _mode)
 {
-  switch (mode)
+  switch (_mode)
   {
-  case MODE_WAITING:
+  case ModeWaiting:
     return "waiting";
-  case MODE_PILOT:
+  case ModePilot:
     return "pilot";
-  case MODE_AUTOPILOT:
+  case ModeAutopilot:
     return "autopilot";
-  case MODE_FALLBACK:
+  case ModeFallback:
     return "fallback";
   }
   return "unknown";

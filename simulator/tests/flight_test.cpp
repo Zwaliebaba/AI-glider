@@ -88,7 +88,7 @@ void reset_disarms(Airframe airframe)
   check("  also with the throttle at zero", !flight.supervisor().armed);
   arm(flight);
   check("  until the switch moves", flight.supervisor().armed);
-  check("  and the trimmed fallback is kept", flight.supervisor().config.fallback_us[2] == 1530);
+  check("  and the trimmed fallback is kept", flight.supervisor().config.fallbackUs[2] == 1530);
 }
 
 void sticks_have_the_right_sign(Airframe airframe)
@@ -140,7 +140,7 @@ void radio_loss_glides_down_in_a_turn(Airframe airframe)
   flight.set_fault(Fault::Inertial); // so the autopilot cannot take over
   flight.set_radio(false);
   flight.advance(1);
-  check("supervisor falls back", flight.supervisor().mode == MODE_FALLBACK);
+  check("supervisor falls back", flight.supervisor().mode == ModeFallback);
   between("motor off", flight.controls().throttle, 0, 0);
   between("rudder, deg", RadToDeg(flight.controls().rudder), 0.9, 1.1);
   flight.advance(120);
@@ -175,7 +175,7 @@ std::uint16_t trimmed_pulse(Airframe airframe, double twist, double fin)
     flight.advance(0.02);
     if (flight.seconds_flown() < 40)
       continue;
-    sum += flight.output().servo_us[ailerons ? 0 : 2];
+    sum += flight.output().servoUs[ailerons ? 0 : 2];
     ++count;
   }
   return static_cast<std::uint16_t>(std::lround(sum / std::max(count, 1)));
@@ -198,7 +198,7 @@ void crooked_glider_falls_back(Airframe airframe, double twist, double fin)
     Channels c = sticks_after_climb(flight); // from here the autopilot brings it to steady flight
     flight.set_channels(c);
     flight.advance(20);
-    check("steady before the radio is lost", flight.supervisor().mode == MODE_AUTOPILOT);
+    check("steady before the radio is lost", flight.supervisor().mode == ModeAutopilot);
     flight.set_fault(Fault::Inertial);
     flight.set_radio(false);
     double bank = 0;

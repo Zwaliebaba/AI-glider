@@ -56,11 +56,11 @@ void holds(Airframe airframe, double wind, unsigned seed)
   f.advance(0.1);
   if (verbose)
     std::printf("%s, wind %.0f m/s, seed %u\n", airframe == Airframe::Span50 ? "50 cm" : "EasyStar 3", wind, seed);
-  check("autopilot flies", f.supervisor().mode == MODE_AUTOPILOT);
+  check("autopilot flies", f.supervisor().mode == ModeAutopilot);
   f.advance(15);
   const double target = static_cast<double>(f.autopilot().target.height);
   Watch w = watch(f, 60);
-  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   const double gust = wind;
   between("level: lowest height, m", w.height.low - target, -2.5 - 0.5 * gust, 2.5);
   between("level: highest height, m", w.height.high - target, -2.5, 2.5 + 0.5 * gust);
@@ -103,7 +103,7 @@ void holds(Airframe airframe, double wind, unsigned seed)
   c[AUTOPILOT] = -1;
   f.set_channels(c);
   f.advance(0.1);
-  check("pilot takes over", f.supervisor().mode == MODE_PILOT);
+  check("pilot takes over", f.supervisor().mode == ModePilot);
 }
 
 // A beginner switches it on because the glider is already in trouble.
@@ -127,7 +127,7 @@ void rescues(Airframe airframe, double yaw_stick)
   f.set_channels(c);
   f.advance(4);
   const Watch w = watch(f, 20);
-  check("takes over in a steep turn", f.supervisor().mode == MODE_AUTOPILOT && f.phase() == Phase::Flying);
+  check("takes over in a steep turn", f.supervisor().mode == ModeAutopilot && f.phase() == Phase::Flying);
   between("  largest bank after 4 s, deg", std::max(-w.bank.low, w.bank.high), 20, 40);
   between("  height lost, m", start - w.height.low, -5, 15);
 }
@@ -147,11 +147,11 @@ void broken_sensor(Airframe airframe, Fault fault, bool keeps_flying)
     std::printf("fault %d, %s\n", static_cast<int>(fault), airframe == Airframe::Span50 ? "50 cm" : "EasyStar 3");
   if (!keeps_flying)
   {
-    check("supervisor falls back", f.supervisor().mode == MODE_FALLBACK || f.phase() != Phase::Flying);
+    check("supervisor falls back", f.supervisor().mode == ModeFallback || f.phase() != Phase::Flying);
     check("motor off", f.controls().throttle == 0);
     return;
   }
-  check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   static const Sensor broken[] = {SENSOR_GNSS, SENSOR_AIRSPEED, SENSOR_BAROMETER, SENSOR_COMPASS};
   const int kind = static_cast<int>(fault) - static_cast<int>(fault > Fault::Inertial ? Fault::GnssStuck : Fault::Gnss);
   check("notices it", !estimator_sensor_ok(&f.autopilot().estimator, broken[kind]));
@@ -177,7 +177,7 @@ void downwind_throw(Airframe airframe, unsigned seed)
   f.set_channels(sticks_after_climb(f, 10));
   f.advance(1);
   const Watch w = watch(f, 40);
-  check("autopilot flies", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("autopilot flies", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   check("the tube still counts", estimator_sensor_ok(&f.autopilot().estimator, SENSOR_AIRSPEED));
   between("speed error, m/s", w.speed_error, 0, 2.5);
 }
@@ -196,7 +196,7 @@ void rising_air(Airframe airframe, unsigned seed)
   f.advance(20);
   f.set_rising_air(1.5);
   Watch w = watch(f, 180);
-  check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   between("highest, m", w.height.high, 28, 60);
   between("lowest speed, share of cruise", w.speed.low / cruise(f), 0.65, 1.1);
   between("highest speed, share of cruise", w.speed.high / cruise(f), 1.2, 2);
@@ -217,7 +217,7 @@ void long_flight()
   const Watch w = watch(f, 60);
   if (verbose)
     std::printf("eleven minutes\n");
-  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   between("attitude error, deg", w.attitude_error, 0, 5);
   between("height range, m", w.height.high - w.height.low, 0, 8);
 }
@@ -235,7 +235,7 @@ void radio_loss(Airframe airframe)
   f.advance(10);
   f.set_radio(false);
   f.advance(1);
-  check("autopilot keeps control", f.supervisor().mode == MODE_AUTOPILOT);
+  check("autopilot keeps control", f.supervisor().mode == ModeAutopilot);
   check("motor off", f.controls().throttle == 0);
   f.advance(120);
   check("lands softly", landed_softly(f));
@@ -261,7 +261,7 @@ void refuses(Airframe airframe)
   c[AUTOPILOT] = 1;
   f.set_channels(c);
   f.advance(0.2);
-  check("pilot keeps control", f.supervisor().mode == MODE_PILOT);
+  check("pilot keeps control", f.supervisor().mode == ModePilot);
 }
 
 // A sensor that is dead before the launch must be reported, not waited for.
@@ -304,11 +304,11 @@ void two_broken_sensors(Airframe airframe)
   check("airspeed tube recognised as failed", f.autopilot().estimator.sensor[SENSOR_AIRSPEED].failed);
   f.set_fault(Fault::Gnss);
   f.advance(5);
-  check("without speed it gives up", f.supervisor().mode == MODE_FALLBACK && f.controls().throttle == 0);
+  check("without speed it gives up", f.supervisor().mode == ModeFallback && f.controls().throttle == 0);
   c[ROLL] = c[YAW] = 0.3;
   f.set_channels(c);
   f.advance(0.2);
-  check("a stick gives the pilot control", f.supervisor().mode == MODE_PILOT);
+  check("a stick gives the pilot control", f.supervisor().mode == ModePilot);
 }
 
 // The faults of a flight by Stefan on 2026-12-26, in the same order and at the same moments. The tube
@@ -338,7 +338,7 @@ void tube_comes_back(unsigned seed)
   f.advance(10);
   check("it counts again within 13 s", estimator_sensor_ok(&e, SENSOR_AIRSPEED));
   const Watch w = watch(f, 10);
-  check("autopilot flies", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("autopilot flies", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9, 1.25);
   between("speed error, m/s", w.speed_error, 0, 0.9);
   f.set_fault(Fault::Airspeed);
@@ -363,7 +363,7 @@ void straight_without_tube(double wind, double gust, unsigned seed)
   check("the blocked tube is ignored", !estimator_sensor_ok(&f.autopilot().estimator, SENSOR_AIRSPEED));
   const double target = static_cast<double>(f.autopilot().target.height);
   const Watch w = watch(f, 150);
-  check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   between("lowest height, m", w.height.low - target, -8, 3);
   between("highest speed, share of cruise", w.speed.high / cruise(f), 1, 2);
 }

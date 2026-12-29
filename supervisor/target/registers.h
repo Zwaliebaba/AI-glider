@@ -7,6 +7,7 @@
 
 typedef volatile uint32_t Reg;
 
+// NOLINTBEGIN(readability-identifier-naming): the manual decides these names.
 typedef struct
 {
   Reg CR, ICSCR, CFGR, PLLCFGR, reserved0, CRRCR, CIER, CIFR, CICR;
@@ -37,6 +38,7 @@ typedef struct
 {
   Reg CTRL, LOAD, VAL;
 } TickRegisters;
+// NOLINTEND(readability-identifier-naming)
 
 _Static_assert(offsetof(RccRegisters, CSR) == 0x60, "RCC layout");
 _Static_assert(offsetof(RccRegisters, IOPENR) == 0x34, "RCC layout");

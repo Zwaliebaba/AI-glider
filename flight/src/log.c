@@ -10,7 +10,7 @@ void flight_log(const Autopilot* a, LogField field, void* context)
 
   // From the supervisor. While its mode is not 2 the outputs below do not reach the servos.
   for (int i = 0; i < 8; ++i)
-    field(context, channels[i], (float)crsf_raw_to_us(a->pilot_raw[i]), 0);
+    field(context, channels[i], (float)CrsfRawToUs(a->pilot_raw[i]), 0);
   field(context, "supervisor_status", (float)a->pilot_raw[AUTOPILOT_STATUS_CHANNEL], 0);
 
   field(context, "autopilot_status", (float)a->status, 0);
