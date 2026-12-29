@@ -55,7 +55,7 @@ Ask the board maker for a quote with these settings: **48 × 36 mm**, two layers
 - **Supply voltage.** The board needs 4.5 to 5.5 V at the plugs, also while all servos move at once. Some motor controllers deliver 6 V, which is too much. Choose one whose 5 V output covers the stall current of the chosen servos plus the receiver, and measure it under load. A processor that keeps running does not help if the receiver restarts.
 - **Signal levels.** Whatever connects to J7, J8 and J9 must use 3.3 V signals. The 100 Ω resistors do not convert 5 V.
 - **Motor controller.** It must stop the motor at 1000 µs and also when the signal disappears. Neither is certain until measured.
-- **Receiver.** It must output CRSF serial data on servo-style pins. Proposed: RadioMaster ER4. In its web page, set output 2 to serial TX and output 3 to serial RX, with protocol CRSF. Output 2 goes to J7; output 3 to J8 is optional. This follows from the ExpressLRS sources and has not been tried yet.
+- **Receiver.** It must output CRSF serial data on servo-style pins. Stefan has a RadioMaster ER4 for this. In its web page, set output 2 to serial TX and output 3 to serial RX, with protocol CRSF. Output 2 goes to J7; output 3 to J8 is optional. This follows from the ExpressLRS sources and has not been tried yet.
 - **Radio loss.** The software assumes that the receiver stops sending when the radio link is lost or reports zero link quality. The ExpressLRS sources show that it stops sending stick positions. Test this on the bench, and also what the receiver sends just after power-up.
 
 ## First bench test

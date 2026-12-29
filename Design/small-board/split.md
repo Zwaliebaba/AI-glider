@@ -6,7 +6,7 @@
 
 **Splitting is a good idea, but not because it makes the small board easier to draw. It hardly does.** It is worth doing because the compass gets away from the motor wires and the airspeed sensor sits where the air is. **The GPS should stay in the back:** if it sits in front and the cable comes loose, the glider can no longer fly itself.
 
-The outline of the front board waits until the nose is measured.
+The outline of the front board waits until the nose is [measured](../measurements.md).
 
 ![Both boards at the same scale](split.png)
 
@@ -73,12 +73,12 @@ We let the simulator lose the cable in the middle of a flight: 8 flights each at
 
 | Lost at once | On a route | Straight on without a route |
 | --- | --- | --- |
-| Camera, airspeed, compass | **24 of 24 fly on** | **24 of 24 fly on.** Without the fix 15, and 9 crash |
+| Camera, airspeed, compass | **24 of 24 fly on** | **24 of 24 fly on.** Before the repair 15, and 9 crashed |
 | The same and the GPS | **0 of 24: the motor stops and it circles down** | 0 of 24, the same |
-| Only airspeed, for comparison | 24 of 24 fly on | 24 of 24 fly on. Without the fix 18, and 6 crash |
+| Only airspeed, for comparison | 24 of 24 fly on | 24 of 24 fly on. Before the repair 18, and 6 crashed |
 
 - **With the GPS in front, one loose plug always ends the flight.** Without GPS and airspeed the software does not know its speed, so it gives up on purpose.
-- **The crashes on a straight line came from the flight software, not from the split.** Without the airspeed sensor its estimate of the wind drifted. [Pull request 27](https://github.com/Zwaliebaba/AI-glider/pull/27) repairs that. We flew all cases again with it, on 29 December. **Until it is merged, the numbers "without the fix" apply.**
+- **The crashes on a straight line came from the flight software, not from the split.** Without the airspeed sensor its estimate of the wind drifted. That was [repaired](https://github.com/Zwaliebaba/AI-glider/pull/27) on 29 December, and we flew all cases again with it.
 - **A cable that is loose before the start is noticed.** The glider does not start without a compass.
 - Around trees the glider is blind after such a loss. It climbs to 40 m, as in fog.
 

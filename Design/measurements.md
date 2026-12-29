@@ -1,8 +1,10 @@
 # What to measure on the Ranger 600
 
-26 December 2026 · Stefan
+26 December 2026, updated 29 December · Stefan
 
-**Before the first flight, take these measurements and a photo of each with a ruler in view.** They decide the outline of the small board and replace the guesses in the simulator. A scale that shows 0.1 g, a ruler, a caliper, a multimeter and cardboard are enough. Allow about an hour. Board 2 does not wait for this: it stays on the bench.
+**Our Ranger 600 arrived on 29 December 2026. Before its first flight, take these measurements and a photo of each with a ruler in view.** They decide the outline of the small board and replace the guesses in the simulator. A scale that shows 0.1 g, a ruler, a caliper, a multimeter and cardboard are enough. Allow about an hour. Board 2 does not wait for this: it stays on the bench.
+
+The first photos already gave [rough numbers for the space inside](small-glider.md#the-space-inside). They can be a few millimetres off, so measure those again too.
 
 ## For the small board
 
@@ -12,8 +14,10 @@
 | If a box does not fit | The largest one that does |
 | Space inside | Length, width and height, at the narrowest point too |
 | Hatch opening | Length and width |
-| Nose | Width and height at 10 mm behind the tip, for the camera |
-| Plugs | Photo of the servo plugs and the original board, both sides |
+| Nose | Width and height at 10 mm behind the tip, and how far back a cardboard strip of 17 × 22 mm goes in, for the [front board](small-board/split.md) with the camera |
+| Space behind the original board | Width and height at its entrance. **Do not cut the wing loose for this** |
+| Aileron servo | Photo of its plug |
+| Original board | Photo of both sides, only if it comes out without cutting |
 | Electrical, with a multimeter | Battery voltage at rest and at full throttle |
 
 ## For the simulator
