@@ -1,0 +1,90 @@
+# Names and suspicious code, for C and C++. AGENTS.md describes the rules; the settings here decide.
+#
+# Whitespace is in /.clang-format.
+#
+# The existing code does not follow this yet, and CI does not check it (AGENTS.md). AGENTS.md also has
+# the command to check one file. Give clang-tidy the same defines and include folders as CMakeLists.txt
+# does, UNICODE and _UNICODE included, or it reports errors that the compiler does not see.
+#
+# The findings differ between versions of clang-tidy, so a check in CI must use one fixed version.
+#
+# readability-identifier-length is off on purpose: short names such as x, y and dt are clear here.
+
+Checks: >
+  readability-identifier-naming,
+  bugprone-*,
+  performance-*,
+  modernize-use-nullptr,
+  modernize-use-override,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -clang-analyzer-optin.performance.Padding,
+  -performance-enum-size
+
+# Why some checks are off:
+#
+# clang-analyzer-optin.performance.Padding: fields are grouped by meaning, not by size.
+#
+# bugprone-narrowing-conversions: the compiler already checks this with -Wconversion (CMakeLists.txt).
+#
+# performance-enum-size: many enums are shared with C17, which cannot choose the size of an enum.
+#
+# Do not put a comment inside `Checks:`. It would become part of the list.
+#
+# Every finding is an error, so there is one answer to whether the code is clean.
+WarningsAsErrors: '*'
+
+# The folders whose headers are checked. A new top-level folder with C or C++ must be added here:
+# without that its headers are skipped, and nothing reports it. The probes of the realism review are
+# left out on purpose. [/\\] is needed because Windows paths can hold either slash.
+HeaderFilterRegex: '(flight|sim|simulator|supervisor|vision)[/\\](include[/\\][a-z0-9]+|src|tests|target)[/\\][A-Za-z0-9_]+\.h$'
+
+# Visual Studio writes Resource.h itself. There is none today. Needs clang-tidy 19 or newer.
+ExcludeHeaderFilterRegex: 'Resource\.h$'
+
+CheckOptions:
+  # ── Types: PascalCase, no prefix of any kind ───────────────────────────────────────
+  - { key: readability-identifier-naming.NamespaceCase,            value: CamelCase  }
+  - { key: readability-identifier-naming.ClassCase,                value: CamelCase  }
+  - { key: readability-identifier-naming.StructCase,               value: CamelCase  }
+  - { key: readability-identifier-naming.EnumCase,                 value: CamelCase  }
+  - { key: readability-identifier-naming.EnumConstantCase,         value: CamelCase  }
+  - { key: readability-identifier-naming.TypeAliasCase,            value: CamelCase  }
+  - { key: readability-identifier-naming.TypedefCase,              value: CamelCase  }
+  - { key: readability-identifier-naming.ConceptCase,              value: CamelCase  }
+  - { key: readability-identifier-naming.TemplateParameterCase,    value: CamelCase  }
+  - { key: readability-identifier-naming.AbstractClassPrefix,      value: ''         }
+
+  # ── Functions: PascalCase ──────────────────────────────────────────────────────────
+  - { key: readability-identifier-naming.FunctionCase,             value: CamelCase  }
+  - { key: readability-identifier-naming.MethodCase,               value: CamelCase  }
+
+  # ── Constants: UPPER_CASE; enumerators stay PascalCase above ──────────────────
+  - { key: readability-identifier-naming.ConstexprVariableCase,    value: UPPER_CASE }
+  - { key: readability-identifier-naming.GlobalConstantCase,       value: UPPER_CASE }
+  - { key: readability-identifier-naming.ClassConstantCase,        value: UPPER_CASE }
+  - { key: readability-identifier-naming.StaticConstantCase,       value: UPPER_CASE }
+
+  # ── Storage prefixes ───────────────────────────────────────────────────────────────
+  - { key: readability-identifier-naming.PrivateMemberCase,        value: camelBack  }
+  - { key: readability-identifier-naming.PrivateMemberPrefix,      value: 'm_'       }
+  - { key: readability-identifier-naming.ProtectedMemberCase,      value: camelBack  }
+  - { key: readability-identifier-naming.ProtectedMemberPrefix,    value: 'm_'       }
+  - { key: readability-identifier-naming.ClassMemberCase,          value: camelBack  }
+  - { key: readability-identifier-naming.ClassMemberPrefix,        value: 'sm_'      }
+  - { key: readability-identifier-naming.GlobalVariableCase,       value: camelBack  }
+  - { key: readability-identifier-naming.GlobalVariablePrefix,     value: 'g_'       }
+  - { key: readability-identifier-naming.StaticVariableCase,       value: camelBack  }
+  - { key: readability-identifier-naming.StaticVariablePrefix,     value: 'g_'       }
+
+  # Public fields have no prefix; m_ marks private state. All fields of a C struct are public.
+  - { key: readability-identifier-naming.PublicMemberCase,         value: camelBack  }
+
+  # ── Parameters carry a leading underscore ──────────────────────────────────────────
+  # Allowed in C and C++: a name with one underscore and a small letter is only reserved at file
+  # scope, and a parameter is never there.
+  - { key: readability-identifier-naming.ParameterCase,            value: camelBack  }
+  - { key: readability-identifier-naming.ParameterPrefix,          value: '_'        }
+  - { key: readability-identifier-naming.LocalVariableCase,        value: camelBack  }
+
+  - { key: readability-identifier-naming.MacroDefinitionCase,      value: UPPER_CASE }

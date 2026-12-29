@@ -1,0 +1,54 @@
+# Whitespace for editors. For C and C++, /.clang-format decides; this repeats the two numbers that an
+# editor needs. Keep them the same as IndentWidth and ColumnLimit there. Line endings must match
+# /.gitattributes.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Mirrors /.clang-format's IndentWidth and ColumnLimit.
+[*.{c,cpp,h}]
+indent_size = 2
+max_line_length = 140
+
+# There are no such files today: the shaders are a string in simulator/src/shaders.h.
+[*.hlsl]
+indent_size = 2
+max_line_length = 140
+
+[*.{vcxproj,filters,slnx,props,targets}]
+indent_size = 2
+
+# Visual Studio writes these as UTF-16. Saving them as UTF-8 would damage them. There are none today.
+[*.{rc,rc2}]
+charset = utf-16le
+trim_trailing_whitespace = false
+insert_final_newline = false
+
+# Config and content authored by hand.
+[*.json]
+indent_size = 2
+
+# LF for files that Linux reads too, such as the CI workflow and the shell scripts.
+[*.{yml,yaml}]
+end_of_line = lf
+indent_size = 2
+
+[*.py]
+end_of_line = lf
+indent_size = 2
+max_line_length = 120
+
+[*.sh]
+end_of_line = lf
+indent_size = 2
+
+[*.md]
+end_of_line = lf
+trim_trailing_whitespace = false

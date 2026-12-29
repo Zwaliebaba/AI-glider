@@ -1,0 +1,102 @@
+# Layout of the C and C++ code. AGENTS.md describes the rules; the settings here decide.
+#
+# This file is about whitespace only. Names are in /.clang-tidy.
+#
+# The existing code is not formatted with this yet, and CI does not check it (AGENTS.md).
+# The output differs between versions of clang-format, so a check in CI must use one fixed version.
+#
+# Leave simulator/realism-review-probes/ alone: it is a record of an older commit.
+#
+# Keep ColumnLimit and IndentWidth the same as in /.editorconfig.
+#
+# Deliberate choices:
+#
+# LineEnding keeps its default, which takes over the line endings of the file. /.gitattributes
+# decides what those are.
+#
+# AlignConsecutive{Assignments,Declarations} are off: clang-format cannot align one short run
+# without also aligning unrelated statements across whole blocks.
+#
+# ReflowComments is off, so that comments keep the line breaks their author chose.
+
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: Latest
+
+ColumnLimit: 140
+IndentWidth: 2
+TabWidth: 2
+UseTab: Never
+ContinuationIndentWidth: 2
+
+# Allman: every brace on its own line.
+BreakBeforeBraces: Allman
+
+# A namespace does not indent its contents — the whole file would be one level in for no
+# information gained.
+NamespaceIndentation: None
+
+# -2, matching IndentWidth: `public:` sits flush with the `class`, its members one step in.
+AccessModifierOffset: -2
+IndentAccessModifiers: false
+IndentCaseLabels: false
+
+IndentPPDirectives: AfterHash
+PPIndentWidth: 3
+
+# Controller* _controller, not Controller *_controller.
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+
+# Control flow never folds onto one line; an empty body may.
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortBlocksOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortLambdasOnASingleLine: All
+
+BreakConstructorInitializers: BeforeColon
+ConstructorInitializerIndentWidth: 2
+PackConstructorInitializers: Never
+
+# A `requires` clause goes on its own line, indented under the template head — the constraint is
+# part of the declaration's contract and reads as such.
+SpaceBeforeParens: Custom
+SpaceBeforeParensOptions:
+  AfterControlStatements: true
+  AfterRequiresInClause: true
+  AfterRequiresInExpression: false
+RequiresClausePosition: OwnLine
+IndentRequiresClause: true
+
+AlignConsecutiveAssignments: None
+AlignConsecutiveDeclarations: None
+AlignAfterOpenBracket: Align
+AlignEscapedNewlines: Left
+AlignTrailingComments: true
+
+# The order of includes matters and is chosen by hand: windows.h comes before the Direct3D and
+# DirectInput headers. A formatter that reorders them can break the build.
+SortIncludes: Never
+IncludeBlocks: Preserve
+
+BinPackArguments: true
+BinPackParameters: true
+Cpp11BracedListStyle: true
+FixNamespaceComments: true
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 1
+SpacesBeforeTrailingComments: 1
+ReflowComments: false
+
+# The test macros of Visual Studio read as calls, and would otherwise end up on one line. The tests
+# here are plain programs that do not use them, so today this has no effect.
+Macros:
+  - 'TEST_CLASS(x)=class x'
+  - 'TEST_METHOD(x)=void x()'
+  - 'TEST_CLASS_INITIALIZE(x)=void x()'
+  - 'TEST_CLASS_CLEANUP(x)=void x()'
+  - 'TEST_METHOD_INITIALIZE(x)=void x()'
+  - 'TEST_METHOD_CLEANUP(x)=void x()'
