@@ -6,6 +6,8 @@
 
 ![Trial placement of all parts on both sides](placement.png)
 
+**Proposed on 29 December: [a front and a back board](split.md),** with camera, airspeed sensor and compass in the nose. This page describes the single board.
+
 - [schematic.pdf](schematic.pdf): the drawing, one A1 page. [parts.csv](parts.csv): the 182 parts. Resistors and capacitors have no order number yet
 - `small-board.kicad_pro`: the same for KiCad 10. It uses the parts library of board 2
 - `small-board.kicad_pcb`: the trial placement, without tracks
