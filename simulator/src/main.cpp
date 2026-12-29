@@ -201,11 +201,11 @@ std::wstring start_hint(const Flight& f, const Channels& sticks, bool keyboard)
   if (!f.supervisor().armed)
     return arm_hint(sticks, keyboard, false);
   const AutopilotStatus status = f.autopilot().status;
-  if (status == AUTOPILOT_SENSOR_FAULT || f.fault() == Fault::Inertial)
+  if (status == AutopilotSensorFault || f.fault() == Fault::Inertial)
   {
     return format(L"%ls: auto cannot start. R repairs it, Space throws without auto", fault_text(f.fault()));
   }
-  return status == AUTOPILOT_ALIGNING ? L"armed: wait a moment, the sensors are starting" : L"armed: Space throws the glider";
+  return status == AutopilotAligning ? L"armed: wait a moment, the sensors are starting" : L"armed: Space throws the glider";
 }
 
 // Why the auto switch is on but the autopilot does not fly, or flies without a motor.
@@ -217,29 +217,29 @@ std::wstring auto_hint(const Flight& f, bool keyboard)
   if (s.mode == ModeAutopilot)
   {
     const Autopilot& a = f.autopilot();
-    if (obstacles_camera(&a.obstacles) && !obstacles_can_see(&a.obstacles, a.estimator.now_ms))
+    if (ObstaclesCamera(&a.obstacles) && !ObstaclesCanSee(&a.obstacles, a.estimator.nowMs))
     {
       return format(L"the camera sees nothing: stays above %.0f m", static_cast<double>(AUTOPILOT_BLIND_HEIGHT));
     }
-    if (a.detour.needed && a.detour.free_time < 2)
+    if (a.detour.needed && a.detour.freeTime < 2)
       return L"obstacle very close: turns away";
     if (a.detour.needed)
       return L"goes around an obstacle";
     if (a.controller.hurry > 0.1f)
       return L"rising air: flies faster to come down";
-    if (a.task == TASK_TURN_BACK)
+    if (a.task == TaskTurnBack)
       return L"border of the flight area: turning back";
     if (a.lost && f.radio())
       return keyboard ? L"radio is back: steer, or press M or H" : L"radio is back: move a stick or switch 7";
-    if (a.task == TASK_NO_POSITION)
+    if (a.task == TaskNoPosition)
       return L"position unknown: circles until GNSS works, and drifts with the wind";
-    if (a.task == TASK_DESCEND)
+    if (a.task == TaskDescend)
       return L"circles down with the motor off";
-    if (a.battery_empty)
+    if (a.batteryEmpty)
       return L"BATTERY EMPTY: glides down without the motor, steer to a good place";
     if (!s.armed || s.motorLocked)
       return L"auto glides down at a safe speed";
-    if (a.sticks_took_over && a.chosen != TASK_HOLD)
+    if (a.sticksTookOver && a.chosen != TaskHold)
     {
       return keyboard ? L"you steer: press M or H twice to continue" : L"you steer: move switch 7 to continue";
     }
@@ -247,16 +247,16 @@ std::wstring auto_hint(const Flight& f, bool keyboard)
   }
   switch (f.autopilot().status)
   {
-  case AUTOPILOT_ALIGNING:
+  case AutopilotAligning:
     return L"auto not ready: before launch the glider must lie still for 2 s";
-  case AUTOPILOT_SENSOR_FAULT:
+  case AutopilotSensorFault:
     return f.autopilot().estimator.aligned ? L"auto not possible: too many sensors failed"
                                            : L"auto not possible: a sensor was silent before launch";
-  case AUTOPILOT_TOO_LOW:
+  case AutopilotTooLow:
     return format(L"auto works above %.0f m: climb first", static_cast<double>(AUTOPILOT_MIN_HEIGHT));
-  case AUTOPILOT_LANDED:
+  case AutopilotLanded:
     return L"";
-  case AUTOPILOT_READY:
+  case AutopilotReady:
     break;
   }
   // The supervisor wants to see the switch move while the autopilot is ready.
@@ -273,17 +273,17 @@ std::wstring auto_text(const Flight& f)
     const double height = static_cast<double>(a.target.height) + Flight::kLaunchHeight;
     switch (a.task)
     {
-    case TASK_ROUTE:
-      return format(L"to waypoint %d, %.0f m", a.next_point + 1, height);
-    case TASK_HOME:
+    case TaskRoute:
+      return format(L"to waypoint %d, %.0f m", a.nextPoint + 1, height);
+    case TaskHome:
       return format(L"home, %.0f m", height);
-    case TASK_TURN_BACK:
+    case TaskTurnBack:
       return L"turning back";
-    case TASK_NO_POSITION:
+    case TaskNoPosition:
       return format(L"circles, %.0f m", height);
-    case TASK_DESCEND:
+    case TaskDescend:
       return L"circles down";
-    case TASK_HOLD:
+    case TaskHold:
       break;
     }
     return bank == 0 ? format(L"level, %.0f m", height) : format(L"%d deg %ls, %.0f m", std::abs(bank), side, height);
@@ -291,15 +291,15 @@ std::wstring auto_text(const Flight& f)
   // Without its inertial sensor the flight computer sends nothing.
   if (f.fault() == Fault::Inertial)
     return L"no answer";
-  if (a.status == AUTOPILOT_READY && !f.supervisor().autopilot.up)
+  if (a.status == AutopilotReady && !f.supervisor().autopilot.up)
     return L"no answer";
   switch (a.status)
   {
-  case AUTOPILOT_READY:
+  case AutopilotReady:
     return L"ready";
-  case AUTOPILOT_ALIGNING:
+  case AutopilotAligning:
     return L"starting";
-  case AUTOPILOT_SENSOR_FAULT:
+  case AutopilotSensorFault:
     return L"sensor fault";
   default:
     return L"too low";
@@ -351,11 +351,11 @@ void draw_camera(Renderer& r, const Flight& f, float above)
       from = to;
     }
   }
-  const float width = size / static_cast<float>(SCAN_SECTORS);
-  for (int i = 0; i < SCAN_SECTORS; ++i)
+  const float width = size / static_cast<float>(ScanSectors);
+  for (int i = 0; i < ScanSectors; ++i)
   {
     const Sector& s = f.camera().scan().sector[i];
-    if (s.state != SECTOR_BLOCKED)
+    if (s.state != SectorBlocked)
       continue;
     const float height = r.line_height() * (1 - s.from / SCAN_RANGE);
     r.rectangle(left + width * static_cast<float>(i), top + size + 4 + r.line_height() - height, width - 1, height, kRed);
@@ -369,7 +369,7 @@ float draw_map(Renderer& r, const Flight& f)
   const float size = 200, left = static_cast<float>(r.width()) - size - 8, top = r.line_height() * (CHANNEL_COUNT + 1) + 40;
   r.rectangle(left, top, size, size, kPanel);
   float north = -1e9f, south = 1e9f, east = -1e9f, west = 1e9f;
-  for (int i = 0; i < m.area_count; ++i)
+  for (int i = 0; i < m.areaCount; ++i)
   {
     north = std::max(north, m.area[i].north), south = std::min(south, m.area[i].north);
     east = std::max(east, m.area[i].east), west = std::min(west, m.area[i].east);
@@ -391,27 +391,27 @@ float draw_map(Renderer& r, const Flight& f)
       dot(a.north + t * (b.north - a.north), a.east + t * (b.east - a.east), 2, color);
     }
   };
-  for (int i = 0; i < m.area_count; ++i)
-    line(m.area[i], m.area[(i + 1) % m.area_count], 50, kRed);
+  for (int i = 0; i < m.areaCount; ++i)
+    line(m.area[i], m.area[(i + 1) % m.areaCount], 50, kRed);
   const ObstacleMap& known = f.autopilot().obstacles;
-  if (obstacles_camera(&known))
+  if (ObstaclesCamera(&known))
   {
     // Where the autopilot thinks that an obstacle stands.
-    for (int i = known.north; i < known.north + MAP_CELLS; ++i)
+    for (int i = known.north; i < known.north + MapCells; ++i)
     {
-      for (int j = known.east; j < known.east + MAP_CELLS; ++j)
+      for (int j = known.east; j < known.east + MapCells; ++j)
       {
         const GroundPoint at{(static_cast<float>(i) + 0.5f) * MAP_CELL, (static_cast<float>(j) + 0.5f) * MAP_CELL};
-        if (area_room(&m, at) > 0 && obstacles_room(&known, at) < 0.1f)
+        if (AreaRoom(&m, at) > 0 && ObstaclesRoom(&known, at) < 0.1f)
           dot(at.north, at.east, 2, 0xFF3080FF);
       }
     }
   }
-  const bool on_route = f.supervisor().mode == ModeAutopilot && f.autopilot().task == TASK_ROUTE;
-  for (int i = 0; i < m.route_count; ++i)
+  const bool on_route = f.supervisor().mode == ModeAutopilot && f.autopilot().task == TaskRoute;
+  for (int i = 0; i < m.routeCount; ++i)
   {
-    line(m.route[i].at, m.route[(i + 1) % m.route_count].at, 16, 0x80FFFFFF);
-    const std::uint32_t color = on_route && i == f.autopilot().next_point ? kGreen : kText;
+    line(m.route[i].at, m.route[(i + 1) % m.routeCount].at, 16, 0x80FFFFFF);
+    const std::uint32_t color = on_route && i == f.autopilot().nextPoint ? kGreen : kText;
     const auto at = dot(m.route[i].at.north, m.route[i].at.east, 5, color);
     r.text(at[0] + 5, at[1] - r.line_height() / 2, format(L"%d", i + 1), color);
   }

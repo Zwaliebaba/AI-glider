@@ -37,7 +37,7 @@ inline bool landed_softly(const Flight& f)
 }
 inline double cruise(const Flight& f)
 {
-  return f.autopilot().controller.config.cruise_speed;
+  return f.autopilot().controller.config.cruiseSpeed;
 }
 
 // Throws the glider and climbs by hand to 30 m, then turns the auto switch on.

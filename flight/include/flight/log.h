@@ -7,13 +7,14 @@
 
 enum
 {
-  FLIGHT_LOG_PERIOD_MS = 50
+  FlightLogPeriodMs = 50
 };
 
 // Receives one field: its name with the unit, its value and how many decimals make sense.
-typedef void (*LogField)(void* context, const char* name, float value, int decimals);
+// NOLINTNEXTLINE(bugprone-reserved-identifier): these are parameters, not global names.
+typedef void (*LogField)(void* _context, const char* _name, float _value, int _decimals);
 
 // Passes every field on, always in the same order.
-void flight_log(const Autopilot* a, LogField field, void* context);
+void FlightLog(const Autopilot* _a, LogField _field, void* _context);
 
 #endif

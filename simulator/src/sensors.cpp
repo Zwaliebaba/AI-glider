@@ -16,7 +16,7 @@ constexpr double kDip = 67, kDeclination = 2.5;
 
 Vec3f narrow(Vec3 v)
 {
-  return vec3f(static_cast<float>(v.x), static_cast<float>(v.y), static_cast<float>(v.z));
+  return MakeVec3f(static_cast<float>(v.x), static_cast<float>(v.y), static_cast<float>(v.z));
 }
 
 } // namespace
@@ -53,13 +53,13 @@ void Sensors::step(const AircraftState& s, Vec3 start, Vec3 wind, double throttl
     MakeVec3(Clamp(felt.x, -kAccelRange, kAccelRange), Clamp(felt.y, -kAccelRange, kAccelRange), Clamp(felt.z, -kAccelRange, kAccelRange));
   accel_sum_ = Vec3Add(accel_sum_, felt);
   gyro_sum_ = Vec3Add(gyro_sum_, s.rates);
-  if (++samples_ == ESTIMATOR_PERIOD_MS)
+  if (++samples_ == EstimatorPeriodMs)
   {
     const Vec3 accel = Vec3Add(Vec3Scale(accel_sum_, 1.0 / samples_), Vec3Add(accel_offset_, noise3(0.05 + 0.5 * throttle)));
     const Vec3 gyro = Vec3Add(Vec3Scale(gyro_sum_, 1.0 / samples_), Vec3Add(gyro_offset_, noise3(DegToRad(0.1 + 0.6 * throttle))));
     const ImuSample sample = {narrow(gyro), narrow(accel)};
     if (fault_ != Fault::Inertial)
-      autopilot_imu(&autopilot, &sample, now);
+      AutopilotImu(&autopilot, &sample, now);
     accel_sum_ = gyro_sum_ = MakeVec3(0, 0, 0);
     samples_ = 0;
   }
@@ -83,7 +83,7 @@ void Sensors::step(const AircraftState& s, Vec3 start, Vec3 wind, double throttl
     if (fault_ != Fault::GnssStuck)
       last_fix_ = fixes_.front().fix;
     if (fault_ != Fault::Gnss)
-      estimator_gnss(&estimator, &last_fix_);
+      EstimatorGnss(&estimator, &last_fix_);
     fixes_.pop_front();
   }
 
@@ -96,10 +96,10 @@ void Sensors::step(const AircraftState& s, Vec3 start, Vec3 wind, double throttl
   if (fault_ != Fault::BarometerStuck)
     last_pressure_ = static_cast<float>(pressure);
   if (fault_ != Fault::Barometer)
-    estimator_barometer(&estimator, last_pressure_);
+    EstimatorBarometer(&estimator, last_pressure_);
 
   // The motor makes the voltage dip.
-  autopilot_battery(&autopilot, static_cast<float>(AircraftCellVoltage(battery_left) - kMotorDip * throttle * throttle));
+  AutopilotBattery(&autopilot, static_cast<float>(AircraftCellVoltage(battery_left) - kMotorDip * throttle * throttle));
 
   // A blocked tube keeps the static pressure and reads nothing.
   const double dynamic = fault_ == Fault::Airspeed ? 0 : 0.5 * SIM_AIR_DENSITY * std::max(0.0, air.x) * Vec3Norm(air);
@@ -107,7 +107,7 @@ void Sensors::step(const AircraftState& s, Vec3 start, Vec3 wind, double throttl
   const double tube = passes * dynamic * airspeed_scale_ + airspeed_offset_ + noise(0.5);
   if (fault_ != Fault::AirspeedStuck)
     last_airspeed_ = static_cast<float>(tube);
-  estimator_airspeed(&estimator, last_airspeed_);
+  EstimatorAirspeed(&estimator, last_airspeed_);
 
   const Vec3 field = MakeVec3(std::cos(DegToRad(kDip)) * std::cos(DegToRad(kDeclination)),
                               std::cos(DegToRad(kDip)) * std::sin(DegToRad(kDeclination)), std::sin(DegToRad(kDip)));
@@ -116,5 +116,5 @@ void Sensors::step(const AircraftState& s, Vec3 start, Vec3 wind, double throttl
   if (fault_ != Fault::CompassStuck)
     last_field_ = narrow(disturbed);
   if (fault_ != Fault::Compass)
-    estimator_compass(&estimator, last_field_);
+    EstimatorCompass(&estimator, last_field_);
 }

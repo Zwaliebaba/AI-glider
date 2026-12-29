@@ -40,15 +40,15 @@ private:
   struct Seen
   {
     SupervisorMode mode = ModeWaiting;
-    AutopilotStatus status = AUTOPILOT_ALIGNING;
-    AutopilotTask task = TASK_HOLD;
+    AutopilotStatus status = AutopilotAligning;
+    AutopilotTask task = TaskHold;
     int next_point = 0;
     Fault fault = Fault::None;
     Phase phase = Phase::Ready;
     double wind = 0, rising_air = 0;
     bool armed = false, arm_switch = false, auto_switch = false, locked = false, radio = true;
     bool detour = false, blind = false;
-    bool sensor[SENSOR_COUNT] = {};
+    bool sensor[SensorCount] = {};
   };
 
   void note(const std::string& event);
