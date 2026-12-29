@@ -2,6 +2,8 @@
 
 29 December 2026 · design and software at `ed8cba6`
 
+**What was confirmed and corrected afterwards is in [our answer](board-review-answer.md).** The text below describes the drawings before that.
+
 **The three-processor design and the split into a front and back board are worth keeping.** There is a credible way to implement the back board at 35 × 22 × 0.8 mm with six-layer HDI fabrication. The present drawings still have electrical faults and an unfinished layout. Board 2 and the front board need revisions before they are ordered. Completing those revisions and a routed layout within the mass limit is the remaining proof of feasibility.
 
 This review combines three independent specialist reviews of power and safety, PCB fabrication and assembly, and processors and digital interfaces, with a system review of the installation, RF, thermal and mass requirements.

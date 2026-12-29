@@ -1,8 +1,8 @@
 Processor,Pin,Function,Connected to
-STM32G0B1KB,PA0,USART4 TX,Flight processor
-STM32G0B1KB,PA1,USART4 RX,Flight processor
-STM32G0B1KB,PA2,USART2 TX,Programmer plug: text console
-STM32G0B1KB,PA3,USART2 RX,Programmer plug: text console
+STM32G0B1KB,PA0,USART4 TX,Programmer plug: text console
+STM32G0B1KB,PA1,USART4 RX,Programmer plug: text console
+STM32G0B1KB,PA2,USART2 TX,Flight processor
+STM32G0B1KB,PA3,USART2 RX,Flight processor
 STM32G0B1KB,PA6,TIM3 CH1,Servo 1
 STM32G0B1KB,PA7,TIM3 CH2,Servo 2
 STM32G0B1KB,PB0,TIM3 CH3,Servo 3
