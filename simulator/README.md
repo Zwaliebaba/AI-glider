@@ -91,7 +91,7 @@ No glider is built quite straight. In the tests the wings are twisted by half a 
 - For the EasyStar 3, only mass, span, wing area and motor current come from the maker. The rest is estimated. That includes how strongly the motor pushes the nose down. Its elevator moves up to 25° here; the [manual of its predecessor](https://www.multiplex-rc.de/userdata/filegallery/original/2718_13261-bedienungsanleitung-easystar-2-1--de-en-fr-it-es.pdf) sets only 5 mm, so the real one reacts less sharply.
 - The propeller follows a simple law: thrust grows with the square of its speed. The battery follows a typical discharge curve.
 - What counts as a clean or rough landing, or as a crash, is a guess.
-- The sensors have typical noise and delays; the real chips are not chosen yet.
+- The sensors have typical noise and delays; they are not taken from the data sheets of the [chips on board 2](../Design/board2-flight-vision/README.md) yet.
 - The Ranger 600 is drawn 60 cm wide and 52 cm long, but touches the ground as the 50 cm glider it flies like. After a steep or crooked landing its nose or a wing tip can stick into the grass. Its flight logs are still called `50 cm`.
 - Wind is the same over the whole glider, so a gust does not tip one wing.
 - Rising air covers the whole field. Real thermals are small, so a glider flies out of them.
