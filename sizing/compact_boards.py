@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """How small the electronics of the final glider can get. Version C is the chosen one.
 
+This estimate is older than the front board, which now holds the camera, airspeed sensor and compass.
+See Design/small-board/split.md.
+
     python3 sizing/compact_boards.py [drawing.svg]
 
 Part sizes come from datasheets where they exist; the rest are estimates.
@@ -77,10 +80,11 @@ def evaluate(boards):
 def draw(path):
     k, gap, x, out = 7.0, 60.0, 30.0, []
     shapes = [
-        ("Board 1", "48 x 36 mm, ordered,", "for the EasyStar 3", [("supervisor", 48, 36, "#6a9fd8")]),
+        ("Board 1", "48 x 36 mm, ordered,", "for the bench", [("supervisor", 48, 36, "#6a9fd8")]),
         ("Earlier compact design", "44 x 24 and 22 x 24 mm", "", [("computer", 44, 24, "#6fb583"),
                                                                     ("supervisor", 22, 24, "#6a9fd8")]),
-        ("Chosen design", "35 x 22 mm: supervisor, flight", "and vision computer", [("all in one", 35, 22, "#f4c36a")]),
+        ("Chosen design", "35 x 22 mm with all processors,", "17 x 22 mm in the nose", [("main board", 35, 22, "#f4c36a"),
+                                                                                   ("front board", 17, 22, "#d9b3e6")]),
         ("E-flite UMX unit", "35 x 25 mm: receiver, gyro", "and motor controller", [("brick", 35, 25, "#ccc")]),
     ]
     for title, line1, line2, boards in shapes:

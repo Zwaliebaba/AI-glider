@@ -9,44 +9,44 @@
 
 enum
 {
-  CRSF_BAUD = 420000,
-  CRSF_SYNC = 0xC8,
-  CRSF_MAX_FRAME = 64,
-  CRSF_CHANNELS = 16,
-  CRSF_CHANNELS_FRAME = 26, // bytes on the wire for one channels frame
-  CRSF_TYPE_LINK_STATISTICS = 0x14,
-  CRSF_TYPE_CHANNELS = 0x16,
-  CRSF_RAW_MAX = 2047
+  CrsfBaud = 420000,
+  CrsfSync = 0xC8,
+  CrsfMaxFrame = 64,
+  CrsfChannels = 16,
+  CrsfChannelsFrame = 26, // bytes on the wire for one channels frame
+  CrsfTypeLinkStatistics = 0x14,
+  CrsfTypeChannels = 0x16,
+  CrsfRawMax = 2047
 };
 
 typedef struct
 {
   uint8_t type;
   uint8_t size; // payload bytes
-  uint8_t payload[CRSF_MAX_FRAME];
+  uint8_t payload[CrsfMaxFrame];
 } CrsfFrame;
 
 typedef struct
 {
-  uint8_t buffer[CRSF_MAX_FRAME];
+  uint8_t buffer[CrsfMaxFrame];
   size_t count;
 } CrsfParser;
 
-void crsf_parser_init(CrsfParser* parser);
+void CrsfParserInit(CrsfParser* _parser);
 
 // Adds one received byte. Returns true when it completes a valid frame.
 // After damaged data the parser finds the next frame by itself.
-bool crsf_parser_feed(CrsfParser* parser, uint8_t byte, CrsfFrame* frame);
+bool CrsfParserFeed(CrsfParser* _parser, uint8_t _byte, CrsfFrame* _frame);
 
 // Unpacks a channels frame into raw 11-bit values. False if it is not one.
-bool crsf_decode_channels(const CrsfFrame* frame, uint16_t raw[CRSF_CHANNELS]);
-void crsf_encode_channels(const uint16_t raw[CRSF_CHANNELS], uint8_t out[CRSF_CHANNELS_FRAME]);
+bool CrsfDecodeChannels(const CrsfFrame* _frame, uint16_t _raw[CrsfChannels]);
+void CrsfEncodeChannels(const uint16_t _raw[CrsfChannels], uint8_t _out[CrsfChannelsFrame]);
 
 // Uplink link quality in percent. False if the frame holds no link statistics.
-bool crsf_decode_link_quality(const CrsfFrame* frame, uint8_t* percent);
+bool CrsfDecodeLinkQuality(const CrsfFrame* _frame, uint8_t* _percent);
 
 // Raw 172..1811 corresponds to servo pulses of 988..2012 microseconds.
-uint16_t crsf_raw_to_us(uint16_t raw);
-uint16_t crsf_us_to_raw(uint16_t us);
+uint16_t CrsfRawToUs(uint16_t _raw);
+uint16_t CrsfUsToRaw(uint16_t _us);
 
 #endif

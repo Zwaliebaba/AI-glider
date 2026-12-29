@@ -88,9 +88,9 @@ bool Obstacle::leaves_block_view(Vec3 from, Vec3 d) const
     return false;
   const double half = (height - crown_base()) / 2, middle = crown_base() + half;
   // Stretched into a ball of size one.
-  const Vec3 o = vec3((from.x - north) / radius, (from.y - east) / radius, (from.z + middle) / half);
-  const Vec3 v = vec3(d.x / radius, d.y / radius, d.z / half);
-  const double a = vec3_dot(v, v), b = vec3_dot(o, v), c = vec3_dot(o, o) - 1;
+  const Vec3 o = MakeVec3((from.x - north) / radius, (from.y - east) / radius, (from.z + middle) / half);
+  const Vec3 v = MakeVec3(d.x / radius, d.y / radius, d.z / half);
+  const double a = Vec3Dot(v, v), b = Vec3Dot(o, v), c = Vec3Dot(o, o) - 1;
   const double root = b * b - a * c;
   return root >= 0 && -b + std::sqrt(root) > 0;
 }

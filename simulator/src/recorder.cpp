@@ -57,7 +57,7 @@ std::string make_line(const Flight& f, bool names)
   const Supervisor& supervisor = f.supervisor();
   line.add("mode", supervisor.mode, 0);
   line.add("armed", supervisor.armed, 0);
-  line.add("motor_locked", supervisor.motor_locked, 0);
+  line.add("motor_locked", supervisor.motorLocked, 0);
   line.add("radio", supervisor.radio.up, 0);
   line.add("phase", static_cast<int>(f.phase()), 0);
   line.add("fault", static_cast<int>(f.fault()), 0);
@@ -67,16 +67,16 @@ std::string make_line(const Flight& f, bool names)
   line.add("true_v_north_m_s", s.velocity.x, 2);
   line.add("true_v_east_m_s", s.velocity.y, 2);
   line.add("true_v_down_m_s", s.velocity.z, 2);
-  line.add("true_roll_deg", rad_to_deg(quat_roll(s.attitude)), 1);
-  line.add("true_pitch_deg", rad_to_deg(quat_pitch(s.attitude)), 1);
-  line.add("true_yaw_deg", rad_to_deg(quat_yaw(s.attitude)), 1);
+  line.add("true_roll_deg", RadToDeg(QuatRoll(s.attitude)), 1);
+  line.add("true_pitch_deg", RadToDeg(QuatPitch(s.attitude)), 1);
+  line.add("true_yaw_deg", RadToDeg(QuatYaw(s.attitude)), 1);
   line.add("true_airspeed_m_s", f.airspeed(), 2);
   line.add("true_wind_north_m_s", wind.x, 2);
   line.add("true_wind_east_m_s", wind.y, 2);
   line.add("true_wind_down_m_s", wind.z, 2);
-  line.add("aileron_deg", rad_to_deg(f.controls().aileron), 1);
-  line.add("elevator_deg", rad_to_deg(f.controls().elevator), 1);
-  line.add("rudder_deg", rad_to_deg(f.controls().rudder), 1);
+  line.add("aileron_deg", RadToDeg(f.controls().aileron), 1);
+  line.add("elevator_deg", RadToDeg(f.controls().elevator), 1);
+  line.add("rudder_deg", RadToDeg(f.controls().rudder), 1);
   line.add("motor", f.controls().throttle, 3);
   line.add("battery", f.battery_left(), 3);
   return line.text;
@@ -84,7 +84,7 @@ std::string make_line(const Flight& f, bool names)
 
 int throttle_percent(const Supervisor& s)
 {
-  return static_cast<int>((crsf_raw_to_us(s.pilot_raw[THROTTLE]) - 1000) / 10.0 + 0.5);
+  return static_cast<int>((CrsfRawToUs(s.pilotRaw[THROTTLE]) - 1000) / 10.0 + 0.5);
 }
 
 const char* status_name(AutopilotStatus status)
@@ -183,9 +183,9 @@ void Recorder::notice_changes(const Flight& f)
   now.wind = f.mean_wind();
   now.rising_air = f.rising_air();
   now.armed = s.armed;
-  now.arm_switch = s.arm_switch;
-  now.auto_switch = s.mode_switch;
-  now.locked = s.motor_locked;
+  now.arm_switch = s.armSwitch;
+  now.auto_switch = s.modeSwitch;
+  now.locked = s.motorLocked;
   now.radio = s.radio.up;
   static const char* const names[SENSOR_COUNT] = {"GNSS", "barometer", "airspeed", "compass"};
   for (int i = 0; i < SENSOR_COUNT; ++i)
@@ -226,7 +226,7 @@ void Recorder::notice_changes(const Flight& f)
   }
   else if (arm_moved && now.arm_switch)
   {
-    if (now.mode == MODE_AUTOPILOT)
+    if (now.mode == ModeAutopilot)
       note("arming refused: the autopilot is flying");
     else
       note(format("arming refused: throttle at %d %% (must be zero)", throttle_percent(s)));
@@ -238,13 +238,13 @@ void Recorder::notice_changes(const Flight& f)
   if (now.mode != seen_.mode)
   {
     const char* why = auto_moved ? "switch" : !now.radio ? "radio lost" : "radio contact";
-    if (now.mode == MODE_FALLBACK)
-      why = seen_.mode == MODE_AUTOPILOT ? "autopilot stopped" : "radio lost and no autopilot";
-    if (seen_.mode == MODE_FALLBACK && now.mode == MODE_PILOT)
+    if (now.mode == ModeFallback)
+      why = seen_.mode == ModeAutopilot ? "autopilot stopped" : "radio lost and no autopilot";
+    if (seen_.mode == ModeFallback && now.mode == ModePilot)
       why = auto_moved ? "switch" : now.auto_switch ? "stick moved" : "radio contact";
-    note(format("control: %s (%s)", supervisor_mode_name(now.mode), why));
+    note(format("control: %s (%s)", SupervisorModeName(now.mode), why));
   }
-  if (auto_moved && now.auto_switch && now.mode != MODE_AUTOPILOT)
+  if (auto_moved && now.auto_switch && now.mode != ModeAutopilot)
   {
     note(format("auto refused: %s", now.fault == Fault::Inertial ? "no answer" : status_name(status)));
   }
@@ -254,12 +254,12 @@ void Recorder::notice_changes(const Flight& f)
   now.blind = obstacles_camera(&a.obstacles) && !obstacles_can_see(&a.obstacles, a.estimator.now_ms);
   if (now.blind != seen_.blind)
     note(now.blind ? "camera sees nothing" : "camera sees again");
-  now.detour = now.mode == MODE_AUTOPILOT && a.detour.needed;
+  now.detour = now.mode == ModeAutopilot && a.detour.needed;
   if (now.detour && !seen_.detour)
     note("goes around an obstacle");
-  if (now.mode == MODE_AUTOPILOT)
+  if (now.mode == ModeAutopilot)
   {
-    if (now.task != seen_.task || seen_.mode != MODE_AUTOPILOT)
+    if (now.task != seen_.task || seen_.mode != ModeAutopilot)
       note(format("autopilot %s", task_name(now.task)));
     if (now.task == TASK_ROUTE && (seen_.task != TASK_ROUTE || now.next_point != seen_.next_point))
     {

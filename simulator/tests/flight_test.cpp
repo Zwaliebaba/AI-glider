@@ -21,8 +21,8 @@ Channels pilot(const Flight& flight, double throttle)
   Channels c = neutral();
   c[ARM] = 1;
   c[THROTTLE] = throttle;
-  c[YAW] = clamp(-0.4 * quat_yaw(s.attitude) - 0.5 * quat_roll(s.attitude), -0.4, 0.4);
-  c[PITCH] = clamp(1.0 * (quat_pitch(s.attitude) - 0.15) + 0.1 * s.rates.y, -0.5, 0.5);
+  c[YAW] = Clamp(-0.4 * QuatYaw(s.attitude) - 0.5 * QuatRoll(s.attitude), -0.4, 0.4);
+  c[PITCH] = Clamp(1.0 * (QuatPitch(s.attitude) - 0.15) + 0.1 * s.rates.y, -0.5, 0.5);
   return c;
 }
 
@@ -88,7 +88,7 @@ void reset_disarms(Airframe airframe)
   check("  also with the throttle at zero", !flight.supervisor().armed);
   arm(flight);
   check("  until the switch moves", flight.supervisor().armed);
-  check("  and the trimmed fallback is kept", flight.supervisor().config.fallback_us[2] == 1530);
+  check("  and the trimmed fallback is kept", flight.supervisor().config.fallbackUs[2] == 1530);
 }
 
 void sticks_have_the_right_sign(Airframe airframe)
@@ -117,11 +117,11 @@ void climbs_with(Airframe airframe, double wind)
   {
     flight.set_channels(pilot(flight, 0.6));
     flight.advance(0.02);
-    worst_bank = std::max(worst_bank, std::fabs(quat_roll(flight.aircraft().state.attitude)));
+    worst_bank = std::max(worst_bank, std::fabs(QuatRoll(flight.aircraft().state.attitude)));
   }
   std::printf("wind %.0f m/s\n", wind);
   between("  height after 20 s of climb, m", flight.height(), 15, 80);
-  between("  worst bank, deg", rad_to_deg(worst_bank), 0, 45);
+  between("  worst bank, deg", RadToDeg(worst_bank), 0, 45);
 }
 
 // Also what board 1 does as long as board 2 does not exist.
@@ -140,9 +140,9 @@ void radio_loss_glides_down_in_a_turn(Airframe airframe)
   flight.set_fault(Fault::Inertial); // so the autopilot cannot take over
   flight.set_radio(false);
   flight.advance(1);
-  check("supervisor falls back", flight.supervisor().mode == MODE_FALLBACK);
+  check("supervisor falls back", flight.supervisor().mode == ModeFallback);
   between("motor off", flight.controls().throttle, 0, 0);
-  between("rudder, deg", rad_to_deg(flight.controls().rudder), 0.9, 1.1);
+  between("rudder, deg", RadToDeg(flight.controls().rudder), 0.9, 1.1);
   flight.advance(120);
   check("comes down", flight.phase() != Phase::Flying);
   between("  mean sink, m/s", start / (flight.seconds_flown() - 21), 0.5, 2.0);
@@ -164,18 +164,18 @@ std::uint16_t trimmed_pulse(Airframe airframe, double twist, double fin)
   while (flight.phase() == Phase::Flying && flight.seconds_flown() < 60)
   {
     const bool climbs = flight.seconds_flown() < 30;
-    const double bank = quat_roll(flight.aircraft().state.attitude);
-    trim = clamp(trim - (ailerons ? 0.003 : 0.006) * bank, -0.5, 0.5);
+    const double bank = QuatRoll(flight.aircraft().state.attitude);
+    trim = Clamp(trim - (ailerons ? 0.003 : 0.006) * bank, -0.5, 0.5);
     Channels c = pilot(flight, climbs ? 0.5 : -1);
     if (!climbs)
       c[PITCH] = 0;
     c[YAW] = 0;
-    c[ailerons ? ROLL : YAW] = clamp(trim - (ailerons ? 0.6 : 0.5) * bank, -0.5, 0.5);
+    c[ailerons ? ROLL : YAW] = Clamp(trim - (ailerons ? 0.6 : 0.5) * bank, -0.5, 0.5);
     flight.set_channels(c);
     flight.advance(0.02);
     if (flight.seconds_flown() < 40)
       continue;
-    sum += flight.output().servo_us[ailerons ? 0 : 2];
+    sum += flight.output().servoUs[ailerons ? 0 : 2];
     ++count;
   }
   return static_cast<std::uint16_t>(std::lround(sum / std::max(count, 1)));
@@ -198,7 +198,7 @@ void crooked_glider_falls_back(Airframe airframe, double twist, double fin)
     Channels c = sticks_after_climb(flight); // from here the autopilot brings it to steady flight
     flight.set_channels(c);
     flight.advance(20);
-    check("steady before the radio is lost", flight.supervisor().mode == MODE_AUTOPILOT);
+    check("steady before the radio is lost", flight.supervisor().mode == ModeAutopilot);
     flight.set_fault(Fault::Inertial);
     flight.set_radio(false);
     double bank = 0;

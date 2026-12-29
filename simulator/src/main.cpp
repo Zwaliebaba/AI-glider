@@ -159,7 +159,7 @@ const wchar_t* arm_hint(const Channels& sticks, bool keyboard, bool auto_flies)
 // Steering works, so without this the pilot does not see why the motor stays off.
 const wchar_t* lock_hint(const Supervisor& s, const Channels& sticks, bool keyboard)
 {
-  if (s.mode == MODE_FALLBACK && sticks[THROTTLE] <= kThrottleLow)
+  if (s.mode == ModeFallback && sticks[THROTTLE] <= kThrottleLow)
   {
     return keyboard ? L"MOTOR LOCKED: steer to take over, then W" : L"MOTOR LOCKED: move a stick to take over";
   }
@@ -212,9 +212,9 @@ std::wstring start_hint(const Flight& f, const Channels& sticks, bool keyboard)
 std::wstring auto_hint(const Flight& f, bool keyboard)
 {
   const Supervisor& s = f.supervisor();
-  if (s.mode == MODE_FALLBACK)
+  if (s.mode == ModeFallback)
     return L"autopilot stopped, motor off: move a stick to take over";
-  if (s.mode == MODE_AUTOPILOT)
+  if (s.mode == ModeAutopilot)
   {
     const Autopilot& a = f.autopilot();
     if (obstacles_camera(&a.obstacles) && !obstacles_can_see(&a.obstacles, a.estimator.now_ms))
@@ -237,7 +237,7 @@ std::wstring auto_hint(const Flight& f, bool keyboard)
       return L"circles down with the motor off";
     if (a.battery_empty)
       return L"BATTERY EMPTY: glides down without the motor, steer to a good place";
-    if (!s.armed || s.motor_locked)
+    if (!s.armed || s.motorLocked)
       return L"auto glides down at a safe speed";
     if (a.sticks_took_over && a.chosen != TASK_HOLD)
     {
@@ -266,9 +266,9 @@ std::wstring auto_hint(const Flight& f, bool keyboard)
 std::wstring auto_text(const Flight& f)
 {
   const Autopilot& a = f.autopilot();
-  if (f.supervisor().mode == MODE_AUTOPILOT)
+  if (f.supervisor().mode == ModeAutopilot)
   {
-    const int bank = static_cast<int>(std::lround(rad_to_deg(static_cast<double>(a.target.bank))));
+    const int bank = static_cast<int>(std::lround(RadToDeg(static_cast<double>(a.target.bank))));
     const wchar_t* side = bank < 0 ? L"left" : L"right";
     const double height = static_cast<double>(a.target.height) + Flight::kLaunchHeight;
     switch (a.task)
@@ -407,7 +407,7 @@ float draw_map(Renderer& r, const Flight& f)
       }
     }
   }
-  const bool on_route = f.supervisor().mode == MODE_AUTOPILOT && f.autopilot().task == TASK_ROUTE;
+  const bool on_route = f.supervisor().mode == ModeAutopilot && f.autopilot().task == TASK_ROUTE;
   for (int i = 0; i < m.route_count; ++i)
   {
     line(m.route[i].at, m.route[(i + 1) % m.route_count].at, 16, 0x80FFFFFF);
@@ -422,7 +422,7 @@ float draw_map(Renderer& r, const Flight& f)
   }
   dot(0, 0, 5, kDim); // the pilot
   const AircraftState& s = f.aircraft().state;
-  const float yaw = static_cast<float>(quat_yaw(s.attitude));
+  const float yaw = static_cast<float>(QuatYaw(s.attitude));
   const float at_north = static_cast<float>(s.position.x), at_east = static_cast<float>(s.position.y);
   dot(at_north, at_east, 7, kBlue);
   dot(at_north + 11 * std::cos(yaw), at_east + 11 * std::sin(yaw), 4, kBlue);
@@ -439,15 +439,15 @@ void draw_hud(App& app, const Channels& sticks)
 
   const wchar_t* who = L"waiting for radio";
   std::uint32_t color = kDim;
-  if (supervisor.mode == MODE_PILOT)
+  if (supervisor.mode == ModePilot)
     who = L"pilot", color = kBlue;
-  if (supervisor.mode == MODE_AUTOPILOT)
+  if (supervisor.mode == ModeAutopilot)
     who = L"autopilot", color = kGreen;
-  if (supervisor.mode == MODE_FALLBACK)
+  if (supervisor.mode == ModeFallback)
     who = L"fallback: motor off", color = kRed;
 
   const double throttle = f.controls().throttle;
-  const bool locked = supervisor.armed && supervisor.motor_locked;
+  const bool locked = supervisor.armed && supervisor.motorLocked;
   const bool span50 = f.airframe() == Airframe::Span50;
   const bool keyboard = app.transmitter && app.transmitter->uses_keyboard();
   const std::wstring trim = keyboard ? trim_text(app.transmitter->pitch_trim(), app.transmitter->roll_trim()) : L"on transmitter";
@@ -472,7 +472,7 @@ void draw_hud(App& app, const Channels& sticks)
      : locked          ? kRed
                        : kGreen},
     {L"control", who, color},
-    {L"auto", auto_text(f), supervisor.mode == MODE_AUTOPILOT ? kGreen : kText},
+    {L"auto", auto_text(f), supervisor.mode == ModeAutopilot ? kGreen : kText},
     {L"sensors", fault_text(f.fault()), f.fault() == Fault::None ? kText : kRed},
     {L"trim", trim, kText},
     {L"wind", f.mean_wind() > 0 ? format(L"%.0f m/s, north", f.mean_wind()) : L"calm", kText},
@@ -565,9 +565,9 @@ void draw_hud(App& app, const Channels& sticks)
     break;
   case Phase::Flying:
     // Someone who gives power without an armed motor wonders why nothing happens.
-    if (!supervisor.armed && (sticks[THROTTLE] > kThrottleLow || supervisor.mode == MODE_AUTOPILOT))
+    if (!supervisor.armed && (sticks[THROTTLE] > kThrottleLow || supervisor.mode == ModeAutopilot))
     {
-      centred(message, arm_hint(sticks, keyboard, supervisor.mode == MODE_AUTOPILOT), kText);
+      centred(message, arm_hint(sticks, keyboard, supervisor.mode == ModeAutopilot), kText);
     }
     break;
   }
@@ -581,7 +581,7 @@ void draw_hud(App& app, const Channels& sticks)
   {
     const std::wstring hint = auto_hint(f, keyboard);
     if (!hint.empty())
-      centred(message + line * 1.7f, hint, supervisor.mode == MODE_FALLBACK ? kRed : kText);
+      centred(message + line * 1.7f, hint, supervisor.mode == ModeFallback ? kRed : kText);
   }
 }
 
@@ -590,12 +590,12 @@ Channels demo_sticks(const Flight& flight, double time)
 {
   const AircraftState& s = flight.aircraft().state;
   Channels c{};
-  c[AUTOPILOT] = flight.height() > 13 || flight.supervisor().mode == MODE_AUTOPILOT ? 1 : -1;
+  c[AUTOPILOT] = flight.height() > 13 || flight.supervisor().mode == ModeAutopilot ? 1 : -1;
   c[TASK] = 1;
   c[ARM] = time > 0.5 ? 1 : -1;
   c[THROTTLE] = time > 1 ? (flight.airframe() == Airframe::Span50 ? 0.9 : 0.5) : -1;
-  c[YAW] = clamp(-0.5 * (quat_roll(s.attitude) + 0.35), -0.35, 0.35);
-  c[PITCH] = clamp(quat_pitch(s.attitude) - 0.12 + 0.1 * s.rates.y, -0.5, 0.5);
+  c[YAW] = Clamp(-0.5 * (QuatRoll(s.attitude) + 0.35), -0.35, 0.35);
+  c[PITCH] = Clamp(QuatPitch(s.attitude) - 0.12 + 0.1 * s.rates.y, -0.5, 0.5);
   return c;
 }
 
@@ -774,7 +774,7 @@ void run_demo(App& app, const std::wstring& picture, bool locked)
     {
       Channels c = demo_sticks(app.flight, app.time);
       // A moved stick would stop the route.
-      if (app.flight.supervisor().mode == MODE_AUTOPILOT)
+      if (app.flight.supervisor().mode == ModeAutopilot)
         c[PITCH] = c[YAW] = 0;
       return c;
     };
@@ -833,7 +833,7 @@ void run(App& app)
     }
     // Averaged over about a second, so that one hitch does not count.
     app.pace += (seconds / passed - app.pace) * std::min(1.0, passed);
-    const bool ailerons = app.flight.aircraft().config.aileron_effectiveness > 0;
+    const bool ailerons = app.flight.aircraft().config.aileronEffectiveness > 0;
     frame(app, seconds, app.transmitter->read(seconds, ailerons));
   }
 }

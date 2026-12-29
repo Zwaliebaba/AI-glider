@@ -230,15 +230,15 @@ GliderMeshes make_easystar(const Aircraft& aircraft)
   const AircraftConfig& c = aircraft.config;
 
   // The wing follows the panels of the flight model, so what you see is what flies.
-  const float width = static_cast<float>(c.span / (2 * WING_PANELS_PER_HALF));
-  for (int i = 0; i < 2 * WING_PANELS_PER_HALF; ++i)
+  const float width = static_cast<float>(c.span / (2 * WingPanelsPerHalf));
+  for (int i = 0; i < 2 * WingPanelsPerHalf; ++i)
   {
     const Panel& p = aircraft.panels[i];
     const Float3 up = from_body(p.up);
     const Float3 along = normalize(cross(up, {0, 0, 1})) * (width / 2);
     const Float3 quarter = from_body(p.position);
     const float chord = static_cast<float>(p.chord);
-    const bool tip = i % WING_PANELS_PER_HALF >= WING_PANELS_PER_HALF - 2;
+    const bool tip = i % WingPanelsPerHalf >= WingPanelsPerHalf - 2;
     const std::uint32_t top = tip ? kOrange : kWhite;
     const Float3 nose = quarter + Float3{0, 0, chord * 0.25f};
     const Float3 crest = quarter + up * (chord * 0.085f);
@@ -251,7 +251,7 @@ GliderMeshes make_easystar(const Aircraft& aircraft)
     quad(g.body, belly - along, belly + along, tail + along, tail - along, bottom);
   }
 
-  const float arm = static_cast<float>(c.tail_arm);
+  const float arm = static_cast<float>(c.tailArm);
   // Pod and boom.
   const float length = static_cast<float>(c.span / 0.8);
   beam(g.body, {0, -0.018f, 0.11f * length}, {0, -0.018f, -0.05f * length}, {0.014f, 0, 0}, {0, 0.014f, 0}, {0.018f, 0, 0}, {0, 0.02f, 0},
@@ -259,9 +259,9 @@ GliderMeshes make_easystar(const Aircraft& aircraft)
   beam(g.body, {0, -0.010f, -0.05f * length}, {0, 0, -arm - 0.02f}, {0.005f, 0, 0}, {0, 0.005f, 0}, {0.003f, 0, 0}, {0, 0.003f, 0}, kGrey);
 
   // Tail surfaces: the front half is fixed, the rear half moves.
-  const float tail_chord = static_cast<float>(std::sqrt(c.horizontal_tail_area / 4.0));
+  const float tail_chord = static_cast<float>(std::sqrt(c.horizontalTailArea / 4.0));
   const float tail_half = tail_chord * 2;
-  const float fin_chord = static_cast<float>(std::sqrt(c.vertical_tail_area / 1.8));
+  const float fin_chord = static_cast<float>(std::sqrt(c.verticalTailArea / 1.8));
   const float fin_height = fin_chord * 1.8f;
   const Float3 thin{0, 0.0015f, 0};
   beam(g.body, {0, 0, -arm + tail_chord * 0.25f}, {0, 0, -arm - tail_chord * 0.2f}, {tail_half, 0, 0}, thin, {tail_half, 0, 0}, thin,
@@ -274,7 +274,7 @@ GliderMeshes make_easystar(const Aircraft& aircraft)
   g.rudder_hinge = {0, 0, -arm - fin_chord * 0.2f};
   beam(g.rudder, fin, Float3{0, 0, -fin_chord * 0.55f} + fin, slim, fin, slim, fin * 0.9f, kOrange);
 
-  const float radius = static_cast<float>(c.propeller_diameter / 2);
+  const float radius = static_cast<float>(c.propellerDiameter / 2);
   // The motor sits on top, behind the wing, so that the propeller clears the boom.
   const float top = radius + 0.02f, rear = -static_cast<float>(c.chord) * 0.8f;
   beam(g.body, {0, top, rear + 0.05f}, {0, top, rear}, {0.014f, 0, 0}, {0, 0.014f, 0}, {0.014f, 0, 0}, {0, 0.014f, 0}, kDark);
@@ -331,9 +331,9 @@ Matrix multiply(const Matrix& a, const Matrix& b)
 
 Matrix body_to_world(const AircraftState& s)
 {
-  const Float3 right = to_world(quat_rotate(s.attitude, vec3(0, 1, 0)));
-  const Float3 up = to_world(quat_rotate(s.attitude, vec3(0, 0, -1)));
-  const Float3 forward = to_world(quat_rotate(s.attitude, vec3(1, 0, 0)));
+  const Float3 right = to_world(QuatRotate(s.attitude, MakeVec3(0, 1, 0)));
+  const Float3 up = to_world(QuatRotate(s.attitude, MakeVec3(0, 0, -1)));
+  const Float3 forward = to_world(QuatRotate(s.attitude, MakeVec3(1, 0, 0)));
   const Float3 at = to_world(s.position);
   return {{{right.x, right.y, right.z, 0}, {up.x, up.y, up.z, 0}, {forward.x, forward.y, forward.z, 0}, {at.x, at.y, at.z, 1}}};
 }
@@ -354,7 +354,7 @@ Camera CameraRig::update(const Flight& flight, View view, double seconds)
 {
   const AircraftState& s = flight.aircraft().state;
   const Float3 glider = to_world(s.position);
-  const Float3 nose = to_world(quat_rotate(s.attitude, vec3(1, 0, 0)));
+  const Float3 nose = to_world(QuatRotate(s.attitude, MakeVec3(1, 0, 0)));
   const auto blend = [&](double time) { return fresh_ ? 1.0f : static_cast<float>(1 - std::exp(-seconds / time)); };
 
   Float3 eye, target;

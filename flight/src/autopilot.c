@@ -65,7 +65,7 @@ void autopilot_init(Autopilot* a, const ControlConfig* config)
   estimator_init(&a->estimator);
   control_init(&a->controller, config);
   obstacles_init(&a->obstacles);
-  crsf_parser_init(&a->parser);
+  CrsfParserInit(&a->parser);
   a->status = AUTOPILOT_ALIGNING;
 }
 
@@ -176,7 +176,7 @@ static AutopilotStatus judge(Autopilot* a)
 // that does not use this channel sends the middle.
 static AutopilotTask task_switch(const Autopilot* a)
 {
-  const uint16_t us = crsf_raw_to_us(a->pilot_raw[TASK_SWITCH]);
+  const uint16_t us = CrsfRawToUs(a->pilot_raw[TASK_SWITCH]);
   if (us > SWITCH_HIGH_US && a->mission.route_count > 0)
     return TASK_ROUTE;
   return us < SWITCH_LOW_US ? TASK_HOME : TASK_HOLD;
@@ -494,32 +494,32 @@ void autopilot_obstacles(Autopilot* a, const ObstacleScan* scan)
 void autopilot_supervisor_byte(Autopilot* a, uint8_t byte)
 {
   CrsfFrame frame;
-  uint16_t raw[CRSF_CHANNELS];
-  if (!crsf_parser_feed(&a->parser, byte, &frame) || !crsf_decode_channels(&frame, raw))
+  uint16_t raw[CrsfChannels];
+  if (!CrsfParserFeed(&a->parser, byte, &frame) || !CrsfDecodeChannels(&frame, raw))
     return;
   memcpy(a->pilot_raw, raw, sizeof raw);
   const unsigned status = raw[AUTOPILOT_STATUS_CHANNEL];
-  a->flying = (status & STATUS_MODE) == MODE_AUTOPILOT;
+  a->flying = (status & STATUS_MODE) == ModeAutopilot;
   a->motor_available = (status & STATUS_ARMED) != 0 && (status & STATUS_MOTOR_LOCKED) == 0;
   a->radio = (status & STATUS_RADIO) != 0;
 }
 
 static uint16_t surface_raw(float value)
 {
-  return crsf_us_to_raw((uint16_t)(1500.5f + 500 * value));
+  return CrsfUsToRaw((uint16_t)(1500.5f + 500 * value));
 }
 
-void autopilot_frame(Autopilot* a, uint8_t out[CRSF_CHANNELS_FRAME])
+void autopilot_frame(Autopilot* a, uint8_t out[CrsfChannelsFrame])
 {
-  uint16_t raw[CRSF_CHANNELS];
-  for (int i = 0; i < CRSF_CHANNELS; ++i)
+  uint16_t raw[CrsfChannels];
+  for (int i = 0; i < CrsfChannels; ++i)
     raw[i] = 992;
-  raw[0] = crsf_us_to_raw((uint16_t)(1000.5f + 1000 * a->output.throttle));
+  raw[0] = CrsfUsToRaw((uint16_t)(1000.5f + 1000 * a->output.throttle));
   raw[1] = surface_raw(a->output.aileron);
   raw[2] = surface_raw(-a->output.elevator); // longer pulses lower the nose
   raw[3] = surface_raw(a->output.rudder);
-  raw[14] = crsf_us_to_raw(a->status == AUTOPILOT_READY ? 2000 : 1000);
-  a->counter = (uint16_t)((a->counter + 1u) & CRSF_RAW_MAX);
+  raw[14] = CrsfUsToRaw(a->status == AUTOPILOT_READY ? 2000 : 1000);
+  a->counter = (uint16_t)((a->counter + 1u) & CrsfRawMax);
   raw[15] = a->counter;
-  crsf_encode_channels(raw, out);
+  CrsfEncodeChannels(raw, out);
 }

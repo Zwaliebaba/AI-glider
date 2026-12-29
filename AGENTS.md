@@ -2,7 +2,7 @@
 
 Rules for everyone who changes this repository, people and AI agents alike. What the glider is and why it is built this way is in the [README](README.md) and in [`Design/`](Design/).
 
-**The C and C++ code follows the layout rules below, but not the naming rules yet.** Python follows neither its layout nor its line length yet. Until a file is converted:
+**The C and C++ code follows the layout rules below. Only `sim/` and `supervisor/` follow the naming rules yet;** the other folders still have their old names. Python follows neither its layout nor its line length yet. Until a file is converted:
 
 - A new file follows them.
 - In an existing file, use the names and, in Python, the layout of the code around your change. Do not rename along the way.
@@ -44,9 +44,12 @@ Rules for everyone who changes this repository, people and AI agents alike. What
 | Macro | `UPPER_CASE` | `CHECK` |
 | Namespace | `PascalCase` | `Recording` |
 
-Before you choose a name, check two things that clang-tidy does not report:
+Names from a chip manual stay as they are there, such as the registers in `supervisor/target/registers.h`.
 
-- **C has one set of names for functions, types and enum values.** A function cannot be called `Vec3()` next to the type `Vec3`.
+Before you choose a name, check three things that clang-tidy does not report:
+
+- **C has one set of names for functions, types and enum values.** A function cannot be called `Vec3()` next to the type `Vec3`, so it is `MakeVec3()`.
+- **A single word in capitals passes as `PascalCase`.** Write the enum value `Roll`, not `ROLL`.
 - **`windows.h` replaces some names,** such as `CreateWindow`, `CreateFont` and `TEXT`.
 
 ## Layout

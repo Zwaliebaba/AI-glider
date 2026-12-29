@@ -12,43 +12,43 @@
 
 enum
 {
-  SUPERVISOR_SERVOS = 5,
-  SUPERVISOR_MOTOR_OFF_US = 1000,
-  SUPERVISOR_MOTOR_FULL_US = 2000
+  SupervisorServos = 5,
+  SupervisorMotorOffUs = 1000,
+  SupervisorMotorFullUs = 2000
 };
 
 typedef enum
 {
-  MODE_WAITING,   // no radio contact since power-up
-  MODE_PILOT,     // the pilot flies
-  MODE_AUTOPILOT, // the flight computer flies
-  MODE_FALLBACK   // nobody flies: motor off, surfaces in a fixed gentle turn
+  ModeWaiting,   // no radio contact since power-up
+  ModePilot,     // the pilot flies
+  ModeAutopilot, // the flight computer flies
+  ModeFallback   // nobody flies: motor off, surfaces in a fixed gentle turn
 } SupervisorMode;
 
 typedef struct
 {
-  bool autopilot_allowed; // false until the flight computer may steer (stage 9)
-  uint32_t radio_timeout_ms;
-  uint32_t autopilot_timeout_ms;
-  uint32_t confirm_ms; // uninterrupted frames needed before a link counts as up
-  uint16_t low_supply_mv;
-  uint8_t servo_channel[SUPERVISOR_SERVOS]; // radio channel index, from 0, per servo
-  uint16_t fallback_us[SUPERVISOR_SERVOS];
+  bool autopilotAllowed; // false until the flight computer may steer (stage 9)
+  uint32_t radioTimeoutMs;
+  uint32_t autopilotTimeoutMs;
+  uint32_t confirmMs; // uninterrupted frames needed before a link counts as up
+  uint16_t lowSupplyMv;
+  uint8_t servoChannel[SupervisorServos]; // radio channel index, from 0, per servo
+  uint16_t fallbackUs[SupervisorServos];
 } SupervisorConfig;
 
 typedef struct
 {
   bool up;
   bool seen;
-  uint32_t last_ms;
-  uint32_t since_ms; // start of the current uninterrupted run
+  uint32_t lastMs;
+  uint32_t sinceMs; // start of the current uninterrupted run
 } LinkMonitor;
 
 typedef struct
 {
-  uint16_t motor_us;
-  uint16_t servo_us[SUPERVISOR_SERVOS];
-  bool light_ok, light_pilot, light_error;
+  uint16_t motorUs;
+  uint16_t servoUs[SupervisorServos];
+  bool lightOk, lightPilot, lightError;
 } SupervisorOutput;
 
 typedef struct
@@ -56,38 +56,38 @@ typedef struct
   SupervisorConfig config;
   SupervisorMode mode;
   bool armed;
-  bool motor_locked;        // since a fallback, until the pilot lowers the throttle
-  bool flown_without_pilot; // the radio was lost while the autopilot flew
+  bool motorLocked;       // since a fallback, until the pilot lowers the throttle
+  bool flownWithoutPilot; // the radio was lost while the autopilot flew
 
   LinkMonitor radio;
-  uint16_t pilot_raw[CRSF_CHANNELS];
-  bool quality_zero; // the receiver reports that the radio link is gone
-  bool arm_switch, mode_switch;
-  bool arm_primed; // arm switch seen off since the last disarm
+  uint16_t pilotRaw[CrsfChannels];
+  bool qualityZero; // the receiver reports that the radio link is gone
+  bool armSwitch, modeSwitch;
+  bool armPrimed; // arm switch seen off since the last disarm
 
   LinkMonitor autopilot;
-  uint16_t autopilot_raw[CRSF_CHANNELS];
+  uint16_t autopilotRaw[CrsfChannels];
 
-  uint16_t fallback_stick_raw[4]; // stick positions to detect that the pilot takes over
-  bool fallback_stick_valid;
+  uint16_t fallbackStickRaw[4]; // stick positions to detect that the pilot takes over
+  bool fallbackStickValid;
 
-  bool low_supply;
-  uint32_t supply_good_ms;
-  uint16_t status_counter;
+  bool lowSupply;
+  uint32_t supplyGoodMs;
+  uint16_t statusCounter;
 } Supervisor;
 
-SupervisorConfig supervisor_default_config(void);
-void supervisor_init(Supervisor* s, const SupervisorConfig* config, uint32_t now_ms);
+SupervisorConfig SupervisorDefaultConfig(void);
+void SupervisorInit(Supervisor* _s, const SupervisorConfig* _config, uint32_t _nowMs);
 
-void supervisor_radio_frame(Supervisor* s, const CrsfFrame* frame, uint32_t now_ms);
-void supervisor_autopilot_frame(Supervisor* s, const CrsfFrame* frame, uint32_t now_ms);
+void SupervisorRadioFrame(Supervisor* _s, const CrsfFrame* _frame, uint32_t _nowMs);
+void SupervisorAutopilotFrame(Supervisor* _s, const CrsfFrame* _frame, uint32_t _nowMs);
 
 // Call at a fixed rate, at least 50 times per second.
-SupervisorOutput supervisor_update(Supervisor* s, uint16_t supply_mv, uint32_t now_ms);
+SupervisorOutput SupervisorUpdate(Supervisor* _s, uint16_t _supplyMv, uint32_t _nowMs);
 
 // Builds the frame for the flight computer: pilot channels 1 to 14, then status and counter.
-void supervisor_status_frame(Supervisor* s, uint8_t out[CRSF_CHANNELS_FRAME]);
+void SupervisorStatusFrame(Supervisor* _s, uint8_t _out[CrsfChannelsFrame]);
 
-const char* supervisor_mode_name(SupervisorMode mode);
+const char* SupervisorModeName(SupervisorMode _mode);
 
 #endif

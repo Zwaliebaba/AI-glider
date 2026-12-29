@@ -2,6 +2,11 @@
 
 26 December 2026 · review run from [realism-review-prompt.md](../simulator/realism-review-prompt.md) on commit `b1a6712`
 
+> **This is a record of 26 December 2026, not a description of the present simulator.** It judges commit `b1a6712`, from before the waypoints, the obstacles and the changes below. Its stage numbers and the EasyStar 3 as first aircraft belong to the plan of that day; the present one is the [project plan](glider-design.md).
+>
+> - **Changed since then:** R3, R4, R6, R7, R10, R18, R22, R23, R24 and R25. R1 and R2 in part: the radio-loss turn is tested on crooked, trimmed gliders, and sensors can also stick at one reading. The [simulator's README](../simulator/README.md) describes the result.
+> - **Still open:** R5, R8, R9, R11 to R17, R19 to R21 and R26. Several of them need measurements of a real aircraft.
+
 **The simulator integrates its equations correctly, but none of its 73 parameter values comes from a measurement, and five of the fourteen decisions that rest on it are not supported by it.** The five are the radio-loss fallback turn, the hands-off throw, surviving a sensor failure, the climb and power figures, and the 50 cm glider standing in for the Ranger 600.
 
 Six specialists reviewed the code, each with programs run against the built libraries. Three verifiers then tried to break their 34 strongest claims with programs of their own. None fell as a whole. Twelve got a corrected number, six statements inside them were refuted, and two disagreements between specialists were settled. The numbers below are the verified ones. They describe how the model behaves; figures for real parts are mostly from memory, because the data sources could not be opened from here ([section 9](#9-open-points)).

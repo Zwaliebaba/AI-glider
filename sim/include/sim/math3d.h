@@ -17,92 +17,92 @@ typedef struct
   double w, x, y, z;
 } Quat;
 
-static inline double deg_to_rad(double degrees)
+static inline double DegToRad(double _degrees)
 {
-  return degrees * SIM_PI / 180.0;
+  return _degrees * SIM_PI / 180.0;
 }
-static inline double rad_to_deg(double radians)
+static inline double RadToDeg(double _radians)
 {
-  return radians * 180.0 / SIM_PI;
-}
-
-static inline double clamp(double value, double low, double high)
-{
-  return value < low ? low : value > high ? high : value;
+  return _radians * 180.0 / SIM_PI;
 }
 
-static inline Vec3 vec3(double x, double y, double z)
+static inline double Clamp(double _value, double _low, double _high)
 {
-  Vec3 v = {x, y, z};
+  return _value < _low ? _low : _value > _high ? _high : _value;
+}
+
+static inline Vec3 MakeVec3(double _x, double _y, double _z)
+{
+  Vec3 v = {_x, _y, _z};
   return v;
 }
-static inline Vec3 vec3_add(Vec3 a, Vec3 b)
+static inline Vec3 Vec3Add(Vec3 _a, Vec3 _b)
 {
-  return vec3(a.x + b.x, a.y + b.y, a.z + b.z);
+  return MakeVec3(_a.x + _b.x, _a.y + _b.y, _a.z + _b.z);
 }
-static inline Vec3 vec3_sub(Vec3 a, Vec3 b)
+static inline Vec3 Vec3Sub(Vec3 _a, Vec3 _b)
 {
-  return vec3(a.x - b.x, a.y - b.y, a.z - b.z);
+  return MakeVec3(_a.x - _b.x, _a.y - _b.y, _a.z - _b.z);
 }
-static inline Vec3 vec3_scale(Vec3 a, double s)
+static inline Vec3 Vec3Scale(Vec3 _a, double _s)
 {
-  return vec3(a.x * s, a.y * s, a.z * s);
+  return MakeVec3(_a.x * _s, _a.y * _s, _a.z * _s);
 }
-static inline double vec3_dot(Vec3 a, Vec3 b)
+static inline double Vec3Dot(Vec3 _a, Vec3 _b)
 {
-  return a.x * b.x + a.y * b.y + a.z * b.z;
+  return _a.x * _b.x + _a.y * _b.y + _a.z * _b.z;
 }
-static inline double vec3_norm(Vec3 a)
+static inline double Vec3Norm(Vec3 _a)
 {
-  return sqrt(vec3_dot(a, a));
+  return sqrt(Vec3Dot(_a, _a));
 }
-static inline Vec3 vec3_cross(Vec3 a, Vec3 b)
+static inline Vec3 Vec3Cross(Vec3 _a, Vec3 _b)
 {
-  return vec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+  return MakeVec3(_a.y * _b.z - _a.z * _b.y, _a.z * _b.x - _a.x * _b.z, _a.x * _b.y - _a.y * _b.x);
 }
 
-static inline Quat quat_from_euler(double roll, double pitch, double yaw)
+static inline Quat QuatFromEuler(double _roll, double _pitch, double _yaw)
 {
-  const double cr = cos(roll / 2), sr = sin(roll / 2);
-  const double cp = cos(pitch / 2), sp = sin(pitch / 2);
-  const double cy = cos(yaw / 2), sy = sin(yaw / 2);
+  const double cr = cos(_roll / 2), sr = sin(_roll / 2);
+  const double cp = cos(_pitch / 2), sp = sin(_pitch / 2);
+  const double cy = cos(_yaw / 2), sy = sin(_yaw / 2);
   Quat q = {cr * cp * cy + sr * sp * sy, sr * cp * cy - cr * sp * sy, cr * sp * cy + sr * cp * sy, cr * cp * sy - sr * sp * cy};
   return q;
 }
 
-static inline Quat quat_normalize(Quat q)
+static inline Quat QuatNormalize(Quat _q)
 {
-  const double n = sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
-  Quat r = {q.w / n, q.x / n, q.y / n, q.z / n};
+  const double n = sqrt(_q.w * _q.w + _q.x * _q.x + _q.y * _q.y + _q.z * _q.z);
+  Quat r = {_q.w / n, _q.x / n, _q.y / n, _q.z / n};
   return r;
 }
 
 // Body to earth.
-static inline Vec3 quat_rotate(Quat q, Vec3 v)
+static inline Vec3 QuatRotate(Quat _q, Vec3 _v)
 {
-  const Vec3 u = vec3(q.x, q.y, q.z);
-  const Vec3 t = vec3_scale(vec3_cross(u, v), 2.0);
-  return vec3_add(vec3_add(v, vec3_scale(t, q.w)), vec3_cross(u, t));
+  const Vec3 u = MakeVec3(_q.x, _q.y, _q.z);
+  const Vec3 t = Vec3Scale(Vec3Cross(u, _v), 2.0);
+  return Vec3Add(Vec3Add(_v, Vec3Scale(t, _q.w)), Vec3Cross(u, t));
 }
 
 // Earth to body.
-static inline Vec3 quat_unrotate(Quat q, Vec3 v)
+static inline Vec3 QuatUnrotate(Quat _q, Vec3 _v)
 {
-  Quat inverse = {q.w, -q.x, -q.y, -q.z};
-  return quat_rotate(inverse, v);
+  Quat inverse = {_q.w, -_q.x, -_q.y, -_q.z};
+  return QuatRotate(inverse, _v);
 }
 
-static inline double quat_roll(Quat q)
+static inline double QuatRoll(Quat _q)
 {
-  return atan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x * q.x + q.y * q.y));
+  return atan2(2 * (_q.w * _q.x + _q.y * _q.z), 1 - 2 * (_q.x * _q.x + _q.y * _q.y));
 }
-static inline double quat_pitch(Quat q)
+static inline double QuatPitch(Quat _q)
 {
-  return asin(clamp(2 * (q.w * q.y - q.z * q.x), -1.0, 1.0));
+  return asin(Clamp(2 * (_q.w * _q.y - _q.z * _q.x), -1.0, 1.0));
 }
-static inline double quat_yaw(Quat q)
+static inline double QuatYaw(Quat _q)
 {
-  return atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z));
+  return atan2(2 * (_q.w * _q.z + _q.x * _q.y), 1 - 2 * (_q.y * _q.y + _q.z * _q.z));
 }
 
 #endif

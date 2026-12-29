@@ -20,10 +20,10 @@ STM32H743VI,PA6,SPI1 MISO,Inertial sensor
 STM32H743VI,PB5,SPI1 MOSI,Inertial sensor
 STM32H743VI,PD14,GPIO,Inertial sensor: select
 STM32H743VI,PD15,GPIO,Inertial sensor: data ready
-STM32H743VI,PB8,I2C1 SCL,Barometer and compass
-STM32H743VI,PB9,I2C1 SDA,Barometer and compass
-STM32H743VI,PB6,I2C4 SCL,Airspeed sensor
-STM32H743VI,PB7,I2C4 SDA,Airspeed sensor
+STM32H743VI,PB8,I2C1 SCL,Barometer
+STM32H743VI,PB9,I2C1 SDA,Barometer
+STM32H743VI,PB6,I2C4 SCL,Airspeed sensor and compass
+STM32H743VI,PB7,I2C4 SDA,Airspeed sensor and compass
 STM32H743VI,PC6,USART6 TX,GNSS receiver
 STM32H743VI,PC7,USART6 RX,GNSS receiver
 STM32H743VI,PD10,GPIO,GNSS receiver: pulse each second
@@ -35,6 +35,7 @@ STM32H743VI,PE10,GPIO,Vision processor: common time pulse
 STM32H743VI,PE11,GPIO,Vision half: power on
 STM32H743VI,PE14,GPIO,Vision processor: reset
 STM32H743VI,PE15,GPIO,Vision half: overload
+STM32H743VI,PD7,GPIO,Front sensors: power on
 STM32H743VI,PE13,GPIO,Flight half: overload
 STM32H743VI,PB2,QUADSPI CLK,Log chip
 STM32H743VI,PB10,QUADSPI BK1_NCS,Log chip
