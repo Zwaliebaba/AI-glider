@@ -73,12 +73,12 @@ We let the simulator lose the cable in the middle of a flight: 8 flights each at
 
 | Lost at once | On a route | Straight on without a route |
 | --- | --- | --- |
-| Camera, airspeed, compass | **24 of 24 fly on** | 15 of 24 fly on, 9 crash |
+| Camera, airspeed, compass | **24 of 24 fly on** | **24 of 24 fly on.** Without the fix 15, and 9 crash |
 | The same and the GPS | **0 of 24: the motor stops and it circles down** | 0 of 24, the same |
-| Only airspeed, for comparison | 24 of 24 fly on | 18 of 24 fly on, 6 crash |
+| Only airspeed, for comparison | 24 of 24 fly on | 24 of 24 fly on. Without the fix 18, and 6 crash |
 
 - **With the GPS in front, one loose plug always ends the flight.** Without GPS and airspeed the software does not know its speed, so it gives up on purpose.
-- **The crashes on a straight line are not new.** Losing only the airspeed sensor causes the same, probably because on a straight line the software cannot notice that the wind changes. They happened at 3 and 4 m/s. The software needs a remedy, such as turning now and then after the airspeed is lost.
+- **The crashes on a straight line came from the flight software, not from the split.** Without the airspeed sensor its estimate of the wind drifted. [Pull request 27](https://github.com/Zwaliebaba/AI-glider/pull/27) repairs that. We flew all cases again with it, on 29 December. **Until it is merged, the numbers "without the fix" apply.**
 - **A cable that is loose before the start is noticed.** The glider does not start without a compass.
 - Around trees the glider is blind after such a loss. It climbs to 40 m, as in fog.
 
