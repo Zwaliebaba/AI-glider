@@ -67,6 +67,11 @@ What it hits and misses is in [avoiding obstacles](../Design/obstacle-avoidance.
 
 **An airspeed tube that comes free.** A drop of rain or some grass can block the tube and come loose again. The software uses the tube again after its reading has agreed for 5 seconds with the speed that follows from satellite navigation and the wind, to within 0.8 m/s. After the first 8 seconds without the tube, the wind is only a guess, so the glider must also have turned by 90° during that agreement: on a straight line a wrong wind can hide a wrong tube. **If you hold a straight line, the tube therefore stays ignored until the next turn.** Without satellite navigation it stays ignored too.
 
+**Without the airspeed tube on a straight line** the software cannot notice that the wind changes. So it can fly much faster or slower than it thinks: in simulation between 0.56 and 1.85 times cruise speed. Two things keep it in the air:
+
+- **The nose stays between two limits that depend on the throttle.** At full throttle it does not go below level, because both gliders then climb and are far from the stall. With the motor idle it does not go above 6° down, about the best glide.
+- **If the glider keeps sinking at full throttle, the motor gives no power**, for example because the battery is empty. The nose may then go down to 10° to glide.
+
 **Rising air.** When the motor is off and the glider is still too high, it flies up to 60% faster, because a fast glider sinks more: about 2.3 m/s instead of 0.9. It slows down again near its target height or the ground. Air that rises faster than 2 m/s over a large area can still carry it up. In 1.5 m/s it stayed within about 11 m of the height it wanted.
 
 When the radio returns, the glider keeps flying home, or keeps coming down, until you move a stick or a switch. The motor therefore never starts by itself.
@@ -93,6 +98,7 @@ The glider must lie still for two seconds after switching on, with a working com
 - It does not know the battery level or the height of the ground. It takes the ground as flat, also to measure how far away a tree is.
 - Without a camera it does not see obstacles. With one, thin trunks, branches, wires and masts remain invisible.
 - Flying into strongly rising air can drop a wing. In simulation it briefly rolled up to 67°, and recovered every time.
-- In simulation a tube that read 30% too low never counted again with steady wind, also with gusts at 4 m/s. While the wind rose from 2 to 6 m/s just after the blockage, it did in 4 of 32 flights. A tube that reads 20% too low sometimes counts again.
-- With a blocked tube and wind that rises from 2 to 6 m/s, the small glider crashed in up to 2 of 16 simulated straight flights: on a straight line it cannot notice the new wind. In a steady turn none crashed.
-- A flapping or half-blocked airspeed tube is only noticed when it disagrees strongly with the other sensors.
+- In simulation a tube that stayed 30% too low after a blockage counted again in 1 of 32 circling flights with 4 m/s of wind, and in 1 of 32 flights on a route while the wind rose from 2 to 6 m/s. A tube that reads 20% too low counts again more often, in up to 21 of 32.
+- With a blocked tube the small glider flew straight on for 150 seconds without a crash in 648 simulated flights at 2 to 4 m/s of wind, and in 72 flights while the wind rose from 2 to 6 m/s. In rising wind half of those flights were briefly slower than 75% of cruise speed, close to the stall, and lost up to 9 m of height.
+- With a blocked tube and an empty battery in 4 m/s of wind, 3 of 72 simulated flights of the small glider stalled and crashed. With a working tube none did.
+- A flapping or half-blocked airspeed tube is only noticed when it disagrees strongly with the other sensors. If it suddenly reads 30% too low, the small glider flies too fast: 13 of 96 simulated straight flights at 2 and 4 m/s of wind ended in a crash.

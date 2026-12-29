@@ -346,6 +346,51 @@ void tube_comes_back(unsigned seed)
   check("blocked again, it is ignored again", !estimator_sensor_ok(&e, SENSOR_AIRSPEED));
 }
 
+// On a straight line it cannot notice that it misjudges the wind. It once flew ever faster with the
+// nose down, until full throttle no longer held the height.
+void straight_without_tube(double wind, double gust, unsigned seed)
+{
+  if (verbose)
+    std::printf("straight on without the tube, wind %.0f m/s and %.0f more, seed %u\n", wind, gust, seed);
+  Flight f(seed);
+  f.remove_mission(); // no borders
+  f.set_wind(wind);
+  f.set_channels(sticks_after_climb(f));
+  f.advance(20);
+  f.set_fault(Fault::Airspeed);
+  f.set_wind(wind + gust);
+  f.advance(5);
+  check("the blocked tube is ignored", !estimator_sensor_ok(&f.autopilot().estimator, SENSOR_AIRSPEED));
+  const double target = static_cast<double>(f.autopilot().target.height);
+  const Watch w = watch(f, 150);
+  check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  between("lowest height, m", w.height.low - target, -8, 3);
+  between("highest speed, share of cruise", w.speed.high / cruise(f), 1, 2);
+}
+
+// Full throttle no longer means that the motor pulls. The nose must then go down, or it stalls.
+void empty_battery_without_tube()
+{
+  if (verbose)
+    std::printf("no tube until the battery is empty\n");
+  Flight f(1);
+  f.remove_mission(); // no borders
+  f.set_wind(2);
+  f.set_channels(sticks_after_climb(f));
+  f.advance(20);
+  f.set_fault(Fault::Airspeed);
+  double steepest = 0;
+  while (f.phase() == Phase::Flying && f.seconds_flown() < 7200)
+  {
+    f.advance(0.1);
+    if (f.phase() == Phase::Flying)
+      steepest = std::max(steepest, std::fabs(roll(f)));
+  }
+  check("the battery is empty", f.battery_left() < 0.05);
+  check("lands", f.phase() == Phase::Landed);
+  between("largest bank, deg", steepest, 0, 30);
+}
+
 // After a long blockage the wind is a guess. On a straight line a wrong wind can hide a wrong tube.
 void tube_counts_after_a_turn(Airframe airframe, unsigned seed)
 {
@@ -434,6 +479,12 @@ int main(int count, char** arguments)
   }
   for (unsigned seed = 1; seed <= 10; ++seed)
     tube_comes_back(seed);
+  for (unsigned seed = 1; seed <= 5; ++seed)
+  {
+    straight_without_tube(4, 0, seed);
+    straight_without_tube(2, 3, seed);
+  }
+  empty_battery_without_tube();
   long_flight();
   std::printf("%d failures\n", failures);
   return failures != 0;

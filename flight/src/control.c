@@ -9,6 +9,22 @@ static const float MAX_PITCH_TARGET_RATE = 40 * FLIGHT_PI / 180; // rad/s
 static const float MAX_PITCH_RATE = 60 * FLIGHT_PI / 180;
 static const float MAX_ROLL_RATE = 45 * FLIGHT_PI / 180;
 static const float WITHOUT_TUBE = 0.15f; // extra speed, as a share of cruise speed
+// Without the tube it can fly much faster than it thinks. It then lowers the nose until even full
+// throttle no longer holds the height. But at full throttle both gliders climb with a level nose, far
+// from the stall, so the nose need not be lower than that. With less throttle it may be.
+static const float NOSE_PER_THROTTLE = 50 * FLIGHT_PI / 180; // rad below level, for each 1.0 of throttle less
+static const float THROTTLE_SMOOTHING = 1.0f;                // s
+// It can also fly slower than it thinks. Then the nose must not go too high for the present throttle.
+static const float LEVEL_THROTTLE = 0.65f;                 // up to here the nose stays below level
+static const float HIGHEST_AT_IDLE = -6 * FLIGHT_PI / 180; // rad, about the best glide
+// With an empty battery a level nose would lead to a stall. The software does not know the battery, but
+// a glider that keeps sinking at full throttle has no power. It may then lower the nose far enough to
+// glide. It believes that at once and forgets it slowly, because a gust can hide the sinking.
+static const float GLIDE_NOSE = 10 * FLIGHT_PI / 180;            // rad below level
+static const float POWERED_SINK = 0.45f;                         // m/s, less means that the motor pulls
+static const float UNPOWERED_SINK = 1.1f;                        // m/s, more means that it does not
+static const float SINK_SMOOTHING = 2.0f;                        // s
+static const float UNPOWERED_RISE = 0.5f, UNPOWERED_FALL = 8.0f; // s
 // In air that rises too fast for an idle motor it flies up to this much faster. That more than
 // doubles the sink. Circling steeply adds only a tenth of that, and stays in the rising air.
 static const float NO_THRUST = 0.65f;     // of cruise throttle: the propeller then no longer pulls
@@ -59,6 +75,30 @@ void control_init(Controller* c, const ControlConfig* config)
   c->config = *config;
 }
 
+// The lowest nose that is allowed, in rad.
+static float lowest_nose(const Controller* c, const Estimator* e)
+{
+  if (estimator_sensor_ok(e, SENSOR_AIRSPEED))
+    return -MAX_PITCH;
+  return fmaxf(fminf(NOSE_PER_THROTTLE * (c->throttle_filtered - 1), -GLIDE_NOSE * c->unpowered), -MAX_PITCH);
+}
+
+static float highest_nose(const Controller* c, const Estimator* e)
+{
+  if (estimator_sensor_ok(e, SENSOR_AIRSPEED))
+    return MAX_PITCH;
+  return limit(NOSE_PER_THROTTLE * (c->throttle_filtered - LEVEL_THROTTLE), HIGHEST_AT_IDLE, MAX_PITCH);
+}
+
+// Learns from this step for the limits above.
+static void watch_power(Controller* c, float climb, float throttle)
+{
+  c->throttle_filtered += (throttle - c->throttle_filtered) * STEP / THROTTLE_SMOOTHING;
+  c->sink_filtered += (-climb - c->sink_filtered) * STEP / SINK_SMOOTHING;
+  const float unpowered = limit((c->sink_filtered - POWERED_SINK) / (UNPOWERED_SINK - POWERED_SINK), 0, 1);
+  c->unpowered += (unpowered - c->unpowered) * STEP / (unpowered > c->unpowered ? UNPOWERED_RISE : UNPOWERED_FALL);
+}
+
 void control_engage(Controller* c, const Estimator* e)
 {
   c->elevator_sum = c->roll_sum = c->throttle_sum = 0;
@@ -68,6 +108,7 @@ void control_engage(Controller* c, const Estimator* e)
   c->speed_filtered = estimator_airspeed_now(e);
   c->speed_rate = 0;
   c->hurry = 0;
+  c->throttle_filtered = c->sink_filtered = c->unpowered = 0;
 }
 
 static float toward(float value, float goal, float step)
@@ -95,8 +136,9 @@ ControlOutput control_update(Controller* c, const Estimator* e, const ControlTar
 
   // Speed with the nose: too fast raises it, too slow lowers it.
   const float too_fast = c->speed_filtered - speed_target;
-  c->pitch_sum = limit(c->pitch_sum + 0.03f * too_fast * STEP, -MAX_PITCH, MAX_PITCH);
-  const float pitch_goal = limit(c->pitch_sum + 0.07f * too_fast + 0.03f * c->speed_rate, -MAX_PITCH, MAX_PITCH);
+  const float lowest = lowest_nose(c, e), highest = highest_nose(c, e);
+  c->pitch_sum = limit(c->pitch_sum + 0.03f * too_fast * STEP, lowest, highest);
+  const float pitch_goal = limit(c->pitch_sum + 0.07f * too_fast + 0.03f * c->speed_rate, lowest, highest);
   c->pitch_target = toward(c->pitch_target, pitch_goal, MAX_PITCH_TARGET_RATE * STEP);
 
   // Height with the motor. Speed counts too: a glider that is too fast can climb by itself.
@@ -139,5 +181,6 @@ ControlOutput control_update(Controller* c, const Estimator* e, const ControlTar
   out.aileron = limit(k->aileron_per_rate * roll, -MAX_AILERON, MAX_AILERON);
   out.rudder = limit(k->rudder_per_roll * roll + strength * k->rudder_per_yaw * missing_yaw, -1, 1);
   out.throttle = limit(throttle, 0, 1);
+  watch_power(c, climb, out.throttle);
   return out;
 }
