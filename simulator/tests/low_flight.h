@@ -14,9 +14,9 @@ inline Mission wood_mission()
   Mission m{};
   const Waypoint route[] = {{{240, -90}, kLow}, {{240, 90}, kLow}, {{60, 90}, kLow}, {{60, -90}, kLow}};
   const GroundPoint area[] = {{310, -160}, {310, 160}, {-60, 160}, {-60, -160}};
-  m.route_count = 4;
+  m.routeCount = 4;
   std::copy(std::begin(route), std::end(route), m.route);
-  m.area_count = 4;
+  m.areaCount = 4;
   std::copy(std::begin(area), std::end(area), m.area);
   m.home = {{150, 0}, 30};
   return m;
@@ -62,7 +62,7 @@ inline LowFlight fly_low(Flight& f, double seconds)
 {
   LowFlight log;
   bool detour = false;
-  int point = f.autopilot().next_point;
+  int point = f.autopilot().nextPoint;
   while (log.seconds < seconds && f.phase() == Phase::Flying)
   {
     f.advance(0.02);
@@ -73,11 +73,11 @@ inline LowFlight fly_low(Flight& f, double seconds)
     if (a.detour.needed && !detour)
       ++log.detours;
     detour = a.detour.needed;
-    if (a.next_point != point)
+    if (a.nextPoint != point)
       ++log.reached;
-    point = a.next_point;
+    point = a.nextPoint;
     const GroundPoint at{static_cast<float>(p.x), static_cast<float>(p.y)};
-    log.least_room = std::min(log.least_room, static_cast<double>(area_room(&a.mission, at)));
+    log.least_room = std::min(log.least_room, static_cast<double>(AreaRoom(&a.mission, at)));
   }
   log.hit = f.touchdown().in_the_air;
   log.crashed = f.phase() != Phase::Flying && !log.hit;

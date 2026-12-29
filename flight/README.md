@@ -96,7 +96,7 @@ The glider must lie still for two seconds after switching on, with a working com
 
 ## Limits
 
-- Tuned on estimated flight models, not on a real glider. Expect to adjust the values in `control_50cm_config()` and `control_easystar_config()` after the first flights.
+- Tuned on estimated flight models, not on a real glider. Expect to adjust the values in `Control50cmConfig()` and `ControlEasystarConfig()` after the first flights.
 - Sensor noise and delays are typical values. The chips are chosen with board 2.
 - The step time on the real processor has not been measured.
 - In 200 simulated flights with 4 m/s of wind it stayed at least 3 m inside the border, and at least 2 m in 48 flights with rising air of 1.5 m/s as well. Real gusts can be worse, so place the border with room to spare.

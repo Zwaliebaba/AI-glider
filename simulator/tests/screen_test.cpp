@@ -29,7 +29,7 @@ int main(int _argc, char**)
   {
     held.advance(1);
     const PilotScreen& s = held.screen();
-    between("battery, V", s.battery.value_or(0) - static_cast<double>(held.autopilot().cell_voltage), -0.11, 0.11);
+    between("battery, V", s.battery.value_or(0) - static_cast<double>(held.autopilot().cellVoltage), -0.11, 0.11);
     between("height, m", s.height.value_or(-1000) - height(held), -4, 4);
     between("airspeed, m/s", s.airspeed.value_or(-1000) / 3.6 - held.airspeed(), -2.5, 2.5);
   }

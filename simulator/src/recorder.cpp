@@ -49,7 +49,7 @@ std::string make_line(const Flight& f, bool names)
 {
   Line line{names, {}};
   line.add("time_s", f.now_ms() / 1000.0, 3);
-  flight_log(&f.autopilot(), add_field, &line);
+  FlightLog(&f.autopilot(), add_field, &line);
 
   // Only the simulator knows the rest.
   const AircraftState& s = f.aircraft().state;
@@ -91,15 +91,15 @@ const char* status_name(AutopilotStatus status)
 {
   switch (status)
   {
-  case AUTOPILOT_READY:
+  case AutopilotReady:
     return "ready";
-  case AUTOPILOT_ALIGNING:
+  case AutopilotAligning:
     return "sensors are starting";
-  case AUTOPILOT_SENSOR_FAULT:
+  case AutopilotSensorFault:
     return "sensor fault";
-  case AUTOPILOT_TOO_LOW:
+  case AutopilotTooLow:
     return "too low";
-  case AUTOPILOT_LANDED:
+  case AutopilotLanded:
     return "not flying";
   }
   return "unknown";
@@ -109,17 +109,17 @@ const char* task_name(AutopilotTask task)
 {
   switch (task)
   {
-  case TASK_HOLD:
+  case TaskHold:
     return "holds bank and height";
-  case TASK_ROUTE:
+  case TaskRoute:
     return "flies the route";
-  case TASK_HOME:
+  case TaskHome:
     return "flies home";
-  case TASK_TURN_BACK:
+  case TaskTurnBack:
     return "turns back at the border of the area";
-  case TASK_NO_POSITION:
+  case TaskNoPosition:
     return "circles without a position";
-  case TASK_DESCEND:
+  case TaskDescend:
     return "circles down without the motor";
   }
   return "unknown";
@@ -187,10 +187,10 @@ void Recorder::notice_changes(const Flight& f)
   now.auto_switch = s.modeSwitch;
   now.locked = s.motorLocked;
   now.radio = s.radio.up;
-  static const char* const names[SENSOR_COUNT] = {"GNSS", "barometer", "airspeed", "compass"};
-  for (int i = 0; i < SENSOR_COUNT; ++i)
+  static const char* const names[SensorCount] = {"GNSS", "barometer", "airspeed", "compass"};
+  for (int i = 0; i < SensorCount; ++i)
   {
-    now.sensor[i] = estimator_sensor_ok(&f.autopilot().estimator, static_cast<Sensor>(i));
+    now.sensor[i] = EstimatorSensorOk(&f.autopilot().estimator, static_cast<Sensor>(i));
     if (now.sensor[i] != seen_.sensor[i])
       note(format("flight computer %s %s", now.sensor[i] ? "uses" : "stops using", names[i]));
   }
@@ -249,9 +249,9 @@ void Recorder::notice_changes(const Flight& f)
     note(format("auto refused: %s", now.fault == Fault::Inertial ? "no answer" : status_name(status)));
   }
   now.task = f.autopilot().task;
-  now.next_point = f.autopilot().next_point;
+  now.next_point = f.autopilot().nextPoint;
   const Autopilot& a = f.autopilot();
-  now.blind = obstacles_camera(&a.obstacles) && !obstacles_can_see(&a.obstacles, a.estimator.now_ms);
+  now.blind = ObstaclesCamera(&a.obstacles) && !ObstaclesCanSee(&a.obstacles, a.estimator.nowMs);
   if (now.blind != seen_.blind)
     note(now.blind ? "camera sees nothing" : "camera sees again");
   now.detour = now.mode == ModeAutopilot && a.detour.needed;
@@ -261,7 +261,7 @@ void Recorder::notice_changes(const Flight& f)
   {
     if (now.task != seen_.task || seen_.mode != ModeAutopilot)
       note(format("autopilot %s", task_name(now.task)));
-    if (now.task == TASK_ROUTE && (seen_.task != TASK_ROUTE || now.next_point != seen_.next_point))
+    if (now.task == TaskRoute && (seen_.task != TaskRoute || now.next_point != seen_.next_point))
     {
       note(format("next waypoint %d", now.next_point + 1));
     }
@@ -309,11 +309,11 @@ void Recorder::step(const Flight& f)
   const bool ended = f.phase() == Phase::Landed || f.phase() == Phase::Crashed;
   if (ended && ended_ms_ == 0)
     ended_ms_ = f.now_ms();
-  if (f.now_ms() - written_ms_ >= FLIGHT_LOG_PERIOD_MS)
+  if (f.now_ms() - written_ms_ >= FlightLogPeriodMs)
   {
     // Counts on from the previous line, so that uneven frames do not lower the rate.
-    written_ms_ += FLIGHT_LOG_PERIOD_MS;
-    if (f.now_ms() - written_ms_ >= FLIGHT_LOG_PERIOD_MS)
+    written_ms_ += FlightLogPeriodMs;
+    if (f.now_ms() - written_ms_ >= FlightLogPeriodMs)
       written_ms_ = f.now_ms();
     const std::string line = make_line(f, false) + "," + events_ + "\n";
     events_.clear();
@@ -321,7 +321,7 @@ void Recorder::step(const Flight& f)
     {
       out_ << line;
       // After a crash of the program at most a second is missing.
-      if (f.now_ms() % 1000 < FLIGHT_LOG_PERIOD_MS)
+      if (f.now_ms() % 1000 < FlightLogPeriodMs)
         out_.flush();
     }
     else
