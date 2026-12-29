@@ -61,7 +61,7 @@ A flat cable with 20 contacts, 0.5 mm apart and 10.5 mm wide, instead of the 14 
 
 **A cable that is turned round does no damage.** Each supply and each ground then meets itself. With the 14-contact cable that mistake put the cell's voltage on ground.
 
-**A short in the cable does not take the flight computer down.** The sensors in front get their own small regulator on the back board. It limits a short to [about 0.36 A](https://www.ti.com/lit/gpn/tlv755p), and the supply can give at least 0.79 A, of which the flight computer itself needs an estimated 0.3 A. And the flight computer can switch it off and on. That also restarts a sensor that hangs.
+**A short in the cable does not take the flight computer down.** The sensors in front get their own small regulator on the back board. It limits a short to [about 0.36 A](https://www.ti.com/lit/gpn/tlv755p), and the supply can give at least 0.79 A, of which the flight computer itself needs an estimated 0.3 A. The flight computer can also switch these sensors off and on, which restarts a sensor that hangs.
 
 **Airspeed and compass share one bus, the height sensor keeps its own.** Before, the compass shared with the height sensor. A sensor that blocks the bus in front can now silence airspeed and compass together, but nothing in the back.
 
