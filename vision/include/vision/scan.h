@@ -11,21 +11,28 @@
 
 #include "flight/obstacles.h"
 
-typedef enum { CLASS_SKY, CLASS_GROUND, CLASS_OBSTACLE } PictureClass;
+typedef enum
+{
+  CLASS_SKY,
+  CLASS_GROUND,
+  CLASS_OBSTACLE
+} PictureClass;
 
-typedef struct {
-    const uint8_t *classes;  // PictureClass, row by row from the top left
-    int width, height;
-    float half_width, half_height;  // tangent of half the view
+typedef struct
+{
+  const uint8_t* classes; // PictureClass, row by row from the top left
+  int width, height;
+  float half_width, half_height; // tangent of half the view
 } ClassPicture;
 
 // From the flight computer, at the moment the picture was taken.
-typedef struct {
-    GroundPoint at;
-    float height;            // m above the ground
-    float roll, pitch, yaw;  // rad
+typedef struct
+{
+  GroundPoint at;
+  float height;           // m above the ground
+  float roll, pitch, yaw; // rad
 } CameraPose;
 
-void scan_picture(const ClassPicture *picture, const CameraPose *pose, ObstacleScan *scan);
+void scan_picture(const ClassPicture* picture, const CameraPose* pose, ObstacleScan* scan);
 
 #endif
