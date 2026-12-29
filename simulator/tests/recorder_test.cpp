@@ -103,7 +103,7 @@ int main()
   }
   c[YAW] = c[PITCH] = 0;
   set(AUTOPILOT, 1);
-  check("the autopilot flies", f.supervisor().mode == MODE_AUTOPILOT);
+  check("the autopilot flies", f.supervisor().mode == ModeAutopilot);
   set(ARM, -1);
   set(ARM, 1);
   f.set_radio(false);

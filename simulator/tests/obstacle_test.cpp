@@ -64,7 +64,7 @@ void turns_away_from_a_row(double wind, double angle, unsigned seed, bool with_c
     check("hits the trees without a camera", log.hit);
     return;
   }
-  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   between("detours", log.detours, 1, 60);
 }
 

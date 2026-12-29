@@ -90,7 +90,7 @@ void route(Airframe airframe, double wind, unsigned seed, Fault fault = Fault::N
   fly(f, 30); // it starts far away, near a border
   f.set_fault(fault);
   const Log log = fly(f, 240);
-  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   between("waypoints reached", log.reached, wind > 3 ? 5 : 7, 100);
   between("largest miss, m", log.worst_miss, 0, 13 + wind);
   between("least room to the border, m", log.least_room, 15, 200);
@@ -122,7 +122,7 @@ void border(Airframe airframe, double wind, unsigned seed)
   if (verbose)
     std::printf("border, %s, wind %.0f m/s, seed %u\n", name(airframe), wind, seed);
   const Log log = fly(f, 180);
-  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == MODE_AUTOPILOT);
+  check("still flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   between("times turned back", log.turned_back, 1, 40);
   between("least room to the border, m", log.least_room, -0.75 * wind, 40);
 }

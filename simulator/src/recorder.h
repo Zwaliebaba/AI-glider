@@ -39,7 +39,7 @@ private:
   // What the previous step looked like, to notice changes.
   struct Seen
   {
-    SupervisorMode mode = MODE_WAITING;
+    SupervisorMode mode = ModeWaiting;
     AutopilotStatus status = AUTOPILOT_ALIGNING;
     AutopilotTask task = TASK_HOLD;
     int next_point = 0;

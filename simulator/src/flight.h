@@ -109,7 +109,7 @@ public:
   // What the supervisor does with a servo when nobody flies.
   void set_fallback(int servo, std::uint16_t us)
   {
-    supervisor_.config.fallback_us[servo] = us;
+    supervisor_.config.fallbackUs[servo] = us;
   }
 
   void set_fault(Fault fault)

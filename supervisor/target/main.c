@@ -3,88 +3,88 @@
 
 enum
 {
-  UPDATE_MS = 5,
-  STATUS_MS = 20,
-  CONSOLE_MS = 200
+  UpdateMs = 5,
+  StatusMs = 20,
+  ConsoleMs = 200
 };
 
-static void console_number(const char* label, uint32_t value)
+static void ConsoleNumber(const char* _label, uint32_t _value)
 {
   char text[11];
   char* p = text + sizeof text - 1;
   *p = '\0';
   do
   {
-    *--p = (char)('0' + value % 10);
-    value /= 10;
-  } while (value);
-  console_write(label);
-  console_write(p);
+    *--p = (char)('0' + _value % 10);
+    _value /= 10;
+  } while (_value);
+  ConsoleWrite(_label);
+  ConsoleWrite(p);
 }
 
-static void console_status(const Supervisor* s, const SupervisorOutput* out, uint16_t supply_mv)
+static void ConsoleStatus(const Supervisor* _s, const SupervisorOutput* _out, uint16_t _supplyMv)
 {
-  console_write(supervisor_mode_name(s->mode));
-  console_write(s->armed ? " armed" : " disarmed");
-  if (s->motor_locked)
-    console_write(" motor-locked");
-  console_write(s->radio.up ? " radio" : " no-radio");
-  console_write(s->autopilot.up ? " autopilot" : " no-autopilot");
-  console_number(" supply ", supply_mv);
-  console_number(" motor ", out->motor_us);
-  for (int i = 0; i < SUPERVISOR_SERVOS; ++i)
-    console_number(i ? "," : " servos ", out->servo_us[i]);
-  console_write("\r\n");
+  ConsoleWrite(SupervisorModeName(_s->mode));
+  ConsoleWrite(_s->armed ? " armed" : " disarmed");
+  if (_s->motorLocked)
+    ConsoleWrite(" motor-locked");
+  ConsoleWrite(_s->radio.up ? " radio" : " no-radio");
+  ConsoleWrite(_s->autopilot.up ? " autopilot" : " no-autopilot");
+  ConsoleNumber(" supply ", _supplyMv);
+  ConsoleNumber(" motor ", _out->motorUs);
+  for (int i = 0; i < SupervisorServos; ++i)
+    ConsoleNumber(i ? "," : " servos ", _out->servoUs[i]);
+  ConsoleWrite("\r\n");
 }
 
 int main(void)
 {
-  hardware_init();
-  console_write(hardware_restarted_by_watchdog() ? "supervisor: restarted by the watchdog\r\n" : "supervisor: started\r\n");
+  HardwareInit();
+  ConsoleWrite(HardwareRestartedByWatchdog() ? "supervisor: restarted by the watchdog\r\n" : "supervisor: started\r\n");
 
-  static Supervisor supervisor;
-  static CrsfParser parser[PORT_COUNT];
-  const SupervisorConfig config = supervisor_default_config();
-  uint32_t now = hardware_millis();
-  supervisor_init(&supervisor, &config, now);
-  for (int i = 0; i < PORT_COUNT; ++i)
-    crsf_parser_init(&parser[i]);
+  static Supervisor g_supervisor;
+  static CrsfParser g_parser[PortCount];
+  const SupervisorConfig config = SupervisorDefaultConfig();
+  uint32_t now = HardwareMillis();
+  SupervisorInit(&g_supervisor, &config, now);
+  for (int i = 0; i < PortCount; ++i)
+    CrsfParserInit(&g_parser[i]);
 
-  uint32_t last_update = now, last_status = now, last_console = now;
+  uint32_t lastUpdate = now, lastStatus = now, lastConsole = now;
   for (;;)
   {
-    now = hardware_millis();
+    now = HardwareMillis();
     uint8_t byte;
     CrsfFrame frame;
-    if (serial_read(PORT_RADIO, &byte) && crsf_parser_feed(&parser[PORT_RADIO], byte, &frame))
+    if (SerialRead(PortRadio, &byte) && CrsfParserFeed(&g_parser[PortRadio], byte, &frame))
     {
-      supervisor_radio_frame(&supervisor, &frame, now);
+      SupervisorRadioFrame(&g_supervisor, &frame, now);
     }
-    if (serial_read(PORT_AUTOPILOT, &byte) && crsf_parser_feed(&parser[PORT_AUTOPILOT], byte, &frame))
+    if (SerialRead(PortAutopilot, &byte) && CrsfParserFeed(&g_parser[PortAutopilot], byte, &frame))
     {
-      supervisor_autopilot_frame(&supervisor, &frame, now);
+      SupervisorAutopilotFrame(&g_supervisor, &frame, now);
     }
-    console_poll();
+    ConsolePoll();
 
-    if (now - last_update < UPDATE_MS)
+    if (now - lastUpdate < UpdateMs)
       continue;
-    last_update = now;
-    const uint16_t supply_mv = supply_millivolts();
-    const SupervisorOutput out = supervisor_update(&supervisor, supply_mv, now);
-    outputs_write(&out);
-    hardware_feed_watchdog(); // only here, so any hang above restarts the processor
+    lastUpdate = now;
+    const uint16_t supplyMv = SupplyMillivolts();
+    const SupervisorOutput out = SupervisorUpdate(&g_supervisor, supplyMv, now);
+    OutputsWrite(&out);
+    HardwareFeedWatchdog(); // only here, so any hang above restarts the processor
 
-    if (now - last_status >= STATUS_MS)
+    if (now - lastStatus >= StatusMs)
     {
-      last_status = now;
-      uint8_t wire[CRSF_CHANNELS_FRAME];
-      supervisor_status_frame(&supervisor, wire);
-      serial_write(PORT_AUTOPILOT, wire, sizeof wire);
+      lastStatus = now;
+      uint8_t wire[CrsfChannelsFrame];
+      SupervisorStatusFrame(&g_supervisor, wire);
+      SerialWrite(PortAutopilot, wire, sizeof wire);
     }
-    if (now - last_console >= CONSOLE_MS)
+    if (now - lastConsole >= ConsoleMs)
     {
-      last_console = now;
-      console_status(&supervisor, &out, supply_mv);
+      lastConsole = now;
+      ConsoleStatus(&g_supervisor, &out, supplyMv);
     }
   }
 }

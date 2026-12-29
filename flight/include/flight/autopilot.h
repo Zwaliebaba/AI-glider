@@ -79,7 +79,7 @@ typedef struct
 
   // From the supervisor.
   CrsfParser parser;
-  uint16_t pilot_raw[CRSF_CHANNELS];
+  uint16_t pilot_raw[CrsfChannels];
   bool flying; // this program has control
   bool motor_available;
   bool radio;
@@ -109,6 +109,6 @@ void autopilot_supervisor_byte(Autopilot* a, uint8_t byte);
 void autopilot_obstacles(Autopilot* a, const ObstacleScan* scan);
 
 // The frame for the supervisor. Send it 100 times per second.
-void autopilot_frame(Autopilot* a, uint8_t out[CRSF_CHANNELS_FRAME]);
+void autopilot_frame(Autopilot* a, uint8_t out[CrsfChannelsFrame]);
 
 #endif

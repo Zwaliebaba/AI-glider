@@ -10,26 +10,26 @@
 
 typedef enum
 {
-  PORT_RADIO,
-  PORT_AUTOPILOT,
-  PORT_COUNT
+  PortRadio,
+  PortAutopilot,
+  PortCount
 } SerialPort;
 
-void hardware_init(void);
-uint32_t hardware_millis(void);
-void hardware_feed_watchdog(void);
-bool hardware_restarted_by_watchdog(void);
+void HardwareInit(void);
+uint32_t HardwareMillis(void);
+void HardwareFeedWatchdog(void);
+bool HardwareRestartedByWatchdog(void);
 
-bool serial_read(SerialPort port, uint8_t* byte);
-void serial_write(SerialPort port, const uint8_t* data, size_t size); // drops what does not fit
-void console_write(const char* text);                                 // drops what does not fit
-void console_poll(void);
+bool SerialRead(SerialPort _port, uint8_t* _byte);
+void SerialWrite(SerialPort _port, const uint8_t* _data, size_t _size); // drops what does not fit
+void ConsoleWrite(const char* _text);                                   // drops what does not fit
+void ConsolePoll(void);
 
-void outputs_write(const SupervisorOutput* out);
-uint16_t supply_millivolts(void);
+void OutputsWrite(const SupervisorOutput* _out);
+uint16_t SupplyMillivolts(void);
 
-void tick_interrupt(void);
-void usart1_interrupt(void);
-void usart2_interrupt(void);
+void TickInterrupt(void);
+void Usart1Interrupt(void);
+void Usart2Interrupt(void);
 
 #endif

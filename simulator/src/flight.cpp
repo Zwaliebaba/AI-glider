@@ -73,11 +73,11 @@ Flight::Flight(unsigned seed)
     camera_(seed + 2),
     noise_(seed)
 {
-  SupervisorConfig config = supervisor_default_config();
+  SupervisorConfig config = SupervisorDefaultConfig();
   // Both gliders reach 25 degrees of rudder at full travel, so 1 degree is 20 microseconds.
-  config.fallback_us[kRudderServo] = 1520;
+  config.fallbackUs[kRudderServo] = 1520;
   // On the real board this stays off until stage 9.
-  config.autopilot_allowed = true;
+  config.autopilotAllowed = true;
   supervisor_.config = config;
   channels_.fill(0);
   channels_[THROTTLE] = channels_[ARM] = channels_[AUTOPILOT] = -1;
@@ -96,8 +96,8 @@ void Flight::reset()
   // The glider is switched on again. The supervisor therefore wants to see the arm switch move, and
   // the flight computer starts by lying still.
   const SupervisorConfig supervisor = supervisor_.config;
-  supervisor_init(&supervisor_, &supervisor, now_ms_);
-  crsf_parser_init(&autopilot_parser_);
+  SupervisorInit(&supervisor_, &supervisor, now_ms_);
+  CrsfParserInit(&autopilot_parser_);
   const ControlConfig control = airframe_ == Airframe::Span50 ? control_50cm_config() : control_easystar_config();
   autopilot_init(&autopilot_, &control);
   if (has_mission_)
@@ -202,44 +202,44 @@ void Flight::step_supervisor()
 {
   if (radio_on_ && now_ms_ % kRadioPeriodMs == 0)
   {
-    std::uint16_t raw[CRSF_CHANNELS];
+    std::uint16_t raw[CrsfChannels];
     std::fill(std::begin(raw), std::end(raw), std::uint16_t{992});
     for (int i = 0; i < CHANNEL_COUNT; ++i)
     {
       const double us = 1500 + 512 * Clamp(channels_[static_cast<std::size_t>(i)], -1, 1);
-      raw[i] = crsf_us_to_raw(static_cast<std::uint16_t>(std::lround(us)));
+      raw[i] = CrsfUsToRaw(static_cast<std::uint16_t>(std::lround(us)));
     }
-    std::uint8_t wire[CRSF_CHANNELS_FRAME];
-    crsf_encode_channels(raw, wire);
+    std::uint8_t wire[CrsfChannelsFrame];
+    CrsfEncodeChannels(raw, wire);
     CrsfParser parser;
-    crsf_parser_init(&parser);
+    CrsfParserInit(&parser);
     CrsfFrame frame;
     for (const std::uint8_t byte : wire)
     {
-      if (crsf_parser_feed(&parser, byte, &frame))
+      if (CrsfParserFeed(&parser, byte, &frame))
       {
-        supervisor_radio_frame(&supervisor_, &frame, now_ms_);
+        SupervisorRadioFrame(&supervisor_, &frame, now_ms_);
       }
     }
   }
   if (now_ms_ % kSupervisorPeriodMs != 0)
     return;
-  output_ = supervisor_update(&supervisor_, kSupplyMv, now_ms_);
+  output_ = SupervisorUpdate(&supervisor_, kSupplyMv, now_ms_);
   const double limit = aircraft_.config.maxDeflection;
   // Pushing the stick forward gives longer pulses and must lower the nose.
-  wanted_.elevator = -deflection(output_.servo_us[kElevatorServo], limit);
-  wanted_.aileron = deflection(output_.servo_us[kAileronServo], limit);
-  wanted_.rudder = deflection(output_.servo_us[kRudderServo], limit);
-  controls_.throttle = battery_left() > 0 ? (output_.motor_us - 1000) / 1000.0 : 0;
+  wanted_.elevator = -deflection(output_.servoUs[kElevatorServo], limit);
+  wanted_.aileron = deflection(output_.servoUs[kAileronServo], limit);
+  wanted_.rudder = deflection(output_.servoUs[kRudderServo], limit);
+  controls_.throttle = battery_left() > 0 ? (output_.motorUs - 1000) / 1000.0 : 0;
 }
 
 // The two boards talk through the same bytes and code as over the real wire.
 void Flight::step_autopilot_link()
 {
-  std::uint8_t wire[CRSF_CHANNELS_FRAME];
+  std::uint8_t wire[CrsfChannelsFrame];
   if (now_ms_ % kStatusPeriodMs == 0)
   {
-    supervisor_status_frame(&supervisor_, wire);
+    SupervisorStatusFrame(&supervisor_, wire);
     for (const std::uint8_t byte : wire)
       autopilot_supervisor_byte(&autopilot_, byte);
   }
@@ -250,9 +250,9 @@ void Flight::step_autopilot_link()
     CrsfFrame frame;
     for (const std::uint8_t byte : wire)
     {
-      if (crsf_parser_feed(&autopilot_parser_, byte, &frame))
+      if (CrsfParserFeed(&autopilot_parser_, byte, &frame))
       {
-        supervisor_autopilot_frame(&supervisor_, &frame, now_ms_);
+        SupervisorAutopilotFrame(&supervisor_, &frame, now_ms_);
       }
     }
   }
