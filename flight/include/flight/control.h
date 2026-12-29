@@ -13,22 +13,22 @@
 // Everything that differs between gliders. Surface values are fractions of full travel.
 typedef struct
 {
-  float cruise_speed; // m/s
-  float max_bank;     // rad
-  float max_climb;    // m/s
-  float roll_time;    // s, from asking for a bank until the glider has it
+  float cruiseSpeed; // m/s
+  float maxBank;     // rad
+  float maxClimb;    // m/s
+  float rollTime;    // s, from asking for a bank until the glider has it
 
-  float cruise_throttle;    // 0..1, for level flight
-  float throttle_per_climb; // extra throttle for each m/s of climb
+  float cruiseThrottle;   // 0..1, for level flight
+  float throttlePerClimb; // extra throttle for each m/s of climb
 
-  float elevator_per_rate; // for each rad/s of missing pitch rate, at cruise speed
-  float aileron_per_rate;  // for each rad/s of missing roll rate; zero without ailerons
-  float rudder_per_roll;   // the same with the rudder, which banks a glider without ailerons
-  float rudder_per_yaw;    // for each rad/s of missing yaw rate
+  float elevatorPerRate; // for each rad/s of missing pitch rate, at cruise speed
+  float aileronPerRate;  // for each rad/s of missing roll rate; zero without ailerons
+  float rudderPerRoll;   // the same with the rudder, which banks a glider without ailerons
+  float rudderPerYaw;    // for each rad/s of missing yaw rate
 } ControlConfig;
 
-ControlConfig control_50cm_config(void);
-ControlConfig control_easystar_config(void);
+ControlConfig Control50cmConfig(void);
+ControlConfig ControlEasystarConfig(void);
 
 typedef struct
 {
@@ -46,21 +46,21 @@ typedef struct
 typedef struct
 {
   ControlConfig config;
-  float pitch_sum, elevator_sum, roll_sum, throttle_sum; // what lasting errors have taught
-  float pitch_target;                                    // rad
-  float speed_filtered, speed_rate;
-  float hurry;             // 0..1, extra speed to come down through rising air
-  float throttle_filtered; // 0..1
-  float sink_filtered;     // m/s, corrected for changes of speed
-  float unpowered;         // 0..1, how surely the motor does not pull
+  float pitchSum, elevatorSum, rollSum, throttleSum; // what lasting errors have taught
+  float pitchTarget;                                 // rad
+  float speedFiltered, speedRate;
+  float hurry;            // 0..1, extra speed to come down through rising air
+  float throttleFiltered; // 0..1
+  float sinkFiltered;     // m/s, corrected for changes of speed
+  float unpowered;        // 0..1, how surely the motor does not pull
 } Controller;
 
-void control_init(Controller* c, const ControlConfig* config);
+void ControlInit(Controller* _c, const ControlConfig* _config);
 
 // Start from the present flight, without a jump.
-void control_engage(Controller* c, const Estimator* e);
+void ControlEngage(Controller* _c, const Estimator* _e);
 
-// Call every ESTIMATOR_PERIOD_MS. Without a motor only bank and speed are held.
-ControlOutput control_update(Controller* c, const Estimator* e, const ControlTarget* target, bool motor_available);
+// Call every EstimatorPeriodMs. Without a motor only bank and speed are held.
+ControlOutput ControlUpdate(Controller* _c, const Estimator* _e, const ControlTarget* _target, bool _motorAvailable);
 
 #endif

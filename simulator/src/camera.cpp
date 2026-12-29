@@ -183,18 +183,18 @@ void ForwardCamera::step(const AircraftState& state, const std::vector<Obstacle>
     const float tangent = static_cast<float>(std::tan(DegToRad(quality_.view / 2)));
     const ClassPicture picture{picture_.data(), kSize, kSize, tangent, tangent * static_cast<float>(kAspect)};
     // The flight computer knows its height above the start, and assumes that the field is flat.
-    const float height = estimator_height(&e) + static_cast<float>(kHandAboveGround + quality_.ground_error);
-    const CameraPose pose{guide_position(&e), height, e.roll, e.pitch, e.yaw};
+    const float height = EstimatorHeight(&e) + static_cast<float>(kHandAboveGround + quality_.ground_error);
+    const CameraPose pose{GuidePosition(&e), height, e.roll, e.pitch, e.yaw};
     ObstacleScan scan{};
     scan_picture(&picture, &pose, &scan);
-    scan.taken_ms = now_ms;
-    scan.can_see = !fog_;
+    scan.takenMs = now_ms;
+    scan.canSee = !fog_;
     late_.push_back({now_ms + static_cast<std::uint32_t>(1000 * quality_.delay), scan});
   }
   while (!late_.empty() && now_ms >= late_.front().due_ms)
   {
     scan_ = late_.front().scan;
     late_.pop_front();
-    autopilot_obstacles(&autopilot, &scan_);
+    AutopilotObstacles(&autopilot, &scan_);
   }
 }

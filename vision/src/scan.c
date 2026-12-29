@@ -14,14 +14,14 @@ static const float CROWN_RADIUS = 5;       // m, how far leaves may reach from t
 enum
 {
   LOOKS = 2, // per sector, side by side
-  DIRECTIONS = SCAN_SECTORS * LOOKS,
+  DIRECTIONS = ScanSectors * LOOKS,
   PIECES = 6 // more obstacles above each other than this are not kept
 };
 
 // The class at this slope above a level direction, or -1 outside the picture. Body axes.
 static int look(const ClassPicture* p, Vec3f ahead, Vec3f up, float slope)
 {
-  const Vec3f body = vec3f_add(ahead, vec3f_scale(up, slope));
+  const Vec3f body = Vec3fAdd(ahead, Vec3fScale(up, slope));
   if (body.x < 0.1f)
     return -1;
   const float across = body.y / body.x / p->half_width, down = body.z / body.x / p->half_height;
@@ -34,7 +34,7 @@ static int look(const ClassPicture* p, Vec3f ahead, Vec3f up, float slope)
 // An obstacle between two slopes. Its foot may lie below the edge of the picture.
 static Sector place(float top, float bottom, bool foot_seen, float height)
 {
-  Sector s = {SECTOR_FREE, SCAN_RANGE, SCAN_RANGE, foot_seen};
+  Sector s = {SectorFree, SCAN_RANGE, SCAN_RANGE, foot_seen};
   if (bottom > FURTHEST_FOOT)
     return s;
   const float down = -bottom;
@@ -43,7 +43,7 @@ static Sector place(float top, float bottom, bool foot_seen, float height)
   s.from = foot_seen ? fmaxf(height - CROWN, 1) / down : HIDDEN_FOOT * s.to;
   if (s.from > SCAN_RANGE || s.to * top < -PASS_ABOVE)
     return s;
-  s.state = SECTOR_BLOCKED;
+  s.state = SectorBlocked;
   return s;
 }
 
@@ -66,7 +66,7 @@ static void add_piece(Direction* d, Piece piece, bool foot_seen, float height)
   if (d->count == PIECES)
     return;
   const Sector s = place(piece.top, piece.bottom, foot_seen, height);
-  if (s.state == SECTOR_BLOCKED && s.to <= d->sector.to)
+  if (s.state == SectorBlocked && s.to <= d->sector.to)
   {
     d->sector = s;
     d->nearest = d->count;
@@ -76,10 +76,10 @@ static void add_piece(Direction* d, Piece piece, bool foot_seen, float height)
 
 static void scan_direction(const ClassPicture* p, const Mat3f* attitude, float bearing, float height, Direction* d)
 {
-  d->sector = (Sector){SECTOR_UNKNOWN, SCAN_RANGE, SCAN_RANGE, true};
+  d->sector = (Sector){SectorUnknown, SCAN_RANGE, SCAN_RANGE, true};
   d->nearest = d->count = 0;
-  const Vec3f ahead = to_body(attitude, vec3f(cosf(bearing), sinf(bearing), 0));
-  const Vec3f up = to_body(attitude, vec3f(0, 0, -1));
+  const Vec3f ahead = ToBody(attitude, MakeVec3f(cosf(bearing), sinf(bearing), 0));
+  const Vec3f up = ToBody(attitude, MakeVec3f(0, 0, -1));
   Piece piece = {0, 0};
   bool inside = false;
   for (float slope = HIGHEST; slope > LOWEST; slope -= STEP)
@@ -98,8 +98,8 @@ static void scan_direction(const ClassPicture* p, const Mat3f* attitude, float b
       inside = false;
     }
     // The direction in which it flies must be in the picture, or this says nothing.
-    if (class >= 0 && d->sector.state == SECTOR_UNKNOWN && fabsf(slope) < STEP)
-      d->sector.state = SECTOR_FREE;
+    if (class >= 0 && d->sector.state == SectorUnknown && fabsf(slope) < STEP)
+      d->sector.state = SectorFree;
   }
   if (inside)
     add_piece(d, piece, false, height);
@@ -146,29 +146,29 @@ static void spread_crown(const Direction* directions, int trunk, float width, Se
 
 void scan_picture(const ClassPicture* picture, const CameraPose* pose, ObstacleScan* scan)
 {
-  const Mat3f attitude = quatf_matrix(quatf_from_euler(pose->roll, pose->pitch, pose->yaw));
+  const Mat3f attitude = QuatfMatrix(QuatfFromEuler(pose->roll, pose->pitch, pose->yaw));
   const float half = atanf(picture->half_width);
-  scan->can_see = true;
+  scan->canSee = true;
   scan->at = pose->at;
-  scan->first_bearing = pose->yaw - half;
-  scan->sector_width = 2 * half / (float)SCAN_SECTORS;
-  const float width = scan->sector_width / (float)LOOKS;
+  scan->firstBearing = pose->yaw - half;
+  scan->sectorWidth = 2 * half / (float)ScanSectors;
+  const float width = scan->sectorWidth / (float)LOOKS;
   Direction directions[DIRECTIONS];
   Sector sectors[DIRECTIONS];
   for (int i = 0; i < DIRECTIONS; ++i)
   {
-    const float bearing = scan->first_bearing + ((float)i + 0.5f) * width;
+    const float bearing = scan->firstBearing + ((float)i + 0.5f) * width;
     scan_direction(picture, &attitude, bearing, pose->height, &directions[i]);
     sectors[i] = directions[i].sector;
   }
   for (int i = 0; i < DIRECTIONS; ++i)
   {
-    if (directions[i].sector.state == SECTOR_BLOCKED)
+    if (directions[i].sector.state == SectorBlocked)
       spread_crown(directions, i, width, sectors);
   }
-  for (int i = 0; i < SCAN_SECTORS; ++i)
+  for (int i = 0; i < ScanSectors; ++i)
   {
-    Sector found = {SECTOR_UNKNOWN, SCAN_RANGE, SCAN_RANGE, true};
+    Sector found = {SectorUnknown, SCAN_RANGE, SCAN_RANGE, true};
     for (int j = 0; j < LOOKS; ++j)
     {
       const Sector s = sectors[i * LOOKS + j];

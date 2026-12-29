@@ -24,32 +24,32 @@ void finds_distance(double distance, double height_of_tree, float own_height, bo
   ForwardCamera camera(1);
   camera.set_quality(perfect);
   Autopilot a;
-  const ControlConfig config = control_50cm_config();
-  autopilot_init(&a, &config);
+  const ControlConfig config = Control50cmConfig();
+  AutopilotInit(&a, &config);
   a.estimator.aligned = true;
-  a.estimator.state.position = vec3f(0, 0, 1.5f - own_height); // the hand is 1.5 m above the ground
+  a.estimator.state.position = MakeVec3f(0, 0, 1.5f - own_height); // the hand is 1.5 m above the ground
   AircraftState state{};
   state.attitude = QuatFromEuler(0, 0, 0);
   state.position = MakeVec3(0, 0, -static_cast<double>(own_height));
   const std::vector<Obstacle> trees{{Obstacle::Kind::Tree, distance, 0, height_of_tree, radius, bare_trunk}};
   for (std::uint32_t ms = 0; ms <= 100; ++ms)
     camera.step(state, trees, ms, a);
-  const Sector& middle = camera.scan().sector[SCAN_SECTORS / 2];
-  check("blocked straight ahead", (middle.state == SECTOR_BLOCKED) == blocked);
+  const Sector& middle = camera.scan().sector[ScanSectors / 2];
+  check("blocked straight ahead", (middle.state == SectorBlocked) == blocked);
   if (blocked)
   {
     between("starts no further than, m", static_cast<double>(middle.from), 0, 1.1 * distance);
     between("ends no closer than, m", static_cast<double>(middle.to), distance - 4, 1.35 * distance);
     // Beside the trunk there are only leaves. They must not seem further away.
-    const double aside = std::atan(0.8 * radius / distance) / static_cast<double>(camera.scan().sector_width);
+    const double aside = std::atan(0.8 * radius / distance) / static_cast<double>(camera.scan().sectorWidth);
     for (const double side : {-aside, aside})
     {
-      const Sector& leaves = camera.scan().sector[static_cast<std::size_t>(SCAN_SECTORS / 2 + side)];
-      check("blocked beside the trunk", leaves.state == SECTOR_BLOCKED);
+      const Sector& leaves = camera.scan().sector[static_cast<std::size_t>(ScanSectors / 2 + side)];
+      check("blocked beside the trunk", leaves.state == SectorBlocked);
       between("leaves start no further than, m", static_cast<double>(leaves.from), 0, 1.1 * distance);
     }
   }
-  check("free at the left edge", camera.scan().sector[0].state == SECTOR_FREE);
+  check("free at the left edge", camera.scan().sector[0].state == SectorFree);
 }
 
 void turns_away_from_a_row(double wind, double angle, unsigned seed, bool with_camera)

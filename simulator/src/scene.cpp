@@ -183,14 +183,14 @@ Mesh make_mission(const Mission& m)
     const Float3 along = normalize(b - a);
     beam(mesh, a, b, cross({0, 1, 0}, along) * half_width, {0, 0.05f, 0}, cross({0, 1, 0}, along) * half_width, {0, 0.05f, 0}, color);
   };
-  for (int i = 0; i < m.area_count; ++i)
+  for (int i = 0; i < m.areaCount; ++i)
   {
-    const Float3 a = place(m.area[i], 0.1f), b = place(m.area[(i + 1) % m.area_count], 0.1f);
+    const Float3 a = place(m.area[i], 0.1f), b = place(m.area[(i + 1) % m.areaCount], 0.1f);
     stripe(a, b, 0.4f, kBorder);
     beam(mesh, a, a + Float3{0, 6, 0}, {0.15f, 0, 0}, {0, 0, 0.15f}, {0.15f, 0, 0}, {0, 0, 0.15f}, kBorder);
   }
   // Every waypoint is a diamond in the air above a thin pole.
-  for (int i = 0; i < m.route_count; ++i)
+  for (int i = 0; i < m.routeCount; ++i)
   {
     const Float3 at = place(m.route[i].at, m.route[i].height + static_cast<float>(Flight::kLaunchHeight));
     beam(mesh, {at.x, 0, at.z}, at, {0.06f, 0, 0}, {0, 0, 0.06f}, {0.06f, 0, 0}, {0, 0, 0.06f}, kGrey);

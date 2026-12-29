@@ -37,8 +37,8 @@ Watch watch(Flight& flight, double seconds)
     const double tilt =
       std::hypot(static_cast<double>(e.roll) - QuatRoll(s.attitude), static_cast<double>(e.pitch) - QuatPitch(s.attitude));
     w.attitude_error = std::max(w.attitude_error, RadToDeg(tilt));
-    w.height_error = std::max(w.height_error, std::fabs(static_cast<double>(estimator_height(&e)) - height(flight)));
-    w.speed_error = std::max(w.speed_error, std::fabs(static_cast<double>(estimator_airspeed_now(&e)) - flight.airspeed()));
+    w.height_error = std::max(w.height_error, std::fabs(static_cast<double>(EstimatorHeight(&e)) - height(flight)));
+    w.speed_error = std::max(w.speed_error, std::fabs(static_cast<double>(EstimatorAirspeedNow(&e)) - flight.airspeed()));
     w.position_error = std::max(w.position_error, std::hypot(static_cast<double>(e.state.position.x) - s.position.x,
                                                              static_cast<double>(e.state.position.y) - s.position.y));
   }
@@ -76,14 +76,14 @@ void holds(Airframe airframe, double wind, unsigned seed)
   // Right stick for a moment, then a circle without hands.
   c[ROLL] = c[YAW] = 0.35;
   f.set_channels(c);
-  while (f.autopilot().target.bank < radians(20))
+  while (f.autopilot().target.bank < Radians(20))
     f.advance(0.02);
   c[ROLL] = c[YAW] = 0;
   f.set_channels(c);
   f.advance(8);
   w = watch(f, 60);
   check("circles", f.phase() == Phase::Flying);
-  const double bank = degrees(f.autopilot().target.bank);
+  const double bank = Degrees(f.autopilot().target.bank);
   between("circle: least bank, deg", w.bank.low - bank, -5 - 2.5 * gust, 5);
   between("circle: most bank, deg", w.bank.high - bank, -5, 5 + 2.5 * gust);
   between("circle: lowest height, m", w.height.low - target, -3 - 0.5 * gust, 3);
@@ -152,9 +152,9 @@ void broken_sensor(Airframe airframe, Fault fault, bool keeps_flying)
     return;
   }
   check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
-  static const Sensor broken[] = {SENSOR_GNSS, SENSOR_AIRSPEED, SENSOR_BAROMETER, SENSOR_COMPASS};
+  static const Sensor broken[] = {SensorGnss, SensorAirspeed, SensorBarometer, SensorCompass};
   const int kind = static_cast<int>(fault) - static_cast<int>(fault > Fault::Inertial ? Fault::GnssStuck : Fault::Gnss);
-  check("notices it", !estimator_sensor_ok(&f.autopilot().estimator, broken[kind]));
+  check("notices it", !EstimatorSensorOk(&f.autopilot().estimator, broken[kind]));
   between("lowest speed, share of cruise", w.speed.low / cruise(f), 0.7, 1.1);
   // Without the tube it flies 15% faster on purpose, and knows its speed less well.
   between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9,
@@ -178,7 +178,7 @@ void downwind_throw(Airframe airframe, unsigned seed)
   f.advance(1);
   const Watch w = watch(f, 40);
   check("autopilot flies", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
-  check("the tube still counts", estimator_sensor_ok(&f.autopilot().estimator, SENSOR_AIRSPEED));
+  check("the tube still counts", EstimatorSensorOk(&f.autopilot().estimator, SensorAirspeed));
   between("speed error, m/s", w.speed_error, 0, 2.5);
 }
 
@@ -255,9 +255,9 @@ void refuses(Airframe airframe)
   c[THROTTLE] = c[ARM] = c[AUTOPILOT] = -1;
   f.set_channels(c);
   f.advance(1);
-  check("aligns first", f.autopilot().status == AUTOPILOT_ALIGNING);
+  check("aligns first", f.autopilot().status == AutopilotAligning);
   f.advance(3);
-  check("not in the hand", f.autopilot().status == AUTOPILOT_LANDED || f.autopilot().status == AUTOPILOT_TOO_LOW);
+  check("not in the hand", f.autopilot().status == AutopilotLanded || f.autopilot().status == AutopilotTooLow);
   c[AUTOPILOT] = 1;
   f.set_channels(c);
   f.advance(0.2);
@@ -274,13 +274,13 @@ void broken_at_start(Airframe airframe, Fault fault)
   f.remove_mission(); // no borders
   f.set_fault(fault);
   f.advance(3);
-  check("reports the fault", f.autopilot().status == AUTOPILOT_SENSOR_FAULT);
+  check("reports the fault", f.autopilot().status == AutopilotSensorFault);
   f.advance(600);
-  check("keeps reporting it", f.autopilot().status == AUTOPILOT_SENSOR_FAULT);
+  check("keeps reporting it", f.autopilot().status == AutopilotSensorFault);
   f.set_fault(Fault::None);
   f.advance(4.5);
   check("starts when the sensor works again", f.autopilot().estimator.aligned);
-  between("  height, m", static_cast<double>(estimator_height(&f.autopilot().estimator)), -2, 2);
+  between("  height, m", static_cast<double>(EstimatorHeight(&f.autopilot().estimator)), -2, 2);
 
   f.reset();
   f.set_fault(fault);
@@ -301,7 +301,7 @@ void two_broken_sensors(Airframe airframe)
   f.advance(5);
   f.set_fault(Fault::Airspeed);
   f.advance(5);
-  check("airspeed tube recognised as failed", f.autopilot().estimator.sensor[SENSOR_AIRSPEED].failed);
+  check("airspeed tube recognised as failed", f.autopilot().estimator.sensor[SensorAirspeed].failed);
   f.set_fault(Fault::Gnss);
   f.advance(5);
   check("without speed it gives up", f.supervisor().mode == ModeFallback && f.controls().throttle == 0);
@@ -329,21 +329,21 @@ void tube_comes_back(unsigned seed)
   f.set_fault(Fault::Airspeed);
   f.advance(2.3);
   const Estimator& e = f.autopilot().estimator;
-  check("the blocked tube is ignored", !estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+  check("the blocked tube is ignored", !EstimatorSensorOk(&e, SensorAirspeed));
   f.set_fault(Fault::Barometer);
   f.advance(1.4);
   f.set_fault(Fault::Compass);
   f.advance(1);
-  check("it does not count again at once", !estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+  check("it does not count again at once", !EstimatorSensorOk(&e, SensorAirspeed));
   f.advance(10);
-  check("it counts again within 13 s", estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+  check("it counts again within 13 s", EstimatorSensorOk(&e, SensorAirspeed));
   const Watch w = watch(f, 10);
   check("autopilot flies", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
   between("highest speed, share of cruise", w.speed.high / cruise(f), 0.9, 1.25);
   between("speed error, m/s", w.speed_error, 0, 0.9);
   f.set_fault(Fault::Airspeed);
   f.advance(4);
-  check("blocked again, it is ignored again", !estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+  check("blocked again, it is ignored again", !EstimatorSensorOk(&e, SensorAirspeed));
 }
 
 // On a straight line it cannot notice that it misjudges the wind. It once flew ever faster with the
@@ -360,7 +360,7 @@ void straight_without_tube(double wind, double gust, unsigned seed)
   f.set_fault(Fault::Airspeed);
   f.set_wind(wind + gust);
   f.advance(5);
-  check("the blocked tube is ignored", !estimator_sensor_ok(&f.autopilot().estimator, SENSOR_AIRSPEED));
+  check("the blocked tube is ignored", !EstimatorSensorOk(&f.autopilot().estimator, SensorAirspeed));
   const double target = static_cast<double>(f.autopilot().target.height);
   const Watch w = watch(f, 150);
   check("keeps flying", f.phase() == Phase::Flying && f.supervisor().mode == ModeAutopilot);
@@ -408,15 +408,15 @@ void tube_counts_after_a_turn(Airframe airframe, unsigned seed)
   f.set_fault(Fault::None);
   f.advance(20);
   const Estimator& e = f.autopilot().estimator;
-  check("not on a straight line", !estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+  check("not on a straight line", !EstimatorSensorOk(&e, SensorAirspeed));
   c[ROLL] = c[YAW] = 0.35;
   f.set_channels(c);
-  while (f.autopilot().target.bank < radians(20))
+  while (f.autopilot().target.bank < Radians(20))
     f.advance(0.02);
   c[ROLL] = c[YAW] = 0;
   f.set_channels(c);
   f.advance(30);
-  check("after a turn", estimator_sensor_ok(&e, SENSOR_AIRSPEED));
+  check("after a turn", EstimatorSensorOk(&e, SensorAirspeed));
 }
 
 void motor_failure(Airframe airframe)
@@ -437,7 +437,7 @@ void motor_failure(Airframe airframe)
     f.advance(0.1);
   check("  and lands", f.phase() == Phase::Landed);
   f.advance(6);
-  check("  and knows that", f.autopilot().status == AUTOPILOT_LANDED);
+  check("  and knows that", f.autopilot().status == AutopilotLanded);
 }
 
 } // namespace

@@ -14,11 +14,11 @@ GroundPoint position(const Flight& f)
 }
 double room(const Flight& f)
 {
-  return static_cast<double>(area_room(&f.autopilot().mission, position(f)));
+  return static_cast<double>(AreaRoom(&f.autopilot().mission, position(f)));
 }
 double from_home(const Flight& f)
 {
-  return static_cast<double>(guide_distance(position(f), f.autopilot().mission.home.at));
+  return static_cast<double>(GuideDistance(position(f), f.autopilot().mission.home.at));
 }
 bool motor_runs(const Flight& f)
 {
@@ -36,7 +36,7 @@ struct Log
 Log fly(Flight& f, double seconds)
 {
   Log log;
-  int point = f.autopilot().next_point;
+  int point = f.autopilot().nextPoint;
   double nearest = 1e9;
   AutopilotTask task = f.autopilot().task;
   for (int i = 0; i < seconds * 50 && f.phase() == Phase::Flying; ++i)
@@ -50,17 +50,17 @@ Log fly(Flight& f, double seconds)
     log.steepest = std::max(log.steepest, std::fabs(roll(f)));
     if (motor_runs(f))
       log.motor_seconds += 0.02;
-    if (a.task == TASK_TURN_BACK && task != TASK_TURN_BACK)
+    if (a.task == TaskTurnBack && task != TaskTurnBack)
       ++log.turned_back;
     task = a.task;
-    if (a.next_point != point)
+    if (a.nextPoint != point)
     {
       ++log.reached;
       log.worst_miss = std::max(log.worst_miss, nearest);
       nearest = 1e9;
-      point = a.next_point;
+      point = a.nextPoint;
     }
-    nearest = std::min(nearest, static_cast<double>(guide_distance(position(f), a.mission.route[point].at)));
+    nearest = std::min(nearest, static_cast<double>(GuideDistance(position(f), a.mission.route[point].at)));
   }
   return log;
 }
@@ -140,7 +140,7 @@ void from_outside(Airframe airframe)
   Mission m = example_mission();
   const GroundPoint area[] = {{-20, -80}, {-20, 80}, {-180, 80}, {-180, -80}};
   std::copy(std::begin(area), std::end(area), m.area);
-  m.route_count = 0;
+  m.routeCount = 0;
   m.home = {{-100, 0}, 30};
   check("start outside the area is refused", !f.set_mission(m));
   // Now the start lies just inside, and the glider has climbed out of the area.
@@ -163,34 +163,34 @@ void sticks_win(Airframe airframe)
   c[TASK] = 1;
   f.set_channels(c);
   f.advance(5);
-  check("flies the route", f.autopilot().task == TASK_ROUTE);
+  check("flies the route", f.autopilot().task == TaskRoute);
   c[ROLL] = c[YAW] = 0.3;
   f.set_channels(c);
   f.advance(0.3);
   c[ROLL] = c[YAW] = 0;
   f.set_channels(c);
   f.advance(1);
-  check("a stick stops the route", f.autopilot().task == TASK_HOLD);
+  check("a stick stops the route", f.autopilot().task == TaskHold);
   c[TASK] = 0;
   f.set_channels(c);
   f.advance(0.2);
   c[TASK] = 1;
   f.set_channels(c);
   f.advance(0.2);
-  check("the switch starts it again", f.autopilot().task == TASK_ROUTE);
+  check("the switch starts it again", f.autopilot().task == TaskRoute);
   c[TASK] = -1;
   f.set_channels(c);
   f.advance(60);
-  check("flies home", f.autopilot().task == TASK_HOME && motor_runs(f));
+  check("flies home", f.autopilot().task == TaskHome && motor_runs(f));
   const Log log = fly(f, 60);
   between("circles at home, m away", from_home(f), 15, 45);
   between("lowest, m", log.lowest, 24, 32);
   f.set_fault(Fault::Gnss);
   f.advance(5);
-  check("circles without a position", f.autopilot().task == TASK_NO_POSITION);
+  check("circles without a position", f.autopilot().task == TaskNoPosition);
   f.set_fault(Fault::None);
   f.advance(5);
-  check("and goes on with one", f.autopilot().task == TASK_HOME);
+  check("and goes on with one", f.autopilot().task == TaskHome);
 }
 
 void radio_lost(Airframe airframe, double wind, unsigned seed)
@@ -227,22 +227,22 @@ void radio_returns(Airframe airframe)
   f.advance(20);
   f.set_radio(false);
   f.advance(5);
-  check("flies home with the motor", f.autopilot().task == TASK_HOME && motor_runs(f));
+  check("flies home with the motor", f.autopilot().task == TaskHome && motor_runs(f));
   f.set_radio(true);
   f.advance(5);
-  check("does not fly off along the route", f.autopilot().task == TASK_HOME);
+  check("does not fly off along the route", f.autopilot().task == TaskHome);
   f.set_radio(false);
-  while (f.autopilot().task == TASK_HOME && f.seconds_flown() < 600)
+  while (f.autopilot().task == TaskHome && f.seconds_flown() < 600)
     f.advance(0.1);
   f.advance(2);
-  check("then descends without a motor", f.autopilot().task == TASK_DESCEND && !motor_runs(f));
+  check("then descends without a motor", f.autopilot().task == TaskDescend && !motor_runs(f));
   f.set_radio(true);
   f.advance(3);
   check("a returning radio does not start the motor", !motor_runs(f) && f.phase() == Phase::Flying);
   c[TASK] = -1;
   f.set_channels(c);
   f.advance(1.5);
-  check("the pilot's switch does", f.autopilot().task == TASK_HOME && motor_runs(f));
+  check("the pilot's switch does", f.autopilot().task == TaskHome && motor_runs(f));
 }
 
 // Without a position it cannot find home, so it comes down where it is.
@@ -258,7 +258,7 @@ void radio_and_position_lost(Airframe airframe)
   f.advance(2);
   f.set_fault(Fault::Gnss);
   f.advance(4);
-  check("motor off", f.autopilot().task == TASK_DESCEND && !motor_runs(f));
+  check("motor off", f.autopilot().task == TaskDescend && !motor_runs(f));
   f.advance(200);
   check("lands softly", landed_softly(f));
 }
@@ -283,18 +283,18 @@ void refuses_bad_missions()
   m.home.at.east = 80;
   check("home near the border", !f.set_mission(m));
   m = good;
-  std::reverse(m.area, m.area + m.area_count);
+  std::reverse(m.area, m.area + m.areaCount);
   check("area the wrong way round", !f.set_mission(m));
   m = good;
   std::swap(m.area[0], m.area[1]);
   check("area that crosses itself", !f.set_mission(m));
   m = good;
-  m.area_count = 0;
+  m.areaCount = 0;
   check("no area", !f.set_mission(m));
   m = good;
-  m.route_count = ROUTE_POINTS + 1;
+  m.routeCount = RoutePoints + 1;
   check("too many waypoints", !f.set_mission(m));
-  check("the old mission stays", f.autopilot().has_mission && f.autopilot().mission.route_count == good.route_count);
+  check("the old mission stays", f.autopilot().hasMission && f.autopilot().mission.routeCount == good.routeCount);
 }
 
 } // namespace
