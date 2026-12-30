@@ -1,12 +1,12 @@
 # Board 2: large copy of the small board
 
-29 December 2026 · Stefan
+30 December 2026 · Stefan
 
 **This board carries the complete circuit of the [35 × 22 mm board](../small-board/README.md), with room to measure and repair.** Supervisor, flight computer and vision run from one lithium cell, as in the Ranger 600. It stays on the bench and on the bicycle, and does not fly. Stefan chose this on 26 December 2026, after dropping the test aircraft: whatever this board does not try is otherwise first tried in the air.
 
 **New on 29 December: a front board.** Stefan chose to put camera, airspeed sensor and compass on a small board in the nose. The GPS receiver stays on the main board. The reasons are in [One board or two](../small-board/split.md).
 
-**Corrected on 29 December after a [review](../board-implementation-review.md).** [Our answer](../board-review-answer.md) lists what was wrong and what changed.
+**Corrected on 29 and 30 December after two reviews.** The first found wrong connections in the drawings. The second checked the corrected drawings and found none, but the camera's supplies could still go off in the wrong order. That changed the front board, which is now **revision 3**. What remains is in [before ordering](#before-ordering), [order of testing](#order-of-testing) and [software still to write](#software-still-to-write).
 
 **Schematic and layout are drawn: [schematic](schematic.pdf), [parts](parts.csv) and [layout](layout.pdf).** The [front board](#front-board) with camera, airspeed sensor and compass has its own [schematic](front-board.pdf), [parts](front-parts.csv) and [layout](front-layout.pdf). **Not ready to order:** first the camera and the network must run on the Nucleo board. Power values are estimates.
 
@@ -94,14 +94,16 @@ Everything hangs on one cell of 3.3 to 4.35 V.
 | Supervisor | Straight from the cell, with its own regulator and a small reserve for dips | Works without the other two |
 | Servos | Straight from the cell | |
 | Receiver | 5 V from a small converter, about 0.3 A at 3.3 V | A short takes at most a fraction of an ampere from the cell, so the others keep working. If the converter fails, radio control is lost |
-| Flight computer | Behind a current limiter, 0.79 to 0.95 A | The limiter tries again by itself |
+| Flight computer | Behind a current limiter, 0.79 to 0.95 A | The limiter tries again by itself, see below |
 | Airspeed sensor and compass | Straight from the cell, with a regulator of their own | A short in the cable takes at most 0.87 A from the cell and does not touch the flight computer. The flight processor can switch them off and on |
 | Vision and camera | Behind a second limiter, 1.09 to 1.25 A, switched by the flight processor | Stays off until the flight processor switches it on again |
 
 - **The vision limiter is higher than in the first drawing of the small board**, which allowed 0.91 to 1.08 A. At 3.3 V vision takes an estimated 0.92 A at its peak, so it could have switched itself off with a nearly empty battery. Both boards have the new value.
 - The core of the vision chip takes about [1.5 W at worst](https://www.st.com/resource/en/application_note/an6000-how-to-build-the-discrete-power-supply-for-stm32n6-mcus-stmicroelectronics.pdf). That needs copper under the chip to spread the heat.
 - **The vision chip allows at most 1.89 V.** For the camera at full speed it needs at least 1.746 V. The 1.8 V converter is therefore set with precise resistors: 1.762 to 1.838 V with the tolerance of all parts.
-- **At switch-off there is an order too:** first the camera and the core, then the 1.8 V that the chip started with. The software does this normally. When the cell suddenly drops below about 2.7 V, or the limiter switches off, a small circuit does it: it empties the two converters, and small reserves keep the first 1.8 V and the camera alive for some milliseconds. By calculation the margin is at least 1 ms. Measure it on this board.
+- **At switch-off there is an order too:** first the camera and the core, then the 1.8 V that the chip started with. The software does this normally. When the cell suddenly drops below about 2.7 V, or the limiter switches off, a small circuit does it: it empties the two converters, and small reserves keep the first 1.8 V and the camera alive for some milliseconds. The camera wants at least 1 ms between its 2.8 V and its other supplies; by calculation it gets more than 2 ms, also with weak capacitors and a cell that has already sagged to 2.7 V. For the vision chip the order is enough, and its first 1.8 V lasts at least 0.3 ms longer than the rest. Measure both on this board.
+- **Dips below about 2.7 V restart vision,** even very short ones, because that circuit reacts within 0.1 ms. Vision is then away for more than a second. Count this during the motor tests.
+- **The flight computer's limiter tries again by itself, on purpose.** A review suggested one that stays off after a short. That would end the autopilot for the rest of the flight after a single dip: its switch is wired to the cell, so only unplugging the battery would reset it. The price is at most 0.95 A from the cell and a hot limiter as long as a short lasts. A free pin of the supervisor could switch it later.
 - If the vision limiter switches off during a dip, the flight software must switch it on again.
 - **To restart vision, switch its supply off for at least a second.** The program memory has no reset, so a reset of the vision chip alone may not be enough.
 - The vision chip is strict about the order. A small regulator first makes 1.8 V. Only when the chip asks for it does the main 1.8 V start. This follows [ST's guide](https://www.st.com/resource/en/application_note/an5967-getting-started-with-hardware-development-for-stm32n6-mcus-stmicroelectronics.pdf).
@@ -122,9 +124,10 @@ This board of 17 × 29 mm goes in the nose. The [camera module](https://www.st.c
 ![Both sides of the front board](front-board.png)
 
 - **One flat cable with 20 contacts** connects it, 152 mm long. With 200 mm the picture lines would exceed the [203 mm that ST allows](https://www.st.com/resource/en/application_note/an5967-getting-started-with-hardware-development-for-stm32n6-mcus-stmicroelectronics.pdf) in total. The [order of the contacts](../small-board/split.md#the-cable) is the same as in the Ranger 600.
-- **The upper 5 mm hold only two screw holes, for the bench.** The version for the glider can end there, at 17 × 24 mm, or at 22 mm with the parts closer together.
+- **The upper edge holds two screw holes, for the bench.** Without them the board as drawn can be about 17 × 26 mm. A version of 22 mm fitted before the larger reserve was added, and needs a new trial.
 - **Use brass or plastic screws.** Steel ones would sit 6 mm from the compass and disturb it.
-- **The software must follow:** read the compass on the airspeed bus, switch the two sensors on at the start, and off and on again when they are silent. While they are off, the two lines of their bus must be low. This is not written yet.
+- **If the cable is pulled out, the board switches the camera off by itself:** 2.8 V first, the other supplies more than 2 ms later. Revision 2 did that in the wrong order, because nothing at the back can help once the cable is out. Revision 3 has a larger reserve of three capacitors of 47 µF, and resistors that then stop the camera and its 2.8 V at once.
+- **The software for it** is not written yet: see [below](#software-still-to-write).
 
 We order it together with board 2, so it costs no extra round, and it can fly later.
 
@@ -142,7 +145,7 @@ We order it together with board 2, so it costs no extra round, and it can fly la
 | `board2.*`, `front-board.*`, `*.kicad_sch` | The same drawings for KiCad 10 |
 | `AI_Glider.kicad_sym`, `AI_Glider.pretty` | Parts that KiCad's own library lacks |
 
-**Checked:** KiCad's electrical check reports no errors or warnings on any of the three schematics. Scripts compared all processor pins with [pins.csv](pins.csv), the pins of every part with its footprint, and the shared circuit with the small board: only the jumpers, the USB supply and the pins for bench signals differ. An independent check against the makers' data sheets found five faults, among them open pins on the program memory and 3.0 V on the reset of the vision chip. All five are corrected in these drawings. A [second review](../board-implementation-review.md), after the split into two boards, found more; those faults are [corrected too](../board-review-answer.md). The corrections themselves had no independent check yet. That still does not prove that the circuit works: only the real board does.
+**Checked:** KiCad's electrical check reports no errors or warnings on any of the three schematics. Scripts compared all processor pins with [pins.csv](pins.csv), the pins of every part with its footprint, and the shared circuit with the small board: only the jumpers, the USB supply and the pins for bench signals differ. An independent check against the makers' data sheets found five faults, among them open pins on the program memory and 3.0 V on the reset of the vision chip. All five are corrected in these drawings. Two more reviews followed, on 29 and 30 December. The last one compared the corrected layouts with the data sheets and found no wrong connection. Revision 3 of the front board came after it: its connections were compared with the schematic by script, but nobody else has checked it. That still does not prove that the circuit works: only the real board does.
 
 **Look at these first:**
 
@@ -176,30 +179,72 @@ We order it together with board 2, so it costs no extra round, and it can fly la
 - **The flat cable needs contacts on opposite sides at its two ends:** 20 contacts, 0.5 mm apart. A cable with both on the same side reverses the order. Then nothing in front works, but every supply, every ground and every picture line meets one of its own kind.
 - **Print:** every plug has its name and signals, every measuring point its name, and every part that can be turned a triangle at pin 1 or the cathode.
 
-**Checked:** KiCad's rule check, set to JLCPCB's limits, finds no short, no wrong distance and no open connection on either board. What it still reports is intended or harmless, such as measuring points close to parts and the bare area under the barometer. By calculation the copper from the cell to the supervisor's jumper has 4.5 milliohm. From the vision limiter to its 1.8 V converter it is 83 milliohm, about 0.05 V at full load. [check_directions.py](check_directions.py) finds a mark at every part in the [direction table](directions.csv). For most parts that table still says "no" in its last column: we must compare the direction with the maker's drawing before ordering.
+**Checked:** KiCad's rule check, set to JLCPCB's limits, finds no short, no wrong distance and no open connection on either board. What it still reports is intended or harmless, such as measuring points close to parts and the bare area under the barometer. By calculation the copper from the cell to the supervisor's jumper has 4.5 milliohm. From the vision limiter to its 1.8 V converter it is 83 milliohm, about 0.05 V at full load. [check_directions.py](check_directions.py) finds a mark at every part in the [direction table](directions.csv). For most parts that table still says "no" in its last column.
 
 **Not checked:** heat, dips under load and signal quality are not calculated. Only the real board shows those.
 
+## Before ordering
+
+**Settle first:**
+
+- **Direction of every part.** Compare it with the maker's drawing and complete the [direction table](directions.csv). Nobody can tell from here how JLCPCB reads the rotations in the positions file, least of all for the parts on the back. So order with its placement confirmation, and compare that preview with the printed triangles. A half turn does damage at X41, D41 to D43, U51 and U52 on the front board.
+- **Contacts of the compass.** They are 0.27 mm, where Bosch asks for 0.25 mm. Get JLCPCB's written agreement, with OSP as finish.
+- **The flat cable has no part number yet.** It needs 20 contacts, 0.5 mm apart, 152 mm long, with the contacts on opposite sides at the two ends, and if possible a stated impedance of 100 ohm per pair.
+- **GNSS antenna.** Choose it, then check it against the supply on its cable: 47 ohm in series, always on. A passive antenna that connects this supply to ground needs that resistor left out.
+- **Servos.** They must work from 3.3 to 4.35 V with a control signal of 3 V. If they allow only 4.2 V, charge the battery no further than that.
+- **Stock,** the flight processor first.
+
+**Write in the order:**
+
+- **Front board: solder the front side with the camera plug J42 first, and the back last.** The airspeed sensor SDP31 is on the back and may go through the oven only once.
+- **Front board: no washing, no-clean paste.** Keep the openings of the SDP31 closed until everything is soldered. Plug in the camera module afterwards.
+- **Layer build JLC06161H-3313,** six layers, 1.6 mm, holes in contacts filled and capped. The front board with OSP, never ENIG.
+- **X-ray** of the chips with hidden contacts, and an electrical test of the bare boards.
+
 ## Order of testing
 
-1. All jumpers out. Check the direction of all parts. Set the bench supply to 4.0 V and a low current limit.
+1. All jumpers out, no battery. Check the direction of all parts. Measure on both boards that contacts 9 and 12 of the cable plug (2.8 V for the sensors) have **no connection with their neighbours 10 and 11 (cell)**. A bridge of solder there puts up to 4.35 V on the compass, which allows 3.6 V. Do this again with the cable plugged in, **always before vision is switched on for the first time.** Then set the bench supply to 4.0 V and a low current limit.
 2. Supervisor alone: load [`supervisor_one_cell.bin`](../../supervisor/README.md#build-and-load), not the program of board 1, then receiver, servos and lights.
 3. Flight computer: supplies, sensors, log and the link to the supervisor. Stage 3, the logger on foot and bicycle, can start now.
-4. Vision: supplies and their order, then program memory and camera.
-5. Vision at full load for 30 minutes. Measure temperature, and whether GNSS reception suffers.
-6. The real battery and motor, stage 5: full throttle with all servos moving, also with a cold and a nearly empty battery.
-7. Trees and buildings on foot and by bicycle, stage 6.
+4. Vision: supplies and their order, then program memory and camera. **Record the order of the camera's supplies with an oscilloscope before you plug in a camera,** at normal switch-off, when the limiter trips, and when the cable is pulled.
+5. Faults, one at a time: a full and a partial short behind each limiter, at the receiver's 5 V and in the front cable; the front cable pulled out; a stuck sensor bus; a reset of the vision chip in the middle of reading its memory. The pilot's controls must keep working each time.
+6. Vision at full load for 30 minutes. Measure temperature, lost pictures with the cable bent as in the glider, and whether GNSS reception suffers. By ST's figure for a standard board, the core's 1.5 W alone heats the chip by about 55 °C.
+7. The real battery and motor, stage 5: full throttle with all servos moving, also with a cold and a nearly empty battery. Measure:
+   - the current of receiver and servos through the battery plug, 3 A at most. The motor controller gets its own wires straight from the cell;
+   - how long the supervisor's reserve bridges a dip. By calculation that is less than a millisecond;
+   - how often vision restarts;
+   - the compass, turned full circle beside the battery and the twisted motor wires, at several throttle settings.
+8. Trees and buildings on foot and by bicycle, stage 6.
+
+## Software still to write
+
+The flight and vision software runs in the simulator. These parts need the real chips:
+
+| Part | What it must do |
+| --- | --- |
+| Flight processor: start-up and drivers | Clocks, timers, all sensors, log and serial links, without missing a step of 5 ms while it writes the log or a sensor hangs |
+| GNSS receiver | Set it to 10 readings per second. With its default satellites it gives [at most 3](https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf) |
+| Airspeed sensor | Use its continuous mode. A single measurement takes 40 to 50 ms |
+| Compass and airspeed | Read the compass on the airspeed bus. Switch both on at the start with FRONT_ON (PD7), and off and on again when they are silent. **If they stay silent, leave them off:** with a short in the cable, regulator U15 otherwise turns up to 3.6 W into heat. While they are off, keep the two lines of their bus low |
+| Vision on and off | Reset line VIS_RESET (PE14) **only as open drain, never driven high,** because 3.0 V would leak into the 1.8 V reset of the vision chip. To restart vision, switch its supply off for at least a second, because its program memory has no reset. Switch it on again after the limiter tripped |
+| Camera supplies | Keep the camera's reset low until at least 20 ms after CAM_POWER goes high. Its 2.8 V comes up to 14 ms late, on purpose |
+| Vision chip: start-up | First program, loader for the program memory and its driver, tested with a reset or a dip at a bad moment |
+| Camera driver | See [still to settle](#still-to-settle). Stamp every picture with the time of exposure, and reject missing, old, dark or damaged ones. Today `scan_picture()` always reports that it can see |
+| Network on the chip | Export it with one fixed picture size; [`export.py`](../../vision/training/export.py) still leaves the size open. Feed it the camera's own pixels, because the network halves the picture itself. Then measure speed, memory and power; we want 20 pictures per second |
+| Trunks | The network marks trunks as a class of their own, but [`scan.c`](../../vision/src/scan.c) only knows "obstacle". Merge the two before the scan |
+| Link between the chips | Distances in checked messages, and pictures to the memory card |
+
+The motor stop on an empty battery and the live flight data are [written](../../supervisor/README.md), but not tried on a board.
 
 ## Still to settle
 
-- **The airspeed sensor.** Sensirion says the SDP31 is [not made for hoses](https://www.mouser.lt/pdfdocs/Sensirion_Differential_Pressure_Sensors_SDP3x_Engineering-Guidelines.pdf) without an adapter. Its larger relative [SDP810](https://www.digikey.com/en/products/detail/sensirion-ag/SDP810-500PA/6605489) has hose connections, but weighs 6 g, as much as the whole reserve of the small glider. So the SDP31 stays, with a small adapter that a printing service makes. The adapter is not designed yet. The SDP31 may be soldered only once and must not be washed.
+- **The airspeed sensor.** Sensirion says the SDP31 is [not made for hoses](https://www.mouser.lt/pdfdocs/Sensirion_Differential_Pressure_Sensors_SDP3x_Engineering-Guidelines.pdf) without an adapter. Its larger relative [SDP810](https://www.digikey.com/en/products/detail/sensirion-ag/SDP810-500PA/6605489) has hose connections, but weighs 6 g, as much as the whole reserve of the small glider. So the SDP31 stays, with a small adapter that a printing service makes. The adapter is not designed yet.
 - **The driver for the camera.** ST has [no driver for the VD55G0](https://community.st.com/imaging-sensors-49/drivers-for-vd55g0-sensor-for-stm32n6-161733) on the vision chip, only for its successor VD55G1. We write it ourselves. The plug has the [same pins](https://www1.futureelectronics.com/doc/Chongqing%20Zhongshun%20Micro/CV1222-D-79%C2%B0-Clear(VD55G0)cameramodulespec220728.pdf) as the VD55G1 modules, so the board can take CAM-5G1-081CLR when that is back in stock.
 - **Trying the camera before this board exists.** ST's [P-Board, STEVAL-CAM-M0I1](https://www.st.com/en/evaluation-tools/steval-cam-m0i.html), holds the camera module and connects to the NUCLEO-N657X0-Q with the 22-pin cable in the box. The two wires of each signal pair are swapped between them; [ST says](https://community.st.com/t5/imaging-sensors/nucleo-n657x0-q-nucleo-board-with-steval-55g1mbi1/m-p/870066) that a setting in the sensor corrects that. We have not tried it, and nobody in that discussion had reported a picture yet.
 
 ## Next
 
 1. Run the camera and the network on the Nucleo board. This can still change the vision part.
-2. Compare the direction of every part with the maker's drawing, and complete the table.
-3. Check stock again, then make the order files.
+2. Settle the points under [before ordering](#before-ordering), then make the order files.
 
 **For the bench:** a [NUCLEO-N657X0-Q](https://estore.st.com/en/nucleo-n657x0-q-cpn.html), ordered on 26 December. It holds the same vision chip in its largest package, so we can try start-up, camera link and network speed before our board exists.

@@ -1,6 +1,6 @@
 # The small board: a study
 
-29 December 2026 · Stefan
+30 December 2026 · Stefan
 
 **Every part fits on 35 × 22 mm, and with laser-drilled holes all connections fit too.** With ordinary holes our programs never managed that. That is a proof that it can be done, not a finished layout. This board is for the Ranger 600 and will not be ordered yet. We designed it now to see what the [test board](../board2-flight-vision/README.md) must try out first. **It is also the first of our boards that flies**, because there is no test aircraft any more.
 
@@ -8,7 +8,7 @@
 
 **Stefan chose on 29 December: [a front and a back board](split.md).** Camera, airspeed sensor and compass go on a [front board](../board2-flight-vision/README.md#front-board) in the nose. This page describes the back board, with everything else.
 
-**Corrected on 29 December after a [review](../board-implementation-review.md):** see [our answer](../board-review-answer.md). The circuit grew from 176 to 195 parts, mostly to switch the vision half off in the right order. That adds roughly 0.1 g, estimated.
+**Corrected on 29 December after a review.** The circuit grew from 176 to 195 parts, mostly to switch the vision half off in the right order. That adds roughly 0.1 g, estimated.
 
 - [schematic.pdf](schematic.pdf): the drawing, one A1 page. [parts.csv](parts.csv): the 195 parts. Resistors and capacitors have no order number yet
 - `small-board.kicad_pro`: the same for KiCad 10. It uses the parts library of board 2
@@ -30,6 +30,18 @@
 - KiCad's rule check of one of the three results found no short, no wrong distance and nothing open.
 - **This is not a layout.** A script put the small parts close to the pins they serve. In the trial all tracks are equally thin, also the supplies, the camera lines have no fixed impedance yet, and nobody has looked at heat, noise near the GNSS receiver or the camera signals.
 - The final outline follows from the space inside the Ranger 600.
+
+## For the final layout
+
+This waits for the [measurements of the Ranger 600](../measurements.md) and for board 2.
+
+- **First the difficult parts, by hand:** the contacts of both large chips and of the cable plug, wide supplies, the converters, the camera lines and the antenna line. Ask JLCPCB for the layer build and the price before that.
+- **Move the GNSS antenna plug J7.** It now lies opposite a converter. Keep receiver, plug and antenna line together at one edge, away from everything that switches.
+- **The programmer plug J9 is no longer made.** Bare contacts for an adapter on the bench could replace it. That also saves room, weight and the finest contacts on side B. Board 2 can try such an adapter.
+- **Choose exact resistors and capacitors.** Small capacitors lose much of their value under voltage: the 10 µF of 1.0 × 0.5 mm on board 2 keeps about 45% at 3.0 V and 30% at 4.35 V. Repeat the dip and switch-off tests on board 2 with the parts of this board.
+- **If room is short,** the program memory also exists in 4 × 4 mm instead of 6 × 5 mm.
+- **Heat:** copper and holes from the vision chip to the ground layers, and air through the shell.
+- **Weigh it.** Make a new list of masses from the real parts and layers, with cables and hose adapter, and weigh the first board with and without cables.
 
 ## How it differs from the test board
 
