@@ -1,5 +1,5 @@
 Parts,Part number,Marked,Source,Checked
-"D1,D6,D41,D42",RB521S30T1G,cathode,"onsemi RB521S30T1/D, package drawing SOD-523",no
+"D1,D6,D7,D41,D42,D43",RB521S30T1G,cathode,"onsemi RB521S30T1/D, package drawing SOD-523",no
 "D2,D5",LTST-C281KGKT,cathode,"Lite-On LTST-C281KGKT data sheet, outline drawing",no
 D3,LTST-C281KSKT,cathode,"Lite-On LTST-C281KSKT data sheet, outline drawing",no
 D4,LTST-C281KRKT,cathode,"Lite-On LTST-C281KRKT data sheet, outline drawing",no
@@ -19,8 +19,9 @@ J23,BM04B-GHS-TBT,pin 1,"JST GH catalogue, top entry",no
 J42,BM28B0.6-30DS/2-0.35V(51),side of the camera head,"Hirose BM28 catalogue page 4, with ST DB5266 figure 1",yes
 Q11,AO3401A,shape allows one way only,"Alpha & Omega AO3401A data sheet",no
 "Q12,Q13",DMG2302U-7,shape allows one way only,"Diodes DS31858",no
+"Q14,Q15",DMG1024UV-7,pin 1,"Diodes DS31974, package SOT-563",no
 "U1,U6,U15,U22,U32,U51",TLV755xxPDRVR,pin 1,"TI TLV755P data sheet, package DRV",no
-U2,TPS613222ADBVR,pin 1,"TI TPS61322 data sheet, package DBV",no
+U2,TPS61099DRVR,pin 1,"TI TPS61099 data sheet, package DRV",no
 U3,STM32G0B1KBU6,pin 1,"ST DS13560, UFQFPN32",no
 "U4,U20",TPS2553DRVR(-1),pin 1,"TI TPS2553 data sheet, package DRV",no
 U5,STM32H743VIH6,ball A1,"ST DS12110, TFBGA100",no
@@ -39,3 +40,5 @@ U31,USBLC6-2SC6,pin 1,"ST USBLC6-2 data sheet, SOT23-6L",no
 "U41,U42,U43",TLV755xxPDBVR,pin 1,"TI TLV755P data sheet, package DBV",no
 X41,ECS-2520MV-120-BN-TR,pin 1,"ECS-2520MV data sheet",no
 "Y1,Y21",ABM11W-24.0000MHZ-8-K1Z-T3,pin 1,"Abracon ABM11W data sheet",no
+"U28,U33",TPS3895ADRYR,pin 1,"TI TPS3895 data sheet, package DRY",no
+U29,SN74LVC1G04DCKR,pin 1,"TI SN74LVC1G04 data sheet, package DCK",no
