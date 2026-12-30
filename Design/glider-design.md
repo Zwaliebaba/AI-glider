@@ -57,7 +57,7 @@ Two roomy boards come first and stay on the bench. They are too large and heavy 
 
 **Camera, airspeed sensor and compass sit on a front board in the nose.** Stefan chose this on 29 December 2026; everything else, including the GNSS receiver, stays on the main board. The reasons are in [one board or two](small-board/split.md). Board 2 gets the same front board, on the same flat cable.
 
-**Live flight data reach the ground through the radio receiver.** Stefan chose this on 29 December 2026 instead of a separate telemetry radio. The receiver is already connected in both directions, so the boards do not change, and the data appear on the transmitter. The software for it is still to be written.
+**Live flight data reach the ground through the radio receiver.** Stefan chose this on 29 December 2026 instead of a separate telemetry radio. The receiver is already connected in both directions, so the boards do not change, and the data appear on the transmitter. The [software for it](../supervisor/README.md#live-flight-data-on-the-transmitter) works in the simulator and still has to be tried with the real receiver.
 
 **Board 2 is a large copy of the small board.** Stefan chose this on 26 December 2026. It has the same circuit, the same chips, one lithium cell and the supervisor, spread out so that every signal can be measured. What board 2 does not try is otherwise first tried in the air. The [design of board 2](board2-flight-vision/README.md) has the details.
 
