@@ -46,6 +46,8 @@ Without a camera nothing changes. With one, auto looks 7 seconds ahead, 20 times
 2. **The flight computer remembers.** A turn takes a tree out of the picture within a second. The trees therefore go on a map of 144 × 144 m that moves along with the glider.
 3. **It tries paths on that map.** If the wanted path is free, it flies that. Otherwise it compares turns of up to 180° to both sides, and takes the one with the most room that leads back to the route.
 
+Trying all 51 paths takes longer than one step of 5 ms may last. So the search is spread over five steps, on its own copy of the map, while the glider keeps steering. **The answer therefore comes 20 ms after the search began.** Until then it flies on with the previous answer. If the wanted path is free, the answer is there at once.
+
 - **It banks only 17° while the way is free,** because a steeper turn leads into a part that the camera has not shown yet. To get out of the way of a tree it still banks 30°.
 - **It turns, but never climbs over an obstacle.** That would take too long.
 - **A tree counts for more than the border.** To miss a tree it may leave the area by some metres.
@@ -98,7 +100,7 @@ The glider must lie still for two seconds after switching on, with a working com
 
 - Tuned on estimated flight models, not on a real glider. Expect to adjust the values in `Control50cmConfig()` and `ControlEasystarConfig()` after the first flights.
 - Sensor noise and delays are typical values. They are not taken from the data sheets of the [chips on board 2](../Design/board2-flight-vision/README.md) yet.
-- The step time on the real processor has not been measured.
+- The step time on the real processor has not been measured. Counted in an emulator, in 16 situations between trees, the longest step takes 0.56 million instructions. Work on a new camera picture adds 0.56 million and a satellite fix 0.03 million. At 480 MHz and one instruction per clock cycle that is 2.4 of the 5 ms, if all three come together. When it is measured, `DetourPathsPerStep` in `obstacles.h` sets how much of the search one step does.
 - In 200 simulated flights with 4 m/s of wind it stayed at least 3 m inside the border, and at least 2 m in 48 flights with rising air of 1.5 m/s as well. Real gusts can be worse, so place the border with room to spare.
 - It does not flare before it lands. After a lost radio in 4 m/s of wind, 5 of 40 simulated landings were hard.
 - It does not know the height of the ground. It takes the ground as flat, also to measure how far away a tree is.

@@ -84,9 +84,44 @@ typedef struct
   float seenTime; // s until it leaves the part that the camera has seen
 } Detour;
 
-// The mission may be null. Its border counts as an obstacle, but trees count for more. Before is the
-// answer of the previous call.
-Detour ObstaclesDetour(const ObstacleMap* _map, const Mission* _mission, const Estimator* _e, const ControlConfig* _config,
-                       const WantedPath* _wanted, const Detour* _before);
+enum
+{
+  DetourPathsPerStep = 11 // the 51 choices then take five steps
+};
+
+// How the glider flies when a path begins.
+typedef struct
+{
+  GroundPoint at;
+  float yaw, roll;           // rad
+  float airspeed;            // m/s
+  float windNorth, windEast; // m/s
+  float rollRate;            // rad/s
+} PathStart;
+
+// Trying every way around takes longer than one control step may last, so that is spread over several.
+// Meanwhile new pictures change the map, so the search keeps its own copy: all choices are then judged alike.
+typedef struct
+{
+  bool busy;
+  int next; // choice
+  ObstacleMap map;
+  PathStart start;
+  float heading;             // rad, of the wanted path
+  float maxBank, bankBefore; // rad
+  float lowest;              // cost of the best choice until now, and what it was:
+  float turn, bank;          // rad
+  float freeTime, seenTime;  // s
+} DetourSearch;
+
+// Tries the wanted path. Returns true with the answer if that path will do. Otherwise it starts a search, and
+// the detour keeps the previous answer until DetourContinue has finished. The mission may be null. Its border
+// counts as an obstacle, but trees count for more.
+bool DetourStart(DetourSearch* _s, const ObstacleMap* _map, const Mission* _mission, const Estimator* _e, const ControlConfig* _config,
+                 const WantedPath* _wanted, Detour* _detour);
+
+// Tries a few ways around. Call it once in every control step while the search is busy. Returns true when it
+// has the answer.
+bool DetourContinue(DetourSearch* _s, const Mission* _mission, const Estimator* _e, Detour* _detour);
 
 #endif

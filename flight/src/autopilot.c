@@ -108,7 +108,7 @@ static void TakeControl(Autopilot* _a)
   _a->movedMs = e->nowMs;
   _a->task = TaskHold;
   _a->sticksTookOver = _a->lost = false;
-  _a->detour.needed = _a->blind = false;
+  _a->detour.needed = _a->search.busy = _a->blind = false;
   _a->detour.bank = 0;
 }
 
@@ -362,16 +362,20 @@ static void AvoidObstacles(Autopilot* _a)
   _a->target.bank = Limit(_a->target.bank, -GentleBank(_a), GentleBank(_a));
   if (!ObstaclesCamera(&_a->obstacles) || !KnowsPosition(_a))
   {
-    _a->detour.needed = false;
+    _a->detour.needed = _a->search.busy = false;
     return;
   }
-  if (e->nowMs - _a->detourMs >= DetourPeriodMs)
+  const Mission* mission = _a->hasMission ? &_a->mission : NULL;
+  if (!_a->search.busy && e->nowMs - _a->detourMs >= DetourPeriodMs)
   {
     _a->detourMs = e->nowMs;
     _a->wanted.bank = _a->target.bank;
     _a->wanted.now = _a->task == TaskTurnBack;
-    _a->detour = ObstaclesDetour(&_a->obstacles, _a->hasMission ? &_a->mission : NULL, e, k, &_a->wanted, &_a->detour);
+    DetourStart(&_a->search, &_a->obstacles, mission, e, k, &_a->wanted, &_a->detour);
   }
+  // Until the search has finished, the glider flies on with the previous answer.
+  if (_a->search.busy)
+    DetourContinue(&_a->search, mission, e, &_a->detour);
   _a->target.bank = _a->detour.bank;
   if (!_a->detour.needed)
     return;
