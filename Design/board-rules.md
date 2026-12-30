@@ -6,6 +6,10 @@ These rules hold for board 2 and every board after it. A board is not ready to o
 
 **No gold finish with nickel (ENIG) on a board with the BMM350 compass.** Nickel is magnetic, and Bosch forbids it. Use OSP, and make the contacts for chips with solder balls larger than 0.25 mm, because JLCPCB makes smaller ones only with gold.
 
+## Soldering
+
+**A part that may be soldered only once goes on the side that is soldered last,** and the order says which side that is. The airspeed sensor SDP31 is such a part. It must not be washed either, so the order also says "no washing".
+
 ## Polarity and pin 1
 
 JLCPCB held board 1 to ask which way round J10 goes. The board only had a short line near its pin 1 and nothing for its keying slot, and the order files did not say it either. The maker must be able to see the direction of every part without asking.
