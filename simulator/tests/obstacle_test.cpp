@@ -77,7 +77,8 @@ void flies_the_route_in_an_open_field()
   const LowFlight log = fly_low(f, 180);
   check("still flying", f.phase() == Phase::Flying);
   between("waypoints reached", log.reached, 4, 10);
-  between("least room to the border, m", log.least_room, 25, 100);
+  // Other gusts give other numbers: 9 to 50 m in 48 flights.
+  between("least room to the border, m", log.least_room, 5, 100);
 }
 
 void climbs_in_fog()
@@ -117,11 +118,66 @@ void gets_through_most_woods(double wind)
   between("waypoints reached", reached, 10, 100);
 }
 
+// Trying every way around takes longer than one control step may last.
+void searches_in_parts()
+{
+  if (verbose)
+    std::printf("search in parts\n");
+  Estimator e;
+  EstimatorInit(&e);
+  e.air = MakeVec3f(6.4f, 0, 0);
+  const ControlConfig config = Control50cmConfig();
+  const WantedPath north{true, 0, 0, false};
+  ObstacleScan scan{};
+  scan.canSee = true;
+  scan.sectorWidth = Radians(63) / static_cast<float>(ScanSectors);
+  scan.firstBearing = -Radians(31.5f);
+  for (Sector& s : scan.sector)
+    s = {SectorFree, SCAN_RANGE, SCAN_RANGE, true};
+  ObstacleMap field, trees;
+  DetourSearch search;
+  ObstaclesInit(&field);
+  for (int picture = 0; picture < 4; ++picture)
+    ObstaclesScan(&field, &scan);
+  Detour detour{};
+  check("answers at once if the way is free", DetourStart(&search, &field, nullptr, &e, &config, &north, &detour));
+  check("no detour", !detour.needed && !search.busy);
+
+  // Only the right edge of the picture is free.
+  for (int i = 0; i < 28; ++i)
+    scan.sector[i] = {SectorBlocked, 20, 22, true};
+  ObstaclesInit(&trees);
+  for (int picture = 0; picture < 4; ++picture)
+    ObstaclesScan(&trees, &scan);
+  Detour answers[2]{};
+  for (int run = 0; run < 2; ++run)
+  {
+    Detour& answer = answers[run];
+    ObstacleMap map = trees;
+    check("needs a search", !DetourStart(&search, &map, nullptr, &e, &config, &north, &answer));
+    if (run == 1)
+      ObstaclesInit(&map);
+    int steps = 0;
+    for (bool ready = false; !ready && steps < 100; ++steps)
+    {
+      check("keeps the previous answer meanwhile", !answer.needed);
+      const int before = search.next;
+      ready = DetourContinue(&search, nullptr, &e, &answer);
+      between("paths tried in one step", search.next - before, 1, DetourPathsPerStep);
+    }
+    between("steps", steps, 2, 5);
+    check("finished", answer.needed && !search.busy);
+    between("bank to the free side, degrees", static_cast<double>(Degrees(answer.bank)), 5, 31);
+  }
+  check("the map may change meanwhile", answers[0].bank == answers[1].bank && answers[0].freeTime == answers[1].freeTime);
+}
+
 } // namespace
 
 int main(int count, char** arguments)
 {
   verbose = count > 1 && std::strcmp(arguments[1], "-v") == 0;
+  searches_in_parts();
   finds_distance(20, 15, 12, true);
   finds_distance(40, 15, 12, true);
   for (const double distance : {20.0, 30.0, 40.0})

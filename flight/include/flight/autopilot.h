@@ -67,7 +67,8 @@ typedef struct
   ObstacleMap obstacles;
   WantedPath wanted;
   Detour detour;
-  uint32_t detourMs; // when it was last worked out
+  DetourSearch search;
+  uint32_t detourMs; // when it last began to work that out
   bool blind;        // the camera sees nothing, and the glider flies low
 
   // After a radio loss, until the pilot moves a stick or switch.

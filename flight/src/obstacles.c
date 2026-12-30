@@ -25,8 +25,9 @@ static const float FASTER_IN_TURN = 1.15f;           // the autopilot flies fast
 static const float TURN_STEP = 15 * FLIGHT_PI / 180;
 enum
 {
-  Turns = 12
-}; // to each side
+  Turns = 12,                 // to each side
+  Choices = 2 * 2 * Turns + 3 // every turn gently and steeply
+};
 
 void ObstaclesInit(ObstacleMap* _map)
 {
@@ -157,6 +158,16 @@ bool ObstaclesCanSee(const ObstacleMap* _map, uint32_t _nowMs)
   return _map->started && _nowMs - _map->seenMs < BLIND_AFTER_MS;
 }
 
+static int LargerOf(int _a, int _b)
+{
+  return _a > _b ? _a : _b;
+}
+
+static int SmallerOf(int _a, int _b)
+{
+  return _a < _b ? _a : _b;
+}
+
 float ObstaclesRoom(const ObstacleMap* _map, GroundPoint _at)
 {
   const int reach = (int)(WISHED_ROOM / MAP_CELL) + 1;
@@ -164,11 +175,17 @@ float ObstaclesRoom(const ObstacleMap* _map, GroundPoint _at)
   float nearest = 1e6f;
   if (!_map->started)
     return nearest;
-  for (int i = north - reach; i <= north + reach; ++i)
+  const int firstNorth = LargerOf(north - reach, _map->north), lastNorth = SmallerOf(north + reach, _map->north + MapCells - 1);
+  const int firstEast = LargerOf(east - reach, _map->east), lastEast = SmallerOf(east + reach, _map->east + MapCells - 1);
+  for (int i = firstNorth; i <= lastNorth; ++i)
   {
-    for (int j = east - reach; j <= east + reach; ++j)
+    const int8_t* row = _map->cell[Around(i)];
+    int column = Around(firstEast);
+    for (int j = firstEast; j <= lastEast; ++j)
     {
-      if (!Inside(_map, i, j) || _map->cell[Around(i)][Around(j)] < BLOCKED)
+      const int value = row[column];
+      column = column + 1 < MapCells ? column + 1 : 0;
+      if (value < BLOCKED)
         continue;
       const float dn = ((float)i + 0.5f) * MAP_CELL - _at.north, de = ((float)j + 0.5f) * MAP_CELL - _at.east;
       nearest = fminf(nearest, dn * dn + de * de);
@@ -205,18 +222,24 @@ static float SpeedInTurn(const Estimator* _e)
   return faster * fmaxf(EstimatorAirspeedNow(_e), 4);
 }
 
-static float RollRateOf(float _rollTime)
+static PathStart StartOf(const Estimator* _e, const ControlConfig* _config)
 {
-  return Radians(20) / _rollTime;
+  const PathStart start = {.at = GuidePosition(_e),
+                           .yaw = _e->yaw,
+                           .roll = Limit(_e->roll, -1, 1),
+                           .airspeed = SpeedInTurn(_e),
+                           .windNorth = _e->state.windNorth,
+                           .windEast = _e->state.windEast,
+                           .rollRate = Radians(20) / _config->rollTime};
+  return start;
 }
 
 // Follows the flight step by step. Either turns by an angle and flies straight on, or keeps a bank.
-static Path FlyPath(const ObstacleMap* _map, const Mission* _mission, const Estimator* _e, float _rollTime, float _bank, bool _stops,
-                    float _turn)
+static Path FlyPath(const ObstacleMap* _map, const Mission* _mission, const PathStart* _start, float _bank, bool _stops, float _turn)
 {
-  const float airspeed = SpeedInTurn(_e), rollRate = RollRateOf(_rollTime);
-  GroundPoint at = GuidePosition(_e);
-  float roll = Limit(_e->roll, -1, 1), turned = 0;
+  const float airspeed = _start->airspeed, rollRate = _start->rollRate;
+  GroundPoint at = _start->at;
+  float roll = _start->roll, turned = 0;
   Path path = {LOOK_AHEAD, LOOK_AHEAD, 0, LOOK_AHEAD, WISHED_ROOM};
   // Already too close: any way that leads away is a good one.
   const float least = fminf(ROOM, ObstaclesRoom(_map, at) - 0.3f);
@@ -227,8 +250,8 @@ static Path FlyPath(const ObstacleMap* _map, const Mission* _mission, const Esti
     const float goal = _stops ? BankForTurn(_turn - turned, roll, airspeed, rollRate, _bank) : _bank;
     roll += Limit(goal - roll, -rollRate * DT, rollRate * DT);
     turned += FLIGHT_GRAVITY * tanf(roll) / airspeed * DT;
-    at.north += (airspeed * cosf(_e->yaw + turned) + _e->state.windNorth) * DT;
-    at.east += (airspeed * sinf(_e->yaw + turned) + _e->state.windEast) * DT;
+    at.north += (airspeed * cosf(_start->yaw + turned) + _start->windNorth) * DT;
+    at.east += (airspeed * sinf(_start->yaw + turned) + _start->windEast) * DT;
     const float room = ObstaclesRoom(_map, at);
     path.room = fminf(path.room, room);
     if (_mission && path.borderTime >= LOOK_AHEAD && AreaRoom(_mission, at) < border)
@@ -260,57 +283,87 @@ static float Cost(const Path* _path)
   return total;
 }
 
-Detour ObstaclesDetour(const ObstacleMap* _map, const Mission* _mission, const Estimator* _e, const ControlConfig* _config,
-                       const WantedPath* _wanted, const Detour* _before)
+bool DetourStart(DetourSearch* _s, const ObstacleMap* _map, const Mission* _mission, const Estimator* _e, const ControlConfig* _config,
+                 const WantedPath* _wanted, Detour* _detour)
 {
-  const float rollTime = _config->rollTime, maxBank = _config->maxBank;
+  const PathStart start = StartOf(_e, _config);
+  const float maxBank = _config->maxBank, gentle = fminf(CAMERA_BANK, maxBank);
   float heading = _e->yaw;
   Path direct;
+  _s->busy = false;
   if (_wanted->straight)
   {
     heading = GuideHeading(_e, _wanted->course);
     float turn = WrapAngle(heading - _e->yaw);
     if (fabsf(turn) > Radians(60) && turn * _wanted->bank < 0)
       turn += turn < 0 ? 2 * FLIGHT_PI : -2 * FLIGHT_PI;
-    direct = FlyPath(_map, _mission, _e, rollTime, fminf(CAMERA_BANK, maxBank), true, turn);
+    direct = FlyPath(_map, _mission, &start, gentle, true, turn);
   }
   else
   {
-    direct = FlyPath(_map, _mission, _e, rollTime, _wanted->bank, false, 0);
+    direct = FlyPath(_map, _mission, &start, _wanted->bank, false, 0);
   }
-  Detour best = {false, _wanted->bank, direct.freeTime, direct.seenTime};
+  const Detour none = {false, _wanted->bank, direct.freeTime, direct.seenTime};
   if (direct.freeTime >= LOOK_AHEAD && direct.seenTime >= SEEN_LEAST)
-    return best;
+  {
+    *_detour = none;
+    return true;
+  }
   if (_wanted->now && direct.freeTime >= LOOK_AHEAD)
   {
     // Nothing in the way, but it would turn faster than the camera can show what is there. The same
     // turn, only wider. Another way could keep it from ever turning around.
     const float share = Limit(direct.seenTime / SEEN_LEAST, WIDEST, 1);
-    const float steepest = share * fminf(CAMERA_BANK, maxBank);
-    best.bank = Limit(_wanted->bank, -steepest, steepest);
-    return best;
+    *_detour = none;
+    _detour->bank = Limit(_wanted->bank, -share * gentle, share * gentle);
+    return true;
   }
-  float lowest = 1e9f, bestTurn = 0, bestBank = maxBank;
-  for (int i = -2 * Turns - 1; i <= 2 * Turns + 1; ++i)
+  _s->busy = true;
+  _s->next = 0;
+  _s->map = *_map;
+  _s->start = start;
+  _s->heading = heading;
+  _s->maxBank = maxBank;
+  _s->bankBefore = _detour->bank;
+  _s->lowest = 1e9f;
+  _s->turn = 0;
+  _s->bank = maxBank;
+  _s->freeTime = direct.freeTime;
+  _s->seenTime = direct.seenTime;
+  return false;
+}
+
+bool DetourContinue(DetourSearch* _s, const Mission* _mission, const Estimator* _e, Detour* _detour)
+{
+  if (!_s->busy)
+    return false;
+  for (int tried = 0; tried < DetourPathsPerStep && _s->next < Choices; ++tried, ++_s->next)
   {
     // Every turn is tried gently and steeply.
+    const int i = _s->next - Choices / 2;
     const bool steep = i % 2 != 0;
-    const float turn = (float)(i / 2) * TURN_STEP, bank = steep ? maxBank : fminf(CAMERA_BANK, maxBank);
-    const Path path = FlyPath(_map, _mission, _e, rollTime, bank, true, turn);
-    float total = Cost(&path) + 2 * fabsf(WrapAngle(_e->yaw + turn - heading)) / FLIGHT_PI;
+    const float turn = (float)(i / 2) * TURN_STEP, bank = steep ? _s->maxBank : fminf(CAMERA_BANK, _s->maxBank);
+    const Path path = FlyPath(&_s->map, _mission, &_s->start, bank, true, turn);
+    float total = Cost(&path) + 2 * fabsf(WrapAngle(_s->start.yaw + turn - _s->heading)) / FLIGHT_PI;
     // Changing its mind halfway costs more than either way.
-    if (_before->bank * turn < 0)
-      total += CHANGE_COST * fabsf(_before->bank) / maxBank;
-    if (total < lowest)
+    if (_s->bankBefore * turn < 0)
+      total += CHANGE_COST * fabsf(_s->bankBefore) / _s->maxBank;
+    if (total < _s->lowest)
     {
-      lowest = total;
-      bestTurn = turn;
-      bestBank = bank;
-      best.freeTime = path.freeTime;
-      best.seenTime = path.seenTime;
+      _s->lowest = total;
+      _s->turn = turn;
+      _s->bank = bank;
+      _s->freeTime = path.freeTime;
+      _s->seenTime = path.seenTime;
     }
   }
-  best.needed = true;
-  best.bank = BankForTurn(bestTurn, Limit(_e->roll, -1, 1), SpeedInTurn(_e), RollRateOf(rollTime), bestBank);
-  return best;
+  if (_s->next < Choices)
+    return false;
+  _s->busy = false;
+  // The glider has flown on since the start, so part of the turn may be done.
+  const float left = _s->turn - WrapAngle(_e->yaw - _s->start.yaw);
+  const float bank = BankForTurn(left, Limit(_e->roll, -1, 1), SpeedInTurn(_e), _s->start.rollRate, _s->bank);
+  const Detour found = {true, bank, _s->freeTime, _s->seenTime};
+  *_detour = found;
+  return true;
 }
