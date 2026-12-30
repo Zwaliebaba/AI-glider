@@ -24,7 +24,7 @@ The outline of the front board waits until the nose is [measured](../measurement
 
 **How much the compass gains, by calculation:** motor wires with 5 A, 2 mm apart, at 1 cm from the compass disturb it by about as much as the horizontal part of the Earth's field, so the heading can be tens of degrees wrong. At 3 cm that is about 7 degrees, at 5 cm about 2. In front, the battery and its wires are the nearest source. They must run backwards, twisted together, and stay at least 3 cm from the front board. What the battery itself does to the compass has to be measured.
 
-**The front board** then measures about 17 × 22 mm, against 17 × 21 mm for the camera board we had. A trial placement holds all its parts, and the routing program drew all but a few of its connections. There is no room for screw holes at this size, so the one for the bench is 7 mm longer. In that layout every connection is drawn. **On 30 December three larger capacitors were added for the camera,** so whether 22 mm is still possible needs a new trial.
+**The front board** then measures about 17 × 22 mm, against 17 × 21 mm for the camera board we had. A trial placement holds all its parts, and the routing program drew all but a few of its connections. There is no room for screw holes at this size, so the one for the bench is 7 mm longer. In that layout every connection is drawn. **On 30 December three larger capacitors were added for the camera.** With a smaller cable plug and smaller regulators [22 mm still works](front-board.md), now with every connection drawn.
 
 ## Does the back board get easier to draw?
 
