@@ -109,7 +109,7 @@ By that estimate the parts cover about half of both sides in versions B to F. Th
 **Parts that do not work out**
 
 - The [u-blox MIA-M10Q](https://www.u-blox.com/en/product/mia-m10-series) would save about 75 mm², but u-blox lists it as no longer available. The MAX-M10S stays.
-- The STM32N6 in its [6 × 6 mm package](https://www.st.com/en/microcontrollers-microprocessors/stm32n657a0.html) needs laser-drilled holes. The 8 × 8 mm one avoids them for 2 mm of extra board length. In December 2026 Mouser had [1,058 in stock](https://www.findchips.com/search/STM32N657Z0H3Q).
+- The STM32N6 in its [6 × 6 mm package](https://www.st.com/en/microcontrollers-microprocessors/stm32n657a0.html) needs laser-drilled holes. We hoped that the 8 × 8 mm one avoids them, but on 35 × 22 mm it [needs them too](small-board/README.md#does-it-fit). In December 2026 Mouser had [1,058 in stock](https://www.findchips.com/search/STM32N657Z0H3Q).
 
 ### What changes from board 1
 

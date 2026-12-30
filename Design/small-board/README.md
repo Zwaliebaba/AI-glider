@@ -2,13 +2,15 @@
 
 29 December 2026 · Stefan
 
-**Every part fits on 35 × 22 mm.** **Whether all connections fit too is still open:** in quick trials a routing program left more than a fifth of them open. This board is for the Ranger 600 and will not be ordered yet. We designed it now to see what the [test board](../board2-flight-vision/README.md) must try out first. **It is also the first of our boards that flies**, because there is no test aircraft any more.
+**Every part fits on 35 × 22 mm, and with laser-drilled holes all connections fit too.** With ordinary holes our programs never managed that. That is a proof that it can be done, not a finished layout. This board is for the Ranger 600 and will not be ordered yet. We designed it now to see what the [test board](../board2-flight-vision/README.md) must try out first. **It is also the first of our boards that flies**, because there is no test aircraft any more.
 
 ![Trial placement of all parts on both sides](placement.png)
 
 **Stefan chose on 29 December: [a front and a back board](split.md).** Camera, airspeed sensor and compass go on a [front board](../board2-flight-vision/README.md#front-board) in the nose. This page describes the back board, with everything else.
 
-- [schematic.pdf](schematic.pdf): the drawing, one A1 page. [parts.csv](parts.csv): the 176 parts. Resistors and capacitors have no order number yet
+**Corrected on 29 December after a [review](../board-implementation-review.md):** see [our answer](../board-review-answer.md). The circuit grew from 176 to 195 parts, mostly to switch the vision half off in the right order. That adds roughly 0.1 g, estimated.
+
+- [schematic.pdf](schematic.pdf): the drawing, one A1 page. [parts.csv](parts.csv): the 195 parts. Resistors and capacitors have no order number yet
 - `small-board.kicad_pro`: the same for KiCad 10. It uses the parts library of board 2
 - `small-board.kicad_pcb`: the trial placement, without tracks
 
@@ -16,20 +18,22 @@
 
 | | Result |
 | --- | --- |
-| Side A, processors | 56% covered by parts |
-| Side B, plugs | 51% covered |
+| Side A, processors | 58% covered by parts |
+| Side B, plugs | 52% covered |
 | Thickness with parts | About 8 mm, before cables and hoses |
-| Connections drawn by a routing program | 77% of 502 on six layers, in one round. Before the split 80% of 526 after two to three rounds, and 81% on eight layers |
+| Connections, ordinary holes | 27 of 558 left open by our own program, in one arrangement. A general routing program left 23% open |
+| **Connections, laser-drilled holes** | **All 558 drawn, in three arrangements of the parts** |
 
 - **Plugs take more than we had estimated.** They fill about a third of side B, because every plug also needs solder tabs and room for the hand.
-- **More layers barely help, so the holes are the bottleneck.** An ordinary hole goes through all layers, and JLCPCB wants [0.2 mm](https://jlcpcb.com/capabilities/Capabilities) between it and other copper. Between two contacts of the vision chip no track fits past such holes. A first attempt that ignored this rule reached 89% at best.
-- **What would solve it:** a better arrangement by hand, laser-drilled holes that go through one layer only, which JLCPCB offers at a higher price, or a few millimetres more board. The program stopped after two to three rounds and worked with a rough arrangement, so this is not the limit. We choose once we know the space in the Ranger 600. The [first readings](../small-glider.md#the-space-inside) are rough and do not decide it yet.
-- **This is not a layout.** A script put the small parts close to the pins they serve. The supply tracks are still far too thin, and nobody has looked at heat, noise near the GNSS receiver or the camera signals.
+- **The holes were the bottleneck, not the layers.** An ordinary hole goes through all layers, and JLCPCB wants [0.2 mm](https://jlcpcb.com/capabilities/Capabilities) between it and other copper. Between two contacts of the vision chip no track fits past such holes.
+- **A laser-drilled hole goes through one layer only** and fits inside a contact of the vision chip. The trial used six layers: laser holes between the outer two layers on each side, drilled holes of 0.15 mm through the inner four, the one allowed on top of the other. Tracks and distances were 0.1 mm. [JLCPCB offers this](https://jlcpcb.com/help/article/hdi-pcb-capabilities-faq) at a higher price, which it gives only on request.
+- KiCad's rule check of one of the three results found no short, no wrong distance and nothing open.
+- **This is not a layout.** A script put the small parts close to the pins they serve. In the trial all tracks are equally thin, also the supplies, the camera lines have no fixed impedance yet, and nobody has looked at heat, noise near the GNSS receiver or the camera signals.
 - The final outline follows from the space inside the Ranger 600.
 
 ## How it differs from the test board
 
-**The [test board](../board2-flight-vision/README.md) is a large copy of this one.** Stefan chose that on 26 December 2026. All 176 parts and their connections are the same, and a script compares them. What remains different:
+**The [test board](../board2-flight-vision/README.md) is a large copy of this one.** Stefan chose that on 26 December 2026. All 195 parts and their connections are the same, and a script compares them. What remains different:
 
 | | Small board | Test board |
 | --- | --- | --- |
@@ -48,7 +52,7 @@
 1. **The supervisor hangs directly on the cell**, before everything else, with its own regulator and a small reserve for dips.
 2. The flight computer and the vision computer each have a current limiter. A short in either leaves the supervisor, the servos and the receiver their supply.
 3. The converter for the flight computer simply passes the cell's voltage on when that drops near 3 V, so the processor does not suddenly stop.
-4. The receiver gets 5 V from a small converter. If that part fails, radio control is lost, and the flight computer flies home.
+4. The receiver gets 5 V from a small converter that limits its own current in a short. If that part fails, radio control is lost, and the flight computer flies home.
 5. The servos run on the cell. **The board has no protection against a reversed battery.** The plug fits only one way, but a wrongly made cable would destroy everything.
 
 The motor pulls about 5 A from the same cell. How far its voltage dips then is the largest unknown of this board. The test board measures it with the real motor and battery.
@@ -59,8 +63,8 @@ Memory with eight data lines exists only in a package of 6 × 8 mm. The four-lin
 
 ## Checked, and not checked
 
-- KiCad's electrical check reports nothing. The pins of all 176 parts match their footprints.
-- A script compared all 176 parts and 777 pins with the test board. Only its jumpers, USB supply and bench signals differ.
+- KiCad's electrical check reports nothing. The pins of all 195 parts match their footprints.
+- A script compared all 195 parts and 832 pins with the test board. Only its jumpers, USB supply and bench signals differ.
 - KiCad's board check finds no contacts too close together. It does report parts whose safety margins overlap. Those margins are wide, and we kept 0.2 mm between parts.
 - ST gives no contact size for this package. We chose 0.28 mm, which suits its solder balls.
 - **The seller of the flight processor in this package is mostly LCSC**, where the stock fell from 1,395 in November to [21 on 12 December](https://www.lcsc.com/product-detail/C964146.html) 2026. The STM32H753VIH6 has the same package. The STM32H743AII6 is the alternative, with finer contacts.

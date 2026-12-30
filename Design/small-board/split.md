@@ -44,26 +44,26 @@ Each number is one arrangement of the parts; all boards are 22 mm wide. On the 3
 - **A longer board helps somewhat more, but does not solve it either.** Even a board of 48 mm keeps more than 80 connections open.
 - **The cause is the holes, not the room.** Most open connections end at the vision chip, the flight processor and the two flat-cable plugs, whose contacts are very close together, and most are ground or supply. An ordinary hole takes too much space between such contacts.
 
-So the way out stays the one in [the first study](README.md#does-it-fit): laser-drilled holes at those chips, a better arrangement by hand, and supplies as copper areas instead of thin lines. The numbers above are not the best that can be reached; they only compare the versions with each other.
+**Later the same day a trial with laser-drilled holes drew [every connection](README.md#does-it-fit).** That is the way for the back board. The numbers above are not the best that can be reached; they only compare the versions with each other.
 
 ## The cable
 
-A flat cable with 20 contacts, 0.5 mm apart and 10.5 mm wide, instead of the 14 of the camera cable. Such cables are sold ready-made in [152 mm](https://uk.rs-online.com/web/p/ffc-cables/1631697/) and [200 mm](https://uk.rs-online.com/web/p/ribbon-cable/2301916); we still have to confirm on which side their contacts are. It lies flat on the floor, under the battery and past the servos. The gap between the two foam tabs is about 10 mm, so a little foam may have to go.
+A flat cable with 20 contacts, 0.5 mm apart and 10.5 mm wide, instead of the 14 of the camera cable. Such cables are sold ready-made in [152 mm](https://uk.rs-online.com/web/p/ffc-cables/1631697/); we still have to confirm on which side their contacts are. It lies flat on the floor, under the battery and past the servos. The gap between the two foam tabs is about 10 mm, so a little foam may have to go.
 
 | Contact | Signal | Contact | Signal |
 | --- | --- | --- | --- |
 | 1 | Ground | 20 | Ground |
-| 2, 3 | Camera picture | 19, 18 | Camera settings |
+| 2, 3 | Camera clock | 19, 18 | Camera picture |
 | 4 | Ground | 17 | Ground |
-| 5, 6 | Camera clock | 16, 15 | Camera power on, reset |
+| 5, 6 | Camera settings (clock), camera power on | 16, 15 | Camera settings (data), camera reset |
 | 7 | Ground | 14 | Ground |
 | 8 | Sensors, clock | 13 | Sensors, data |
 | 9 | 2.8 V for the sensors | 12 | 2.8 V for the sensors |
 | 10 | Cell | 11 | Cell |
 
-**A cable that is turned round does no damage.** Each supply and each ground then meets itself. With the 14-contact cable that mistake put the cell's voltage on ground.
+**A cable that is turned round should do no damage.** Each supply, each ground and each fast camera line then meets one of its own kind, which a script checked. The first version of this page claimed the same, but wrongly: 1.8 V then reached camera lines of the vision chip that stand at most 1.35 V. A [review](../board-implementation-review.md) found that, and we changed the order.
 
-**A short in the cable does not take the flight computer down.** The sensors in front get their own small regulator on the back board. It limits a short to [about 0.36 A](https://www.ti.com/lit/gpn/tlv755p), and the supply can give at least 0.79 A, of which the flight computer itself needs an estimated 0.3 A. The flight computer can also switch these sensors off and on, which restarts a sensor that hangs.
+**A short in the cable does not take the flight computer down.** The sensors in front get their own small regulator on the back board, straight from the cell. It limits a short to [0.87 A at most](https://www.ti.com/lit/gpn/tlv755p). First it hung behind the flight computer's limiter, which could then have switched off too. The flight computer can switch these sensors off and on, which restarts a sensor that hangs.
 
 **Airspeed and compass share one bus, the height sensor keeps its own.** Before, the compass shared with the height sensor. A sensor that blocks the bus in front can now silence airspeed and compass together, but nothing in the back.
 
@@ -102,5 +102,5 @@ GPS, processors and power stay as they are. Board 2 can then show what a study c
 
 - The layout of the back board for the glider. It is a trial placement, without room for noise or heat.
 - The hose adapter for the airspeed sensor.
-- Camera signals over the longer flat cable. The limit of about 20 cm stays.
+- Camera signals over the longer flat cable. ST allows 203 mm for the whole way, boards included, so the cable must be the one of 152 mm.
 - Whether the back board fits behind the servos.
