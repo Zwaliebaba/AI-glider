@@ -34,14 +34,14 @@ Span, mass, motor, propeller and battery as sold come from a [specification list
 | Camera on its board in the nose | 1.5 |
 | Total | 85 |
 
-The [front board](small-board/split.md#weight) with airspeed sensor and compass adds about 0.3 g to this, taken from the reserve.
+The [front board](small-board/split.md#weight) with airspeed sensor and compass adds about 0.3 g to this, taken from the reserve. With the receiver we have (3 g) and a longer main board, the [layout](ranger-layout.md) adds up to 83 g, so only about 2 g of the reserve is left.
 
 ## What can still stop it
 
 - **It flies about 40% heavier than designed.** The estimated stall speed rises by a fifth, and nobody has tested the foam at that weight.
 - **The space inside is tight.** Our battery of 56 × 26 × 8 mm is about as wide as the hatch opening. See [the space inside](#the-space-inside).
 - **The propeller sits behind the pod.** The space there probably limits it to about 65 mm, which costs roughly 10% efficiency against a 100 mm one. It does stay clear of the camera and of the ground.
-- **The balance may not work out.** Our battery is more than twice as heavy as the original, and has to go where the aircraft still balances.
+- **The balance may not work out.** Our battery is more than twice as heavy as the original, so it has to sit [closer to the wing](ranger-layout.md#the-battery-cannot-go-in-front).
 - **Wind.** Fly only below about 3 m/s.
 
 If the battery does not fit, a smaller one costs flight time; if the board does not fit, we change its outline before the layout starts.
@@ -61,12 +61,12 @@ If the battery does not fit, a smaller one costs flight time; if the board does 
 
 **The two tail servos are fixed to the original board** and move the tail with two steel wires. If that board goes, they go too, and they probably cannot be reused. The third servo, for the ailerons, sits separately in the body under the wing and can probably stay.
 
-**Proposed layout, not decided yet:** the battery in front, under a hatch hollowed out for height; new tail servos where the old ones sit; our board behind them, under the wing; the front board in the nose. One behind the other, battery, servos and board take about 116 mm, more than the hatch opening, so the board has to go behind it. Open points:
+**Proposed layout, not decided yet: [where every part sits](ranger-layout.md),** with a drawing at 1:1. The battery stands on its edge in the middle, our board and new tail servos sit behind it under the wing, and the front board sits in the nose. An earlier proposal had the battery in front, but the aircraft would then balance about 13 mm too far forward. Open points:
 
-- Whether a box of 35 × 22 × 12 mm fits there, clear of the steel wires. That space cannot be reached without cutting the wing loose.
+- The space under the wing. Nobody has seen it, because it cannot be reached without cutting.
+- How to open the body. Our advice is a lid in the belly, so that the wing can stay glued on.
 - The motor wires run there. That is one reason why the compass is in the nose.
 - Closed foam keeps the heat of the board in.
-- The board is hard to reach once it is in.
 
 ## One cell, not two
 
