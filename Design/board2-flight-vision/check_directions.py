@@ -30,7 +30,7 @@ for f in sorted(board.GetFootprints(), key=lambda f: f.GetReference()):
     near = sorted((((u-x)**2 + (v-y)**2)**.5, i) for i, (u, v, back, _) in enumerate(marks) if back == f.IsFlipped())
     if not near or near[0][0] > 4.6: print(ref, 'has no mark beside pin 1'); bad += 1; continue
     d, i = near[0]; u, v, back, shape = marks[i]; used.add(i); box = shape.GetBoundingBox()
-    nearest = min(((k(o.GetPosition().x)-u)**2 + (k(o.GetPosition().y)-v)**2, o.GetNumber()) for o in f.Pads())
+    nearest = min(((k(o.GetPosition().x)-u)**2 + (k(o.GetPosition().y)-v)**2, o.GetNumber()) for o in f.Pads() if o.GetNumber())
     if nearest[1] != p.GetNumber(): print(ref, f'mark is nearer to pin {nearest[1]} than to pin {p.GetNumber()}'); bad += 1
     touch = [q.GetParentFootprint().GetReference() for q, b in pads if q.IsOnLayer(pcbnew.B_Cu if back else pcbnew.F_Cu) and b.Intersects(box)]
     if touch: print(ref, 'mark touches a contact of', touch); bad += 1

@@ -124,7 +124,7 @@ This board of 17 × 29 mm goes in the nose. The [camera module](https://www.st.c
 ![Both sides of the front board](front-board.png)
 
 - **One flat cable with 20 contacts** connects it, 152 mm long. With 200 mm the picture lines would exceed the [203 mm that ST allows](https://www.st.com/resource/en/application_note/an5967-getting-started-with-hardware-development-for-stm32n6-mcus-stmicroelectronics.pdf) in total. The [order of the contacts](../small-board/split.md#the-cable) is the same as in the Ranger 600.
-- **The upper edge holds two screw holes, for the bench.** Without them the board as drawn can be about 17 × 26 mm. A version of 22 mm fitted before the larger reserve was added, and needs a new trial.
+- **The upper edge holds two screw holes, for the bench.** Without them the board as drawn can be about 17 × 26 mm. The version for the glider has no holes and smaller parts: [17 × 22 mm works in a trial](../small-board/front-board.md).
 - **Use brass or plastic screws.** Steel ones would sit 6 mm from the compass and disturb it.
 - **If the cable is pulled out, the board switches the camera off by itself:** 2.8 V first, the other supplies more than 2 ms later. Revision 2 did that in the wrong order, because nothing at the back can help once the cable is out. Revision 3 has a larger reserve of three capacitors of 47 µF, and resistors that then stop the camera and its 2.8 V at once.
 - **The software for it** is not written yet: see [below](#software-still-to-write).

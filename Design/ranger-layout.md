@@ -70,7 +70,7 @@ These five make the drawing reliable. Use the aircraft that stays whole, with it
 2. **Balance point:** how many millimetres behind the front edge of the wing, at the body, it hangs level on two fingertips.
 3. **Battery box of 56 × 26 × 8 mm:** does it pass between the tabs on its edge, and stand on the floor in front of the original board? How far does it stick out above the rim?
 4. **Width and height of the opening towards the wing,** at the rear end of the hatch, and how far a skewer goes in from there.
-5. **Outside width and height of the nose** at 92 mm in front of the wing. The front board is 26 mm high and the body there about 29 mm, by photo. If that is too tight, the front board has to become lower.
+5. **Outside width and height of the nose** at 92 mm in front of the wing. The front board is drawn here at 26 mm and the body there is about 29 mm high, by photo. A [trial](small-board/front-board.md) shows that the board can be 22 mm high, and 20 mm if it must.
 
 ## Not certain
 
