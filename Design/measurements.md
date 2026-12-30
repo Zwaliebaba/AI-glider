@@ -4,6 +4,8 @@
 
 **Our Ranger 600 arrived on 29 December 2026. Before its first flight, take these measurements and a photo of each with a ruler in view.** They decide the outline of the small board and replace the guesses in the simulator. A scale that shows 0.1 g, a ruler, a caliper, a multimeter and cardboard are enough. Allow about an hour. Board 2 does not wait for this: it stays on the bench.
 
+**Short of time? [These five](ranger-layout.md#measure-first) matter most** for the layout of the parts.
+
 The first photos already gave [rough numbers for the space inside](small-glider.md#the-space-inside). They can be a few millimetres off, so measure those again too.
 
 ## For the small board
