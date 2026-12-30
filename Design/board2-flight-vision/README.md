@@ -183,7 +183,7 @@ We order it together with board 2, so it costs no extra round, and it can fly la
 ## Order of testing
 
 1. All jumpers out. Check the direction of all parts. Set the bench supply to 4.0 V and a low current limit.
-2. Supervisor alone: load the software of board 1, then receiver, servos and lights.
+2. Supervisor alone: load [`supervisor_one_cell.bin`](../../supervisor/README.md#build-and-load), not the program of board 1, then receiver, servos and lights.
 3. Flight computer: supplies, sensors, log and the link to the supervisor. Stage 3, the logger on foot and bicycle, can start now.
 4. Vision: supplies and their order, then program memory and camera.
 5. Vision at full load for 30 minutes. Measure temperature, and whether GNSS reception suffers.

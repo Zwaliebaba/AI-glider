@@ -168,11 +168,14 @@ static void ModeTexts(void)
   const struct
   {
     SupervisorMode mode;
-    bool armed, locked;
+    bool armed, locked, empty;
     const char* text;
   } cases[] = {
-    {ModeWaiting, false, false, "WAITING"},  {ModePilot, false, false, "DISARMED"}, {ModePilot, true, false, "MANUAL"},
-    {ModePilot, true, true, "MOTOR LOCKED"}, {ModeAutopilot, true, false, "ROUTE"}, {ModeFallback, true, true, "FALLBACK"},
+    {ModeWaiting, false, false, false, "WAITING"},  {ModePilot, false, false, false, "DISARMED"},
+    {ModePilot, true, false, false, "MANUAL"},      {ModePilot, true, true, false, "MOTOR LOCKED"},
+    {ModePilot, true, true, true, "BATTERY EMPTY"}, {ModePilot, false, false, true, "DISARMED"},
+    {ModeAutopilot, true, false, false, "ROUTE"},   {ModeAutopilot, true, false, true, "BATTERY EMPTY"},
+    {ModeFallback, true, true, true, "FALLBACK"},
   };
   for (size_t i = 0; i < sizeof cases / sizeof cases[0]; ++i)
   {
@@ -180,6 +183,7 @@ static void ModeTexts(void)
     s.mode = cases[i].mode;
     s.armed = cases[i].armed;
     s.motorLocked = cases[i].locked;
+    s.batteryEmpty = cases[i].empty;
     Telemetry t;
     TelemetryInit(&t, 0);
     uint32_t now = 0;

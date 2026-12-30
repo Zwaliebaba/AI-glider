@@ -163,6 +163,11 @@ const wchar_t* lock_hint(const Supervisor& s, const Channels& sticks, bool keybo
   {
     return keyboard ? L"MOTOR LOCKED: steer to take over, then W" : L"MOTOR LOCKED: move a stick to take over";
   }
+  if (s.batteryEmpty)
+  {
+    return keyboard ? L"BATTERY EMPTY: land now. S to zero, then W for brief power"
+                    : L"BATTERY EMPTY: land now. Throttle to zero, then up for brief power";
+  }
   return keyboard ? L"MOTOR LOCKED: hold S to zero, then W" : L"MOTOR LOCKED: lower the throttle to zero";
 }
 
@@ -235,7 +240,7 @@ std::wstring auto_hint(const Flight& f, bool keyboard)
       return L"position unknown: circles until GNSS works, and drifts with the wind";
     if (a.task == TaskDescend)
       return L"circles down with the motor off";
-    if (a.batteryEmpty)
+    if (a.batteryEmpty || s.batteryEmpty)
       return L"BATTERY EMPTY: glides down without the motor, steer to a good place";
     if (!s.armed || s.motorLocked)
       return L"auto glides down at a safe speed";
@@ -447,7 +452,7 @@ void draw_hud(App& app, const Channels& sticks)
     who = L"fallback: motor off", color = kRed;
 
   const double throttle = f.controls().throttle;
-  const bool locked = supervisor.armed && supervisor.motorLocked;
+  const bool locked = supervisor.armed && (supervisor.motorLocked || supervisor.batteryEmpty);
   const bool span50 = f.airframe() == Airframe::Span50;
   const bool keyboard = app.transmitter && app.transmitter->uses_keyboard();
   const std::wstring trim = keyboard ? trim_text(app.transmitter->pitch_trim(), app.transmitter->roll_trim()) : L"on transmitter";
@@ -530,7 +535,7 @@ void draw_hud(App& app, const Channels& sticks)
   }
   if (!f.radio())
     centred(message - line * 2, L"transmitter switched off: press T to switch it on", kRed);
-  if (f.phase() == Phase::Flying && f.radio() && locked)
+  if (f.phase() == Phase::Flying && f.radio() && locked && !(supervisor.batteryEmpty && supervisor.mode == ModeAutopilot))
   {
     const std::wstring hint = lock_hint(supervisor, sticks, keyboard);
     const bool fits = 2 * r.text_width(hint) + 20 < static_cast<float>(r.width());

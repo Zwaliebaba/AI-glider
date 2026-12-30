@@ -115,7 +115,7 @@ By that estimate the parts cover about half of both sides in versions B to F. Th
 
 - There is no 5 V supply. Everything runs from one lithium cell of 3.3 to 4.35 V, so the board needs its own converters. Only the receiver may need 5 V.
 - The servos run directly on the cell, which allows servos that are specified from 3.7 V. Below about 3.5 V under load they are outside their specification, so the motor must be cut in time.
-- The supervisor's software stays the same apart from the supply voltage limits.
+- The supervisor's software stays the same, apart from the supply voltage limits and [stopping the motor on an empty battery](../supervisor/README.md#empty-battery).
 
 **What JLCPCB can make.** Six layers at 0.8 mm and parts on both sides are within its [assembly limits](https://jlcpcb.com/capabilities/pcb-assembly-capabilities). Boards this small go in a frame of at least 70 × 70 mm, as with board 1.
 

@@ -76,6 +76,7 @@ class Flight
 {
 public:
   static constexpr double kLaunchHeight = 1.8; // m, the pilot's hand
+  static constexpr double kMotorDip = 0.15;    // V at full throttle, about 5 A through 30 milliohm
 
   explicit Flight(unsigned seed = 1);
 
@@ -191,6 +192,9 @@ public:
     return flown_ms_ / 1000.0;
   }
   double battery_left() const; // 0..1
+  double cell_voltage() const; // V, of one cell, which dips while the motor pulls
+  // Starts with a used battery, and with one that dips further because it is cold. Call after reset().
+  void set_battery(double left, double motor_dip = kMotorDip);
   const Aircraft& aircraft() const
   {
     return aircraft_;
@@ -258,6 +262,7 @@ private:
   Airframe airframe_ = Airframe::Span50;
   Phase phase_ = Phase::Ready;
   bool radio_on_ = true;
+  double motor_dip_ = kMotorDip;
   double mean_wind_ = 0;
   double rising_air_ = 0, wanted_rising_air_ = 0;
   double heading_ = 0, wanted_heading_ = 0; // degrees, in the hand

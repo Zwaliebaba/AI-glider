@@ -21,9 +21,30 @@ Runs on [board 1](../Design/board1-supervisor/README.md) and decides who control
 - **After a fallback** the servos follow the pilot as soon as contact returns, but the motor stays off until you lower the throttle once. So a returning radio never starts the propeller by itself. The same holds when the autopilot flew without a radio, because the glider may have landed meanwhile. Gaps shorter than 0.5 seconds do not count.
 - **Radio lost** means 0.5 seconds without valid data, or a receiver that reports zero link quality. After such a report only a better one restores contact. Contact counts again after 0.2 seconds of uninterrupted data.
 - **Flight computer stopped** means 0.1 seconds without a new frame, a repeated frame, or at once when it reports that it is not ready. It does not get control back by itself. Take over by moving a stick or switching the autopilot off.
+- **Battery empty,** only on a board that hangs directly on one lithium cell: see [below](#empty-battery). The servos keep following the pilot.
 - **The autopilot is disabled** in `SupervisorDefaultConfig()` until stage 9 of the [plan](../Design/glider-design.md). Until then a lost radio always leads to fallback.
 
 **Disarm before you switch the transmitter off.** Once the autopilot is enabled, a lost radio while armed means that the flight computer flies home, with the motor on.
+
+## Empty battery
+
+On board 2 and the small board the motor, the servos and this processor share one lithium cell. The motor therefore stops in time, in every mode, so that the servos keep their power:
+
+| Voltage while flying | What happens |
+| --- | --- |
+| Below 3.5 V | The red light blinks |
+| Below 3.3 V, 3 seconds in total | The motor stops |
+| Below 3.0 V, 0.5 seconds in total | The motor stops |
+
+- **Short dips do not stop the motor,** because losing it in a climb is a danger of its own. The time counts back down while the motor runs with enough voltage. A pause without the motor does not count, because then the voltage always rises.
+- **A held throttle does not start the motor again.** Lower it to zero: when the voltage is back above 3.3 V you get the motor again, for at most another 3 seconds if the battery really is empty. That is meant for the last metres before landing.
+- **A cold battery stops the motor at full throttle although it still holds energy.** Lower the throttle and fly on with less. **So before every throw, hold the glider tight and give full throttle for 4 seconds.** If the motor stops, do not throw.
+- **On auto** the flight computer stops the motor first, after 2 seconds below 3.3 V, and glides down. If the supervisor is first, it reports that the motor is not available. While the autopilot flies, a low throttle stick does not give the motor back; take over first.
+- **A reading below 2 V counts as a failed measurement.** It does not stop the motor.
+
+**The limits are guesses** until board 2 has measured the dips with the real motor, battery and servos. They are in `SupervisorOneCellConfig()`. In [the simulator](../simulator/README.md) the small glider flies with them.
+
+**Board 1 has no such protection.** It sees only the 5 V of the motor controller, not the battery, so there the motor controller must stop the motor in time.
 
 ## Transmitter channels
 
@@ -53,6 +74,7 @@ The supervisor sends flight data back through the receiver, one value every 0.1 
 | --- | --- |
 | DISARMED, MANUAL | The pilot flies, with the motor off or available |
 | MOTOR LOCKED | The pilot flies. Lower the throttle once to get the motor back |
+| BATTERY EMPTY | The supervisor stopped the motor, by hand or on auto. Land now |
 | HOLD, ROUTE, HOME, TURN BACK, NO POSITION, DESCEND | What the autopilot does |
 | AUTOPILOT | The autopilot flies, but its task is not known |
 | FALLBACK | Nobody flies: motor off, gentle turn |
@@ -77,7 +99,7 @@ The message formats follow the [CRSF specification](https://github.com/tbs-fpv/t
 | --- | --- |
 | OK, green | Blinks while the software runs |
 | PIL, blue | The pilot has control |
-| ERR, red | Steady: fallback. Slow blink: waiting for the radio. Fast blink: 5 V supply below 4.5 V |
+| ERR, red | Steady: fallback. Slow blink: waiting for the radio. Fast blink: supply too low, below 4.5 V on board 1 and below 3.5 V on one cell |
 
 ## Build and load
 
@@ -88,7 +110,16 @@ cmake -B build-supervisor --toolchain cmake/cortex-m0plus.cmake
 cmake --build build-supervisor
 ```
 
-Load `build-supervisor/supervisor.bin` at address `0x08000000` with STM32CubeProgrammer. The programmer's serial port (115200 baud) then shows the mode, supply voltage and outputs five times per second.
+This makes two programs. **Choose the one for your board:**
+
+| Program | Board |
+| --- | --- |
+| `supervisor.bin` | Board 1, on 5 V |
+| `supervisor_one_cell.bin` | Board 2 and the small board, on one lithium cell. Only this one stops the motor on an empty battery |
+
+With the wrong program on one cell, the red light blinks fast all the time. The first line on the serial port also names the kind of supply.
+
+Load the program from `build-supervisor/` at address `0x08000000` with STM32CubeProgrammer. The programmer's serial port (115200 baud) then shows the mode, supply voltage and outputs five times per second.
 
 **Unplug the motor before you connect a debugger.** While the processor is halted the last pulses keep repeating. The watchdog normally ends that after 0.1 seconds, but many debuggers switch the watchdog off during a halt.
 

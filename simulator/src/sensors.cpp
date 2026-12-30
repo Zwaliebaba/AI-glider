@@ -8,7 +8,6 @@ namespace
 
 constexpr double kStep = 0.001; // s
 constexpr std::uint32_t kGnssPeriodMs = 100, kGnssDelayMs = 120, kSlowPeriodMs = 20;
-constexpr double kMotorDip = 0.15;   // V at full throttle, about 5 A through 30 milliohm
 constexpr double kPressure = 101325; // Pa on the ground
 constexpr double kAccelRange = 16 * SIM_GRAVITY;
 // The Earth's field in the Netherlands points 67 degrees down and 2.5 degrees east of north.
@@ -40,7 +39,7 @@ Vec3 Sensors::noise3(double north, double east, double down)
   return MakeVec3(x, y, z);
 }
 
-void Sensors::step(const AircraftState& s, Vec3 start, Vec3 wind, double throttle, double battery_left, std::uint32_t now,
+void Sensors::step(const AircraftState& s, Vec3 start, Vec3 wind, double throttle, double cell_voltage, std::uint32_t now,
                    Autopilot& autopilot)
 {
   Estimator& estimator = autopilot.estimator;
@@ -98,8 +97,7 @@ void Sensors::step(const AircraftState& s, Vec3 start, Vec3 wind, double throttl
   if (fault_ != Fault::Barometer)
     EstimatorBarometer(&estimator, last_pressure_);
 
-  // The motor makes the voltage dip.
-  AutopilotBattery(&autopilot, static_cast<float>(AircraftCellVoltage(battery_left) - kMotorDip * throttle * throttle));
+  AutopilotBattery(&autopilot, static_cast<float>(cell_voltage));
 
   // A blocked tube keeps the static pressure and reads nothing.
   const double dynamic = fault_ == Fault::Airspeed ? 0 : 0.5 * SIM_AIR_DENSITY * std::max(0.0, air.x) * Vec3Norm(air);

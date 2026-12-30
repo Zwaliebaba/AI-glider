@@ -8,7 +8,7 @@ namespace
 
 constexpr double kStep = 0.001; // s
 constexpr std::uint32_t kRadioPeriodMs = 20, kSupervisorPeriodMs = 5;
-constexpr std::uint16_t kSupplyMv = 5000;
+constexpr std::uint16_t kBoard1SupplyMv = 5000;
 constexpr std::uint32_t kStatusPeriodMs = 20, kAutopilotPeriodMs = 10, kThrowMs = 300;
 constexpr double kLaunchSpeed = 7.5, kThrowPitch = 3;        // m/s, degrees
 constexpr double kServoLag = 0.04;                           // s
@@ -90,12 +90,15 @@ void Flight::reset()
   config.wingTwist = wing_twist_;
   config.finAngle = fin_angle_;
   AircraftInit(&aircraft_, &config);
+  motor_dip_ = kMotorDip;
   aircraft_.state.position = hand_position();
   aircraft_.state.attitude = QuatFromEuler(0, DegToRad(kThrowPitch), DegToRad(heading_));
   controls_ = wanted_ = {};
   // The glider is switched on again. The supervisor therefore wants to see the arm switch move, and
   // the flight computer starts by lying still.
-  const SupervisorConfig supervisor = supervisor_.config;
+  SupervisorConfig supervisor = airframe_ == Airframe::Span50 ? SupervisorOneCellConfig() : SupervisorDefaultConfig();
+  supervisor.autopilotAllowed = supervisor_.config.autopilotAllowed;
+  std::copy(std::begin(supervisor_.config.fallbackUs), std::end(supervisor_.config.fallbackUs), supervisor.fallbackUs);
   SupervisorInit(&supervisor_, &supervisor, now_ms_);
   TelemetryInit(&telemetry_, now_ms_);
   screen_ = {};
@@ -180,6 +183,18 @@ double Flight::battery_left() const
   return AircraftBatteryLeft(&aircraft_);
 }
 
+// The motor makes the voltage dip.
+double Flight::cell_voltage() const
+{
+  return AircraftCellVoltage(battery_left()) - motor_dip_ * controls_.throttle * controls_.throttle;
+}
+
+void Flight::set_battery(double left, double motor_dip)
+{
+  aircraft_.state.energyUsed = (1 - left) * aircraft_.config.batteryEnergy;
+  motor_dip_ = motor_dip;
+}
+
 // Wind grows with height, as over open grassland.
 Vec3 Flight::wind() const
 {
@@ -226,7 +241,9 @@ void Flight::step_supervisor()
   }
   if (now_ms_ % kSupervisorPeriodMs != 0)
     return;
-  output_ = SupervisorUpdate(&supervisor_, kSupplyMv, now_ms_);
+  // The small glider's board hangs on its single cell. The EasyStar carries board 1, on 5 V.
+  const auto supply_mv = airframe_ == Airframe::Span50 ? static_cast<std::uint16_t>(1000 * cell_voltage()) : kBoard1SupplyMv;
+  output_ = SupervisorUpdate(&supervisor_, supply_mv, now_ms_);
   std::uint8_t telemetry[CrsfMaxFrame];
   const std::size_t size = TelemetryNextFrame(&telemetry_, &supervisor_, now_ms_, telemetry);
   if (radio_on_)
@@ -383,7 +400,7 @@ void Flight::advance(double seconds)
       if (phase_ == Phase::Flying)
         check_obstacles();
     }
-    sensors_.step(aircraft_.state, hand_position(), wind(), controls_.throttle, battery_left(), now_ms_, autopilot_);
+    sensors_.step(aircraft_.state, hand_position(), wind(), controls_.throttle, cell_voltage(), now_ms_, autopilot_);
     if (camera_on_)
       camera_.step(aircraft_.state, obstacles_, now_ms_, autopilot_);
   }
