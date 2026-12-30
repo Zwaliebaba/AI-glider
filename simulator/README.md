@@ -105,6 +105,7 @@ No glider is built quite straight. In the tests the wings are twisted by half a 
 - `src/obstacle.cpp`, `src/camera.cpp`: trees and houses, and the imitated camera. Tested by `tests/obstacle_test.cpp`
 - `tests/obstacle_study.cpp`: flies hundreds of random woods and counts the hits. Run it after a change to the avoidance: `obstacle_study 100 woods`
 - `src/noise.h`: random numbers that are the same with every compiler, so a seed always means the same flight
+- `src/pilot_screen.cpp`: what the pilot reads on the transmitter, decoded from the supervisor's live flight data. Tested by `tests/screen_test.cpp`
 - `src/recorder.cpp`: writes the flight logs. Tested by `tests/recorder_test.cpp`
 - `src/scene.cpp`: shapes and cameras
 - `src/ranger.cpp`: the shape and paint of the Ranger 600, fitted to a photograph

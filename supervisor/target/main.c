@@ -1,5 +1,6 @@
 // Main loop of the supervisor: reads both serial links, decides, drives the outputs.
 #include "hardware.h"
+#include "supervisor/telemetry.h"
 
 enum
 {
@@ -44,9 +45,11 @@ int main(void)
 
   static Supervisor g_supervisor;
   static CrsfParser g_parser[PortCount];
+  static Telemetry g_telemetry;
   const SupervisorConfig config = SupervisorDefaultConfig();
   uint32_t now = HardwareMillis();
   SupervisorInit(&g_supervisor, &config, now);
+  TelemetryInit(&g_telemetry, now);
   for (int i = 0; i < PortCount; ++i)
     CrsfParserInit(&g_parser[i]);
 
@@ -63,6 +66,7 @@ int main(void)
     if (SerialRead(PortAutopilot, &byte) && CrsfParserFeed(&g_parser[PortAutopilot], byte, &frame))
     {
       SupervisorAutopilotFrame(&g_supervisor, &frame, now);
+      TelemetryAutopilotFrame(&g_telemetry, &frame, now);
     }
     ConsolePoll();
 
@@ -81,6 +85,11 @@ int main(void)
       SupervisorStatusFrame(&g_supervisor, wire);
       SerialWrite(PortAutopilot, wire, sizeof wire);
     }
+    // After the outputs and the watchdog. Writing never waits: what does not fit is lost.
+    uint8_t telemetry[CrsfMaxFrame];
+    const size_t size = TelemetryNextFrame(&g_telemetry, &g_supervisor, now, telemetry);
+    if (size > 0)
+      SerialWrite(PortRadio, telemetry, size);
     if (now - lastConsole >= ConsoleMs)
     {
       lastConsole = now;

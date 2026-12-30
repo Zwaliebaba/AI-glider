@@ -38,6 +38,9 @@ void CrsfParserInit(CrsfParser* _parser);
 // After damaged data the parser finds the next frame by itself.
 bool CrsfParserFeed(CrsfParser* _parser, uint8_t _byte, CrsfFrame* _frame);
 
+// Adds sync, length and CRC. Returns the bytes on the wire, 0 if the payload is too long.
+size_t CrsfEncodeFrame(const CrsfFrame* _frame, uint8_t _out[CrsfMaxFrame]);
+
 // Unpacks a channels frame into raw 11-bit values. False if it is not one.
 bool CrsfDecodeChannels(const CrsfFrame* _frame, uint16_t _raw[CrsfChannels]);
 void CrsfEncodeChannels(const uint16_t _raw[CrsfChannels], uint8_t _out[CrsfChannelsFrame]);

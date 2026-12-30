@@ -4,6 +4,7 @@ Runs on [board 1](../Design/board1-supervisor/README.md) and decides who control
 
 - `src/crsf.c`: decodes the serial protocol of the radio receiver
 - `src/supervisor.c`: **the rules. Review this file first**
+- `src/telemetry.c`: sends live flight data to the transmitter. It only reads the state of the rules and cannot change it
 - `target/`: start-up code and drivers for the STM32G0B1; the only part that needs the board
 - `tests/`: the rules checked on the PC, including random failures
 
@@ -36,6 +37,39 @@ Runs on [board 1](../Design/board1-supervisor/README.md) and decides who control
 | 6 | Autopilot switch | |
 | 7 | Task of the autopilot: route, hold or home | S4, keep it empty |
 | 8 | Free, for example a second aileron | S5 |
+
+## Live flight data on the transmitter
+
+The supervisor sends flight data back through the receiver, one value every 0.1 seconds. **This has only been tested on a PC, not with a real receiver.**
+
+| Sensor in EdgeTX | Meaning | Source |
+| --- | --- | --- |
+| RxBt | Voltage of one cell of the flight battery, in steps of 0.1 V | Flight computer |
+| Alt | Height above the starting point | Flight computer |
+| Airspeed | Speed through the air, not over the ground. Needs ExpressLRS 3.5.5 and EdgeTX 2.11.2 or newer | Flight computer |
+| FM | Flight mode, see below | Supervisor; the task comes from the flight computer |
+
+| Flight mode | Meaning |
+| --- | --- |
+| DISARMED, MANUAL | The pilot flies, with the motor off or available |
+| MOTOR LOCKED | The pilot flies. Lower the throttle once to get the motor back |
+| HOLD, ROUTE, HOME, TURN BACK, NO POSITION, DESCEND | What the autopilot does |
+| AUTOPILOT | The autopilot flies, but its task is not known |
+| FALLBACK | Nobody flies: motor off, gentle turn |
+| WAITING | No radio contact since power-up |
+
+- **A value that is not known is not sent,** for example when the flight computer has been silent for 0.5 seconds. EdgeTX then marks the sensor as lost. Board 1 without a flight computer sends only the flight mode.
+- **RxBt can show about 5 V.** That is not the flight battery: the ER4 also measures its own supply and uses the same name. Whether it stops doing so once our voltage arrives must be tested.
+- **Ignore Curr, Capa and Bat%.** They belong to the same message as the voltage and stay 0, because nothing measures them.
+- **Radio lost means no data either.** The last values stay on the screen for a while.
+
+To set it up:
+
+1. Configure output 3 of the receiver as serial RX first, then connect it to J8. Until then both sides could drive the same wire.
+2. In the ExpressLRS menu of the transmitter, set the packet rate to 250 Hz and the telemetry ratio to 1:16. According to the [ExpressLRS tables](https://www.expresslrs.org/info/telem-bandwidth/) all four values then arrive about every 0.6 seconds, against more than 4 seconds at 1:64.
+3. On the telemetry page of the transmitter, choose *Discover new sensors*.
+
+The message formats follow the [CRSF specification](https://github.com/tbs-fpv/tbs-crsf-spec/blob/main/crsf.md). The flight computer puts its values in channels 7 to 10 of the frame it already sends, so the link carries no extra traffic.
 
 ## Lights
 

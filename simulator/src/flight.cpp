@@ -97,6 +97,8 @@ void Flight::reset()
   // the flight computer starts by lying still.
   const SupervisorConfig supervisor = supervisor_.config;
   SupervisorInit(&supervisor_, &supervisor, now_ms_);
+  TelemetryInit(&telemetry_, now_ms_);
+  screen_ = {};
   CrsfParserInit(&autopilot_parser_);
   const ControlConfig control = airframe_ == Airframe::Span50 ? Control50cmConfig() : ControlEasystarConfig();
   AutopilotInit(&autopilot_, &control);
@@ -225,6 +227,10 @@ void Flight::step_supervisor()
   if (now_ms_ % kSupervisorPeriodMs != 0)
     return;
   output_ = SupervisorUpdate(&supervisor_, kSupplyMv, now_ms_);
+  std::uint8_t telemetry[CrsfMaxFrame];
+  const std::size_t size = TelemetryNextFrame(&telemetry_, &supervisor_, now_ms_, telemetry);
+  if (radio_on_)
+    screen_.Receive(telemetry, size);
   const double limit = aircraft_.config.maxDeflection;
   // Pushing the stick forward gives longer pulses and must lower the nose.
   wanted_.elevator = -deflection(output_.servoUs[kElevatorServo], limit);
@@ -253,6 +259,7 @@ void Flight::step_autopilot_link()
       if (CrsfParserFeed(&autopilot_parser_, byte, &frame))
       {
         SupervisorAutopilotFrame(&supervisor_, &frame, now_ms_);
+        TelemetryAutopilotFrame(&telemetry_, &frame, now_ms_);
       }
     }
   }
