@@ -44,7 +44,7 @@ Each number is one arrangement of the parts; all boards are 22 mm wide. On the 3
 - **A longer board helps somewhat more, but does not solve it either.** Even a board of 48 mm keeps more than 80 connections open.
 - **The cause is the holes, not the room.** Most open connections end at the vision chip, the flight processor and the two flat-cable plugs, whose contacts are very close together, and most are ground or supply. An ordinary hole takes too much space between such contacts.
 
-**Later the same day a trial with laser-drilled holes drew [every connection](README.md#does-it-fit).** That is the way for the back board. The numbers above are not the best that can be reached; they only compare the versions with each other.
+**Outdated since 30 December: ordinary holes do work, on 45 × 22 mm.** [New trials](README.md#does-it-fit) drew every connection once the small parts no longer blocked the holes under the processors. Laser-drilled holes are not needed, and Stefan does not want them. The numbers above only compare the versions with each other.
 
 ## The cable
 
