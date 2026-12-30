@@ -77,7 +77,7 @@ void flies_the_route_in_an_open_field()
   const LowFlight log = fly_low(f, 180);
   check("still flying", f.phase() == Phase::Flying);
   between("waypoints reached", log.reached, 4, 10);
-  // Other gusts give other numbers: 9 to 50 m in 48 flights.
+  // Other gusts give other numbers: 7 to 51 m in 200 flights.
   between("least room to the border, m", log.least_room, 5, 100);
 }
 

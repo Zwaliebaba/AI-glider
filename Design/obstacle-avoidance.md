@@ -1,6 +1,6 @@
 # Avoiding obstacles with one camera
 
-25 December 2026, updated 28 December · Stefan
+25 December 2026, updated 30 December · Stefan
 
 **The glider can probably learn to turn away from trees and buildings with one forward camera, but not from bare branches, power lines or masts.** In the simulator it does, with the code meant for the real chips and an imitated neural network. It has to recognise an obstacle about 30 m ahead; we design for 40 m. Stefan chose this as the first job for the vision system on 25 December 2026.
 
@@ -70,6 +70,7 @@ ST publishes a ready-made network of this kind that handles [320 × 320 pixels i
 - **An error of 2 m in the height already matters.** The distance follows from the height, and air pressure changes during a flight. A hill has the same effect.
 - **It banks 17° while the way is free,** because a steeper turn leads into a part that the camera has not shown yet. To get out of the way of a tree it still banks 30°.
 - **Speed of the network matters less.** With a quarter of the pictures it still gets through most woods.
+- **An answer that comes 20 ms later costs nothing.** Since 30 December 2026 the flight computer spreads its search for a way around over five steps of 5 ms, because all of it does not fit in one. In 600 woods the hits went from 74 to 66: from 7 to 3 in calm air, from 24 to 20 in 3 m/s of wind, and 43 both times with high crowns in that wind. That difference can be chance. The table above is from before this change.
 - **It misses waypoints.** In 3 minutes it reached 4 of them in the wood, against 6 in an open field.
 
 **This does not show that it works in the air.** The simulator draws what a trained network should find. It recognises half of all trees at 100 m and half of all bare trunks at 50 m. Those distances follow from [our first network](first-network.md), measured on pictures from a car. The mistakes are still guesses: it overlooks one in ten at that distance, and draws rough edges. The ground is flat, and trees have leaves from 20% of their height.
