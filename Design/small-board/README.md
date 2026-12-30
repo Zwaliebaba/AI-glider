@@ -2,9 +2,9 @@
 
 30 December 2026 · Stefan
 
-**Every part fits on 35 × 22 mm, and with laser-drilled holes all connections fit too.** With ordinary holes our programs never managed that. That is a proof that it can be done, not a finished layout. This board is for the Ranger 600 and will not be ordered yet. We designed it now to see what the [test board](../board2-flight-vision/README.md) must try out first. **It is also the first of our boards that flies**, because there is no test aircraft any more.
+**The back board can be made with ordinary drilled holes, if it becomes 10 mm longer: 45 × 22 mm.** Stefan wants to stay within JLCPCB's regular process (30 December 2026), so laser-drilled holes are out. In trials all 558 connections fit, with wide supplies and matched camera lines. That is a proof that it can be done, not a finished layout. This board is for the Ranger 600 and will not be ordered yet. We designed it now to see what the [test board](../board2-flight-vision/README.md) must try out first. **It is also the first of our boards that flies**, because there is no test aircraft any more.
 
-![Trial placement of all parts on both sides](placement.png)
+![Trial placement of all parts on both sides, 45 × 22 mm](placement-45.png)
 
 **Stefan chose on 29 December: [a front and a back board](split.md).** Camera, airspeed sensor and compass go on a [front board](../board2-flight-vision/README.md#front-board) in the nose. This page describes the back board, with everything else.
 
@@ -12,30 +12,37 @@
 
 - [schematic.pdf](schematic.pdf): the drawing, one A1 page. [parts.csv](parts.csv): the 195 parts. Resistors and capacitors have no order number yet
 - `small-board.kicad_pro`: the same for KiCad 10. It uses the parts library of board 2
-- `small-board.kicad_pcb`: the trial placement, without tracks
+- `small-board.kicad_pcb`: the older trial placement on 35 × 22 mm ([picture](placement.png)), without tracks
 
 ## Does it fit?
 
-| | Result |
-| --- | --- |
-| Side A, processors | 58% covered by parts |
-| Side B, plugs | 52% covered |
-| Thickness with parts | About 8 mm, before cables and hoses |
-| Connections, ordinary holes | 27 of 558 left open by our own program, in one arrangement. A general routing program left 23% open |
-| **Connections, laser-drilled holes** | **All 558 drawn, in three arrangements of the parts** |
+Trials of 30 December 2026 with our own routing program. Six layers, holes through the whole board, 0.8 mm thick. Supplies are 0.2 or 0.3 mm wide except close to a contact, all other tracks and distances are 0.1 mm.
 
-- **Plugs take more than we had estimated.** They fill about a third of side B, because every plug also needs solder tabs and room for the hand.
-- **The holes were the bottleneck, not the layers.** An ordinary hole goes through all layers, and JLCPCB wants [0.2 mm](https://jlcpcb.com/capabilities/Capabilities) between it and other copper. Between two contacts of the vision chip no track fits past such holes.
-- **A laser-drilled hole goes through one layer only** and fits inside a contact of the vision chip. The trial used six layers: laser holes between the outer two layers on each side, drilled holes of 0.15 mm through the inner four, the one allowed on top of the other. Tracks and distances were 0.1 mm. [JLCPCB offers this](https://jlcpcb.com/help/article/hdi-pcb-capabilities-faq) at a higher price, which it gives only on request.
-- KiCad's rule check of one of the three results found no short, no wrong distance and nothing open.
-- **This is not a layout.** A script put the small parts close to the pins they serve. In the trial all tracks are equally thin, also the supplies, the camera lines have no fixed impedance yet, and nobody has looked at heat, noise near the GNSS receiver or the camera signals.
+| Length (22 mm wide) | Hole / copper ring | Connections left open, per arrangement of the parts |
+| --- | --- | --- |
+| 35 mm | 0.10 / 0.20 mm | 1, 1, 2, 3 |
+| 40 mm | 0.10 / 0.20 mm | 0, 0 |
+| **45 mm** | 0.10 / 0.20 mm | 0, 0, 0, 0 |
+| **45 mm** | **0.15 / 0.25 mm** | **0, 0, 0, 0**, 1, 1 |
+| 45 mm | 0.20 / 0.30 mm | 0, 0, and 1 to 9 in ten others |
+| 45 mm | 0.30 / 0.45 mm | 5, 6 |
+
+- **What made the difference was the place of the small parts, not only the length.** A hole under a contact of a processor comes out on the other side. If a small part has a contact there, that hole is blocked. The placement script now keeps those spots free. Earlier trials did not, and that is why neither length nor layers seemed to help.
+- **The extra 10 mm gives slack.** At 35 mm only the corner around the supervisor still fails, so even that size may be possible by hand. The parts then cover about 60% of side A instead of 48%.
+- **JLCPCB's regular process allows this.** Its [list](https://jlcpcb.com/capabilities/pcb-capabilities) gives 0.15 mm holes in 0.25 mm of copper, 0.2 mm from hole to other copper, and 0.09 mm for tracks and distances. It also gives 0.1 mm holes in 0.2 mm, on boards up to 1 mm thick. Holes inside contacts, filled and plated over, are [free from six layers up](https://jlcpcb.com/news/free-via-in-pad).
+- **Small holes cost extra, but no separate process.** JLCPCB charges more for holes below 0.3 mm and gives no amount without a quote. One designer paid about [$37 extra](https://github.com/Mechanix97/DS2000-PCB/pull/40) for five four-layer boards with 0.2 mm holes.
+- KiCad's rule check, set to these limits, finds no short, no wrong distance and nothing open in all four 0.10 mm results and the two of 0.15 mm we checked. In the two 0.20 mm results that were complete, the two lines of a camera pair pass each other's hole at 0.19 mm instead of 0.20 mm. That has to be moved by hand.
+- **Camera lines:** both pairs run on side B only, about 10 mm long. The two lines of a pair differ in length by 0.4 mm at most in the 0.15 mm results that KiCad checked.
+- **Supplies:** tracks alone are too thin, with up to 0.2 ohm from the cell to the flight computer. With the free room filled with copper that drops to about 0.01 ohm. The 3.0 V supply stays weak on six layers, 0.08 to 0.13 ohm. **Eight layers** solve that: the same tracks with two extra layers for supplies give about 0.02 ohm. All of this is calculated.
+- **Weight:** 10 mm more adds about 0.5 g, estimated.
+- **Not looked at:** heat, noise near the GNSS receiver, and where the plugs are easiest to reach. A script put the small parts close to the pins they serve.
 - The final outline follows from the space inside the Ranger 600.
 
 ## For the final layout
 
 This waits for the [measurements of the Ranger 600](../measurements.md) and for board 2.
 
-- **First the difficult parts, by hand:** the contacts of both large chips and of the cable plug, wide supplies, the converters, the camera lines and the antenna line. Ask JLCPCB for the layer build and the price before that.
+- **First the difficult parts, by hand:** the contacts of both large chips and of the cable plug, wide supplies, the converters, the camera lines and the antenna line. Ask JLCPCB for the layer build before that, and get the price of six and of eight layers from its order page. Keep contacts of small parts away from the spots behind a processor's contacts.
 - **Move the GNSS antenna plug J7.** It now lies opposite a converter. Keep receiver, plug and antenna line together at one edge, away from everything that switches.
 - **The programmer plug J9 is no longer made.** Bare contacts for an adapter on the bench could replace it. That also saves room, weight and the finest contacts on side B. Board 2 can try such an adapter.
 - **Choose exact resistors and capacitors.** Small capacitors lose much of their value under voltage: the 10 µF of 1.0 × 0.5 mm on board 2 keeps about 45% at 3.0 V and 30% at 4.35 V. Repeat the dip and switch-off tests on board 2 with the parts of this board.
@@ -49,7 +56,7 @@ This waits for the [measurements of the Ranger 600](../measurements.md) and for 
 
 | | Small board | Test board |
 | --- | --- | --- |
-| Size | 35 × 22 mm, both sides | About 100 × 80 mm |
+| Size | 45 × 22 mm proposed, both sides | About 100 × 80 mm |
 | Resistors and capacitors | 0.6 × 0.3 mm | 1.0 × 0.5 mm |
 | Supply | Direct | A jumper for each processor |
 | Flight log | Chip of 16 MB | The same chip, and a card |
